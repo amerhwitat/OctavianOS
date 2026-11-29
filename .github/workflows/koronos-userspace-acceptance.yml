@@ -122,14 +122,21 @@ jobs:
           FIRMWARE: ${{ matrix.firmware }}
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
-          set -uo pipefail
+          set -euo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
+          LOG_FIRST="$OUT/qemu-$FIRMWARE-first.log"
+          LOG_SECOND="$OUT/qemu-$FIRMWARE-second.log"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          # Disposable test-only block device. The native-stack smoke writes
-          # only to this per-job image, never to a host or production disk.
+          # Disposable per-job disk: first boot writes the native-stack marker,
+          # QEMU exits on the kernel reset, and the second boot must read it back.
           dd if=/dev/zero of="$OUT/test-disk.img" bs=1M count=64 status=none
           test "$(stat -c %s "$OUT/test-disk.img")" -eq 67108864
-          QEMU=(qemu-system-x86_64 -machine q35 -accel tcg,thread=multi -cpu max,+x2apic -smp 2 -m 512M -drive "if=none,id=koronos-test-disk,file=$OUT/test-disk.img,format=raw" -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          QEMU_COMMON=(qemu-system-x86_64 -machine q35 -accel tcg,thread=multi
+            -cpu max,+x2apic -smp 2 -m 512M
+            -drive "if=none,id=koronos-test-disk,file=$OUT/test-disk.img,format=raw"
+            -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off
+            -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none
+            -monitor none -no-reboot -no-shutdown)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -144,27 +151,42 @@ jobs:
               find /usr/share -iname 'OVMF_*.fd' -print >&2 || true
               exit 1
             fi
-            cp "$OVMF_VARS" "$OUT/OVMF_VARS.fd"
-            QEMU+=(-drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
-                   -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
+            cp "$OVMF_VARS" "$OUT/OVMF_VARS_FIRST.fd"
+            cp "$OVMF_VARS" "$OUT/OVMF_VARS_SECOND.fd"
+            QEMU_FIRST=("${QEMU_COMMON[@]}"
+              -drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
+              -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS_FIRST.fd"
+              -debugcon "file:$LOG_FIRST" -global isa-debugcon.iobase=0xe9)
+            QEMU_SECOND=("${QEMU_COMMON[@]}"
+              -drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
+              -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS_SECOND.fd"
+              -debugcon "file:$LOG_SECOND" -global isa-debugcon.iobase=0xe9)
+          else
+            QEMU_FIRST=("${QEMU_COMMON[@]}" -debugcon "file:$LOG_FIRST" -global isa-debugcon.iobase=0xe9)
+            QEMU_SECOND=("${QEMU_COMMON[@]}" -debugcon "file:$LOG_SECOND" -global isa-debugcon.iobase=0xe9)
           fi
           set +e
-          timeout 60s "${QEMU[@]}"
-          qemu_rc=$?
+          timeout 60s "${QEMU_FIRST[@]}"
+          qemu_first_rc=$?
           set -e
-          # This is a one-shot VFS syscall probe, not a persistent PID 1.
-          # The strict verifier must reject its clean exit; the separate timeout
-          # test below checks kernel reclamation of a non-cooperative process.
-          # Always print the complete trace before assertions for CI diagnosis.
-          if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
+          cat "$LOG_FIRST"
+          grep -Fq "[NST ] PERSIST WRITE PASS" "$LOG_FIRST"
+          grep -Fq "[NST ] REBOOTING FOR PERSISTENCE CHECK" "$LOG_FIRST"
+          set +e
+          timeout 60s "${QEMU_SECOND[@]}"
+          qemu_second_rc=$?
+          set -e
+          cat "$LOG_SECOND"
+          grep -Fq "[NST ] PERSIST READ PASS" "$LOG_SECOND"
+          grep -Fq "[NST ] SELFTEST PASS" "$LOG_SECOND"
+          cat "$LOG_FIRST" "$LOG_SECOND" > "$LOG"
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
-          # The target ELF must itself originate the syscall and readiness markers.
-          # Prove the one-shot VFS syscall path first; the strict verifier
-          # must still reject this exiting probe as persistent production PID 1.
+          # This one-shot probe validates syscalls but intentionally exits;
+          # the strict production verifier must reject it as persistent PID 1.
           grep -Fq "KORONOS VFS INITRAMFS+TMPFS SMOKE PASS" "$LOG"
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
-          echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
+          echo "Candidate ring-3 VFS smoke passed target=$TARGET firmware=$FIRMWARE (strict persistent PID1 gate remains authoritative)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
         run: |
