@@ -9,11 +9,13 @@ on:
       - 'vendor/chimera-ii-os/source/boot/jasper/**'
       - 'vendor/chimera-ii-os/source/kernel/targets/**'
       - 'vendor/chimera-ii-os/source/tests/boot/**'
+      - 'tests/koronos/**'
       - '.github/workflows/koronos-userspace-acceptance.yml'
   push:
     branches: [main]
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'tests/koronos/**'
       - '.github/workflows/koronos-userspace-acceptance.yml'
 
 permissions:
