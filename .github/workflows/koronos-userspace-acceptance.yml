@@ -67,7 +67,7 @@ jobs:
           mkdir -p "$ROOTFS"
           cp "$ISO_ROOT/boot/target-init-$TARGET.elf" "$ROOTFS/init"
           chmod 0755 "$ROOTFS/init"
-          (cd "$ROOTFS" && printf 'init\\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
+          (cd "$ROOTFS" && printf 'init\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
           test -s "$OUT/rootfs-$TARGET.cpio"
           cpio -it < "$OUT/rootfs-$TARGET.cpio" | grep -Fxq init
           case "$TARGET" in
@@ -146,7 +146,7 @@ jobs:
           mkdir -p "$OUT/rootfs"
           cp "$ISO_ROOT/boot/user-init-timeout.elf" "$OUT/rootfs/init"
           chmod 0755 "$OUT/rootfs/init"
-          (cd "$OUT/rootfs" && printf 'init\\0' | cpio --null -o --format=newc > "$OUT/rootfs-timeout.cpio")
+          (cd "$OUT/rootfs" && printf 'init\0' | cpio --null -o --format=newc > "$OUT/rootfs-timeout.cpio")
           test -s "$OUT/rootfs-timeout.cpio"
           cpio -it < "$OUT/rootfs-timeout.cpio" | grep -Fxq init
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
