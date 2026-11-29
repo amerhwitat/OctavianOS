@@ -152,10 +152,10 @@ jobs:
           timeout 60s "${QEMU[@]}"
           qemu_rc=$?
           set -e
-          # A healthy test init exits to the kernel, which then idles. Timeout
-          # is therefore expected; the marker and clean-exit diagnostics are the
-          # acceptance evidence, not the QEMU process exit code. Always print the
-          # complete trace before assertions so failures can be debugged from CI.
+          # This is a one-shot VFS syscall probe, not a persistent PID 1.
+          # The strict verifier must reject its clean exit; the separate timeout
+          # test below checks kernel reclamation of a non-cooperative process.
+          # Always print the complete trace before assertions for CI diagnosis.
           if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
           # The target ELF must itself originate the syscall and readiness markers.
@@ -196,8 +196,13 @@ jobs:
           EOF
           grub-mkrescue -o "$OUT/koronos-timeout.iso" "$ISO_ROOT"
           LOG="$OUT/qemu-timeout.log"
+          dd if=/dev/zero of="$OUT/test-disk.img" bs=1M count=64 status=none
+          test "$(stat -c %s "$OUT/test-disk.img")" -eq 67108864
           set +e
-          timeout 30s qemu-system-x86_64 -machine q35 -accel tcg,thread=multi -cpu max,+x2apic -smp 2 -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
+          timeout 60s qemu-system-x86_64 -machine q35 -accel tcg,thread=multi -cpu max,+x2apic -smp 2 -m 512M \\
+            -drive "if=none,id=koronos-test-disk,file=$OUT/test-disk.img,format=raw" \\
+            -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off \\
+            -cdrom "$OUT/koronos-timeout.iso" -boot d \
             -display none -serial none -monitor none -no-reboot -no-shutdown \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
