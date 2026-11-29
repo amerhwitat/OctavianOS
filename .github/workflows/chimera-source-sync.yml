@@ -17,6 +17,11 @@ on:
     paths:
       - ".github/workflows/chimera-source-sync.yml"
       - "docs/KORONOS_UPSTREAM_SYNC_REQUEST.md"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/chimera-source-ref.txt"
+      - ".github/workflows/chimera-source-sync.yml"
 
 permissions:
   contents: write
@@ -35,14 +40,22 @@ jobs:
       - name: Check out OctavianOS
         uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Resolve upstream source ref
+        id: source-ref
+        run: |
+          set -euo pipefail
+          ref="$(cat .github/chimera-source-ref.txt 2>/dev/null || true)"
+          if [ -z "$ref" ]; then ref="main"; fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - name: Check out current ChimeraIIOS
         uses: actions/checkout@v4
         with:
           repository: amerhwitat/ChimeraIIOS
           # Manual runs may snapshot an unmerged upstream PR branch;
           # scheduled runs continue to follow ChimeraIIOS main.
-          ref: ${{ inputs.upstream_ref || 'main' }}
+          ref: ${{ inputs.upstream_ref || steps.source-ref.outputs.ref }}
           path: upstream-chimera
       - name: Synchronize source snapshot
         run: |
@@ -125,8 +138,35 @@ jobs:
             echo "::error::The source sync and history import both need OCTAVIANOS_IMPORT_TOKEN. Add it under Settings > Secrets and variables > Actions with Contents, Pull requests, and Workflows write permissions, or configure Actions settings to allow GITHUB_TOKEN to create pull requests and adapt this step accordingly."
             exit 2
           fi
+      - name: Commit source snapshot to the existing authorized PR branch
+        if: success() && github.event_name == 'pull_request'
+        env:
+          SYNC_TOKEN: ${{ secrets.OCTAVIANOS_IMPORT_TOKEN }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          test "$PR_REPO" = "$GITHUB_REPOSITORY" || {
+            echo "::error::Refusing to push source sync into a fork PR"
+            exit 2
+          }
+          test "$PR_BRANCH" = "chore/chimera-source-sync-1795938233" || {
+            echo "::error::Refusing to update an unapproved PR branch: $PR_BRANCH"
+            exit 2
+          }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/chimera-ii-os/source vendor/chimera-ii-os/UPSTREAM_REVISION reports/chimera-source-inventory.json
+          if git diff --cached --quiet; then
+            echo "Vendored Chimera source already matches the selected upstream revision."
+            exit 0
+          fi
+          revision="$(cat vendor/chimera-ii-os/UPSTREAM_REVISION)"
+          git commit -m "Sync vendored ChimeraIIOS source at $revision"
+          git remote set-url origin "https://x-access-token:$SYNC_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git push origin "HEAD:$PR_BRANCH"
       - name: Open source synchronization pull request
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.OCTAVIANOS_IMPORT_TOKEN }}
@@ -139,7 +179,7 @@ jobs:
           commit-message: "Sync vendored ChimeraIIOS source snapshot"
           title: "Sync vendored ChimeraIIOS source snapshot"
           body: |
-            Automated synchronization from the current public ChimeraIIOS main branch.
+            Automated synchronization from the selected public ChimeraIIOS source ref.
 
             This PR is opened only after strict source path/SHA-256 parity, hosted bridge acceptance tests, imported build-script syntax checks, and native toolchain CMake configuration pass in the sync workflow.
 
