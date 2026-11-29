@@ -151,7 +151,7 @@ jobs:
           EOF
             grub-mkrescue -o "$OUT/koronos-$PHASE.iso" "$ISO_ROOT"
             LOG="$OUT/phase-$PHASE.log"
-            QEMU=(qemu-system-x86_64 -machine pc -cpu max -smp 2 -m 512M
+            QEMU=(qemu-system-x86_64 -machine pc -cpu max -smp 1 -m 512M
               -drive "if=none,id=koronos-test-disk,file=$OUT/install-recovery-disk.img,format=raw"
               -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off
               -cdrom "$OUT/koronos-$PHASE.iso" -boot d -display none -serial none
@@ -206,7 +206,9 @@ jobs:
           # QEMU exits on the kernel reset, and the second boot must read it back.
           dd if=/dev/zero of="$OUT/test-disk.img" bs=1M count=64 status=none
           test "$(stat -c %s "$OUT/test-disk.img")" -eq 67108864
-          QEMU_COMMON=(qemu-system-x86_64 -machine pc -cpu max -smp 2 -m 512M
+          # This matrix validates timer-preemption and ring-3 userspace on the BSP.
+          # AP-backed overlap is independently required by Chimera's two-vCPU release matrix.
+          QEMU_COMMON=(qemu-system-x86_64 -machine pc -cpu max -smp 1 -m 512M
             -drive "if=none,id=koronos-test-disk,file=$OUT/test-disk.img,format=raw"
             -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off
             -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none
@@ -295,7 +297,7 @@ jobs:
           dd if=/dev/zero of="$OUT/test-disk.img" bs=1M count=64 status=none
           test "$(stat -c %s "$OUT/test-disk.img")" -eq 67108864
           set +e
-          timeout 60s qemu-system-x86_64 -machine pc -cpu max -smp 2 -m 512M \\
+          timeout 60s qemu-system-x86_64 -machine pc -cpu max -smp 1 -m 512M \\
             -drive "if=none,id=koronos-test-disk,file=$OUT/test-disk.img,format=raw" \\
             -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off \\
             -cdrom "$OUT/koronos-timeout.iso" -boot d \
