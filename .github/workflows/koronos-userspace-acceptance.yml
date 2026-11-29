@@ -116,6 +116,78 @@ jobs:
           EOF
           grub-mkrescue -o "$OUT/koronos-$TARGET.iso" "$ISO_ROOT"
           test -s "$OUT/koronos-$TARGET.iso"
+      - name: Exercise raw-sector installer and recovery journal phases
+        if: matrix.target == 'installer' && matrix.firmware == 'bios'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
+          set -euo pipefail
+          OUT="$PWD/build/userspace-acceptance/install-recovery"
+          mkdir -p "$OUT"
+          # This 64 MiB image is disposable test media. The kernel selftest
+          # intentionally exercises sectors 0-3; never attach a host disk.
+          dd if=/dev/zero of="$OUT/install-recovery-disk.img" bs=1M count=64 status=none
+          test "$(stat -c %s "$OUT/install-recovery-disk.img")" -eq 67108864
+          printf 'K' > "$OUT/install-stack.token"
+          for PHASE in installer installed recovery verify; do
+            ISO_ROOT="$OUT/iso-$PHASE"
+            mkdir -p "$ISO_ROOT/boot/grub"
+            cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
+            cp "$OUT/install-stack.token" "$ISO_ROOT/boot/install-stack.token"
+            cat > "$ISO_ROOT/boot/grub/grub.cfg" <<EOF
+          set timeout=0
+          set default=0
+          terminal_output console
+          menuentry "Koronos install/recovery phase $PHASE" {
+            multiboot2 /boot/koronos.elf
+            module2 /boot/install-stack.token koronos-install-stack mode=$PHASE
+            boot
+          }
+          EOF
+            grub-mkrescue -o "$OUT/koronos-$PHASE.iso" "$ISO_ROOT"
+            LOG="$OUT/phase-$PHASE.log"
+            QEMU=(qemu-system-x86_64 -machine q35 -accel tcg,thread=multi
+              -cpu max,+x2apic -smp 2 -m 512M
+              -drive "if=none,id=koronos-test-disk,file=$OUT/install-recovery-disk.img,format=raw"
+              -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off
+              -cdrom "$OUT/koronos-$PHASE.iso" -boot d -display none -serial none
+              -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG"
+              -global isa-debugcon.iobase=0xe9)
+            set +e
+            timeout 60s "${QEMU[@]}"
+            qemu_rc=$?
+            set -e
+            cat "$LOG"
+            case "$PHASE" in
+              installer)
+                grep -Fq "[INS ] JOURNAL WRITE PASS" "$LOG"
+                grep -Fq "[INS ] JOURNAL COMMIT PASS" "$LOG"
+                grep -Fq "[INS ] HANDOFF next=installed" "$LOG"
+                grep -Fq "[INS ] REBOOTING FOR NEXT PHASE" "$LOG"
+                ;;
+              installed)
+                grep -Fq "[INS ] INSTALLED ROOT HANDOFF PASS" "$LOG"
+                grep -Fq "[INS ] CRASH SIMULATION PASS" "$LOG"
+                grep -Fq "[INS ] HANDOFF next=recovery" "$LOG"
+                grep -Fq "[INS ] REBOOTING FOR NEXT PHASE" "$LOG"
+                ;;
+              recovery)
+                grep -Fq "[REC ] JOURNAL ROLLBACK PASS" "$LOG"
+                grep -Fq "[REC ] SUPERBLOCK REPAIR PASS" "$LOG"
+                grep -Fq "[REC ] FILESYSTEM REPAIR PASS" "$LOG"
+                grep -Fq "[REC ] HANDOFF next=verify" "$LOG"
+                grep -Fq "[INS ] REBOOTING FOR NEXT PHASE" "$LOG"
+                ;;
+              verify)
+                grep -Fq "[INS ] ROOT VERIFY PASS" "$LOG"
+                grep -Fq "[INS ] ROLLBACK VERIFY PASS" "$LOG"
+                grep -Fq "[INS ] REPAIR VERIFY PASS" "$LOG"
+                grep -Fq "[INS ] SELFTEST PASS" "$LOG"
+                ;;
+            esac
+            echo "Raw-sector phase passed: $PHASE (QEMU exit=$qemu_rc)"
+          done
       - name: Boot and require userspace-originated readiness
         env:
           TARGET: ${{ matrix.target }}
