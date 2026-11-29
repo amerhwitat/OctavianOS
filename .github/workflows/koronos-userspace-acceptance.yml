@@ -76,6 +76,7 @@ jobs:
           (cd "$ROOTFS" && printf 'init\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
           test -s "$OUT/rootfs-$TARGET.cpio"
           cpio -it < "$OUT/rootfs-$TARGET.cpio" | grep -Fxq init
+          cp "$OUT/rootfs-$TARGET.cpio" "$ISO_ROOT/boot/rootfs-$TARGET.cpio"
           case "$TARGET" in
             live) ROOT_MODULE_KIND=chimera-live-initramfs ;;
             installer) ROOT_MODULE_KIND=chimera-installation-image ;;
@@ -155,6 +156,7 @@ jobs:
           (cd "$OUT/rootfs" && printf 'init\0' | cpio --null -o --format=newc > "$OUT/rootfs-timeout.cpio")
           test -s "$OUT/rootfs-timeout.cpio"
           cpio -it < "$OUT/rootfs-timeout.cpio" | grep -Fxq init
+          cp "$OUT/rootfs-timeout.cpio" "$ISO_ROOT/boot/rootfs-timeout.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
