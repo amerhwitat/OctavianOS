@@ -63,19 +63,38 @@ jobs:
           ISO_ROOT="$OUT/iso"
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
-          cp "build/koronos/x86_64/target-init-$TARGET.elf" "$ISO_ROOT/boot/target-init-$TARGET.elf"
+
+          # Compile an Octavian-only acceptance ELF. It is never promoted to
+          # a production image; it exercises real ring-3 OPEN/READ/CLOSE and
+          # /tmp CREATE/WRITE/READ syscalls before emitting readiness.
+          USER_TARGET_DEFINE="CHIMERA_TARGET_${TARGET^^}"
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin \
+            -fno-stack-protector -fno-pic -fno-pie -mcmodel=large -mno-red-zone \
+            -mno-sse -mno-mmx -msoft-float -fno-asynchronous-unwind-tables \
+            -fno-unwind-tables -D"$USER_TARGET_DEFINE"=1 \
+            -c "$GITHUB_WORKSPACE/tests/koronos/user_init_vfs_smoke.c" \
+            -o "$OUT/user-init-vfs-$TARGET.o"
+          ld -nostdlib -z max-page-size=0x1000 --build-id=none \
+            -T "$ROOT/kernel/tests/user_init_smoke.ld" \
+            "$OUT/user-init-vfs-$TARGET.o" -o "$OUT/target-init-$TARGET.elf"
+          readelf -h "$OUT/target-init-$TARGET.elf" | grep -Eq 'Class:[[:space:]]+ELF64'
+          readelf -h "$OUT/target-init-$TARGET.elf" | grep -Eq 'Type:[[:space:]]+EXEC'
+          readelf -lW "$OUT/target-init-$TARGET.elf" | grep -Eq 'LOAD.*R E'
+          cp "$OUT/target-init-$TARGET.elf" "$ISO_ROOT/boot/target-init-$TARGET.elf"
 
           # This is an explicitly test-only root archive. It carries the same
           # compiled probe ELF at /init so the kernel can exercise its real
           # target-specific newc parser and bounded root-module handoff. It is
           # not a production root image or a readiness marker.
           ROOTFS="$OUT/rootfs"
-          mkdir -p "$ROOTFS"
+          mkdir -p "$ROOTFS/etc"
           cp "$ISO_ROOT/boot/target-init-$TARGET.elf" "$ROOTFS/init"
           chmod 0755 "$ROOTFS/init"
-          (cd "$ROOTFS" && printf 'init\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
+          printf 'NAME=Koronos\\nID=koronos\\nVERSION=acceptance\\n' > "$ROOTFS/etc/os-release"
+          (cd "$ROOTFS" && printf 'init\0etc/os-release\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
           test -s "$OUT/rootfs-$TARGET.cpio"
           cpio -it < "$OUT/rootfs-$TARGET.cpio" | grep -Fxq init
+          cpio -it < "$OUT/rootfs-$TARGET.cpio" | grep -Fxq etc/os-release
           cp "$OUT/rootfs-$TARGET.cpio" "$ISO_ROOT/boot/rootfs-$TARGET.cpio"
           case "$TARGET" in
             live) ROOT_MODULE_KIND=chimera-live-initramfs ;;
@@ -137,6 +156,7 @@ jobs:
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
           # The target ELF must itself originate the syscall and readiness markers.
           python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
+          grep -Fq "KORONOS VFS INITRAMFS+TMPFS SMOKE PASS" "$LOG"
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
