@@ -1,7 +1,7 @@
 {
   "upstream_root": "/home/runner/work/OctavianOS/OctavianOS/upstream-chimera",
   "vendored_root": "/home/runner/work/OctavianOS/OctavianOS/vendor/chimera-ii-os/source",
-  "upstream_revision": "380b50216166d229856cf54e9c7482d3213068a8",
+  "upstream_revision": "e99e29a3bf84897ff7624aa2a8d2f9a7b81177f4",
   "upstream_file_count": 2988,
   "vendored_file_count": 2988,
   "missing_from_vendor": [],
