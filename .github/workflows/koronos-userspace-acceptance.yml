@@ -46,6 +46,12 @@ jobs:
             kernel/tests/multiboot_modules_test.cpp kernel/core/multiboot_modules.cpp \
             -o /tmp/koronos-multiboot-modules-test
           /tmp/koronos-multiboot-modules-test
+          # Keep the upstream vendor tree byte-for-byte aligned; downstream
+          # regression coverage lives in OctavianOS tests/ outside vendor/.
+          g++ -std=c++17 -Wall -Wextra -Werror -Ikernel/include \
+            "$GITHUB_WORKSPACE/tests/koronos/multiboot_user_init_module_test.cpp" \
+            kernel/core/multiboot_modules.cpp -o /tmp/koronos-user-init-module-test
+          /tmp/koronos-user-init-module-test
       - name: Build target-specific BIOS/UEFI ISO
         env:
           TARGET: ${{ matrix.target }}
