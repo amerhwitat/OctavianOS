@@ -92,7 +92,9 @@ jobs:
           mkdir -p "$ROOTFS/etc"
           cp "$ISO_ROOT/boot/target-init-$TARGET.elf" "$ROOTFS/init"
           chmod 0755 "$ROOTFS/init"
-          printf 'NAME=Koronos\\nID=koronos\\nVERSION=acceptance\\n' > "$ROOTFS/etc/os-release"
+          printf 'NAME=Koronos\nID=koronos\nVERSION=acceptance\n' > "$ROOTFS/etc/os-release"
+          grep -Fxq 'NAME=Koronos' "$ROOTFS/etc/os-release"
+          grep -Fxq 'ID=koronos' "$ROOTFS/etc/os-release"
           (cd "$ROOTFS" && printf 'init\0etc/os-release\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
           test -s "$OUT/rootfs-$TARGET.cpio"
           cpio -it < "$OUT/rootfs-$TARGET.cpio" | grep -Fxq init
