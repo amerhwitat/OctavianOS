@@ -86,11 +86,18 @@ jobs:
     steps:
       - name: Check out OctavianOS
         uses: actions/checkout@v4
-      - name: Check out current ChimeraIIOS source
+      - name: Read recorded upstream source revision
+        id: source-ref
+        run: |
+          set -euo pipefail
+          ref="$(tr -d '\r\n' < vendor/chimera-ii-os/UPSTREAM_REVISION)"
+          test -n "$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - name: Check out recorded ChimeraIIOS source revision
         uses: actions/checkout@v4
         with:
           repository: amerhwitat/ChimeraIIOS
-          ref: main
+          ref: ${{ steps.source-ref.outputs.ref }}
           path: upstream-chimera
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -98,15 +105,19 @@ jobs:
           python-version: "3.12"
       - name: Test the inventory audit
         run: python tests/migration/test_chimera_source_inventory.py
-      - name: Record upstream source revision
-        run: echo "UPSTREAM_REVISION=$(git -C upstream-chimera rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Verify checked-out upstream source revision
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream-chimera rev-parse HEAD)" = "${{ steps.source-ref.outputs.ref }}"
+          echo "UPSTREAM_REVISION=${{ steps.source-ref.outputs.ref }}" >> "$GITHUB_ENV"
       - name: Compare upstream paths and file content hashes
         run: |
           python tools/migration/chimera-source-inventory.py \
             --upstream upstream-chimera \
             --vendored vendor/chimera-ii-os/source \
             --upstream-revision "$UPSTREAM_REVISION" \
-            --output reports/chimera-source-inventory.json
+            --output reports/chimera-source-inventory.json \
+            --strict
       - name: Publish inventory report
         if: always()
         uses: actions/upload-artifact@v4
