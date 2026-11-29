@@ -44,6 +44,9 @@ static int contains(const char *text, size_t length, const char *needle, size_t 
     return 0;
 }
 
+/* Test-only one-shot probe: it exits after exercising these syscalls.
+ * It is not a persistent PID 1 implementation and must not pass the strict
+ * production handoff verifier. */
 __attribute__((noreturn, used)) void _start(void) {
     /* Kernel acknowledgement is emitted only by the DPL3 INT 0x80 gate. */
     __asm__ volatile("int $0x80" ::: "memory");
