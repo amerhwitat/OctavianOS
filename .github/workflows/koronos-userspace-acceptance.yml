@@ -125,7 +125,11 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -machine q35 -accel tcg,thread=multi -cpu max,+x2apic -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          # Disposable test-only block device. The native-stack smoke writes
+          # only to this per-job image, never to a host or production disk.
+          dd if=/dev/zero of="$OUT/test-disk.img" bs=1M count=64 status=none
+          test "$(stat -c %s "$OUT/test-disk.img")" -eq 67108864
+          QEMU=(qemu-system-x86_64 -machine q35 -accel tcg,thread=multi -cpu max,+x2apic -smp 2 -m 512M -drive "if=none,id=koronos-test-disk,file=$OUT/test-disk.img,format=raw" -device virtio-blk-pci,drive=koronos-test-disk,disable-legacy=off -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
