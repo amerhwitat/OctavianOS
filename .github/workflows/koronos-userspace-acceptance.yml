@@ -68,6 +68,8 @@ jobs:
           cp "$ISO_ROOT/boot/target-init-$TARGET.elf" "$ROOTFS/init"
           chmod 0755 "$ROOTFS/init"
           (cd "$ROOTFS" && printf 'init\\0' | cpio --null -o --format=newc > "$OUT/rootfs-$TARGET.cpio")
+          test -s "$OUT/rootfs-$TARGET.cpio"
+          cpio -it < "$OUT/rootfs-$TARGET.cpio" | grep -Fxq init
           case "$TARGET" in
             live) ROOT_MODULE_KIND=chimera-live-initramfs ;;
             installer) ROOT_MODULE_KIND=chimera-installation-image ;;
@@ -145,6 +147,8 @@ jobs:
           cp "$ISO_ROOT/boot/user-init-timeout.elf" "$OUT/rootfs/init"
           chmod 0755 "$OUT/rootfs/init"
           (cd "$OUT/rootfs" && printf 'init\\0' | cpio --null -o --format=newc > "$OUT/rootfs-timeout.cpio")
+          test -s "$OUT/rootfs-timeout.cpio"
+          cpio -it < "$OUT/rootfs-timeout.cpio" | grep -Fxq init
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
