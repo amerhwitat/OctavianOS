@@ -33,7 +33,7 @@ int main() {
     off += 8;
     total = off;
     std::memcpy(info, &total, 4);
-    assert(chimera_multiboot_scan(reinterpret_cast<uint64_t>(info)) == 3);
+    assert(chimera_multiboot_scan(reinterpret_cast<uint64_t>(info)) == 4);
     assert(chimera_multiboot_find(CHIMERA_MODULE_RECOVERY_INITRAMFS) != nullptr);
     assert(chimera_multiboot_find(CHIMERA_MODULE_RECOVERY_MANIFEST) != nullptr);
     assert(chimera_multiboot_find(CHIMERA_MODULE_LIVE_INITRAMFS) != nullptr);
