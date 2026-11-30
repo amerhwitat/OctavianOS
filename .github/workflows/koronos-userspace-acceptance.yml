@@ -35,7 +35,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools cpio qemu-system-x86 ovmf
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
@@ -58,6 +58,22 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp "build/koronos/x86_64/target-init-$TARGET.elf" "$ISO_ROOT/boot/target-init-$TARGET.elf"
+          # target_launch requires a bounded, uncompressed newc root module as
+          # well as the USER_INIT_ELF. This one-entry root is only a launch-test
+          # fixture; it is not production Live/Installer/Recovery media.
+          ROOTFS="$OUT/rootfs"
+          mkdir -p "$ROOTFS"
+          printf '#!/bin/sh\\nexit 0\\n' > "$ROOTFS/init"
+          chmod 0755 "$ROOTFS/init"
+          (cd "$ROOTFS" && find . -mindepth 1 -print0 | cpio --null -o -H newc --quiet) > "$OUT/target-initramfs.cpio"
+          test -s "$OUT/target-initramfs.cpio"
+          cp "$OUT/target-initramfs.cpio" "$ISO_ROOT/boot/target-initramfs.cpio"
+          case "$TARGET" in
+            live) ROOT_MODULE_KIND=chimera-live-initramfs ;;
+            installer) ROOT_MODULE_KIND=chimera-installation-image ;;
+            recovery) ROOT_MODULE_KIND=chimera-recovery-initramfs ;;
+            *) echo "ERROR: unknown Koronos target: $TARGET" >&2; exit 1 ;;
+          esac
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<EOF
           set timeout=0
           set default=0
@@ -65,6 +81,7 @@ jobs:
           menuentry "Koronos $TARGET userspace acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/target-init-$TARGET.elf chimera-user-init-elf target=$TARGET
+            module2 /boot/target-initramfs.cpio $ROOT_MODULE_KIND
             boot
           }
           EOF
@@ -79,7 +96,7 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          QEMU=(qemu-system-x86_64 -machine pc,accel=tcg -cpu max -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -102,10 +119,10 @@ jobs:
           timeout 18s "${QEMU[@]}"
           qemu_rc=$?
           set -e
-          # A healthy test init exits to the kernel, which then idles. Timeout
-          # is therefore expected; the marker and clean-exit diagnostics are the
-          # acceptance evidence, not the QEMU process exit code. Always print the
-          # complete trace before assertions so failures can be debugged from CI.
+          # The native target init deliberately remains resident as PID 1.
+          # The outer timeout bounds observation; acceptance comes from the
+          # CPL3 syscall, matching nonzero PID1 markers and verifier checks.
+          # Always print the complete trace before assertions for CI diagnosis.
           if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
           # The target ELF must itself originate the syscall and readiness markers.
@@ -123,6 +140,7 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp build/koronos/x86_64/user-init-timeout.elf "$ISO_ROOT/boot/user-init-timeout.elf"
+          cp "$ROOT/build/userspace-acceptance/$TARGET/target-initramfs.cpio" "$ISO_ROOT/boot/target-initramfs.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
@@ -130,6 +148,7 @@ jobs:
           menuentry "Koronos in-kernel timeout acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/user-init-timeout.elf chimera-user-init-elf target=live
+            module2 /boot/target-initramfs.cpio chimera-live-initramfs
             boot
           }
           EOF
