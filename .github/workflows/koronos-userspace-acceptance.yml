@@ -63,7 +63,7 @@ jobs:
           # fixture; it is not production Live/Installer/Recovery media.
           ROOTFS="$OUT/rootfs"
           mkdir -p "$ROOTFS"
-          printf '#!/bin/sh\\nexit 0\\n' > "$ROOTFS/init"
+          printf '#!/bin/sh\nexit 0\n' > "$ROOTFS/init"
           chmod 0755 "$ROOTFS/init"
           (cd "$ROOTFS" && find . -mindepth 1 -print0 | cpio --null -o -H newc --quiet) > "$OUT/target-initramfs.cpio"
           test -s "$OUT/target-initramfs.cpio"
@@ -131,6 +131,8 @@ jobs:
           echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           set -euo pipefail
