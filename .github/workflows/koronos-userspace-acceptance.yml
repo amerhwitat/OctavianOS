@@ -116,12 +116,13 @@ jobs:
                    -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
           fi
           set +e
-          timeout 18s "${QEMU[@]}"
+          timeout 90s "${QEMU[@]}"
           qemu_rc=$?
           set -e
           # The native target init deliberately remains resident as PID 1.
-          # The outer timeout bounds observation; acceptance comes from the
-          # CPL3 syscall, matching nonzero PID1 markers and verifier checks.
+          # The bounded AP startup/256-round overlap self-test runs before target
+          # launch; allow it to finish under TCG before the PID1 observation.
+          # The verifier still requires the CPL3 syscall and matching nonzero PID.
           # Always print the complete trace before assertions for CI diagnosis.
           if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
