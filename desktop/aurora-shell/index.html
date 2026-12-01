@@ -66,6 +66,13 @@
   <div id="toast" role="status"></div>
 </div>
 
+<script>
+  try {
+    const direction = localStorage.getItem("aurora.direction") || "auto";
+    document.documentElement.dir = direction;
+    document.documentElement.lang = direction === "rtl" ? "ar" : "en";
+  } catch (_) {}
+</script>
 <script src="assets/shell.js"></script>
 <script src="assets/apps.js"></script>
 <script src="assets/apps-voiceconnect.js"></script>
