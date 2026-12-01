@@ -342,6 +342,9 @@ if [ -x "$REPO_DIR/tools/build-sdks.sh" ]; then
   mkdir -p "$PAY/reports"
   bash "$REPO_DIR/tools/build-sdks.sh" --out "$PAY/reports/sdk-build-report.json" \
     --max 12 --timeout 180 || true
+  mkdir -p "$OUT/sdk-logs"
+  cp -f "$PAY/reports/sdk-build-report.json" "$OUT/sdk-build-report.json" 2>/dev/null || true
+  if [ -d "$REPO_DIR/build/sdk" ]; then cp -a "$REPO_DIR/build/sdk/." "$OUT/sdk-logs/" 2>/dev/null || true; fi
 fi
 
 log "trimming"
