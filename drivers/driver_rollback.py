@@ -49,8 +49,8 @@ class DriverRollbackManager:
             raise DriverRollbackError("device, driver and version are required")
         if len(binding.package_sha256)!=64 or any(c not in "0123456789abcdef" for c in binding.package_sha256.lower()):
             raise DriverRollbackError("valid SHA-256 required")
-        if not binding.evidence or not binding.package_path:
-            raise DriverRollbackError("package provenance required")
+        if binding.evidence not in {"E4-lab-hardware-test", "E5-release-deployment", "E4", "E5"} or not binding.package_path:
+            raise DriverRollbackError("only E4/E5 evidence and a package path can be marked known-good")
         record={**asdict(binding),"recorded_at":datetime.now(timezone.utc).isoformat(),"known_good":True}
         target=self.snapshot_dir/(binding.device_id.replace("/","_")+".json")
         _atomic_json(target,record)
