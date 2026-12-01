@@ -103,7 +103,7 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null
-          unsquashfs -no-xattrs -d "$tmp/root" "$tmp/filesystem.squashfs" >/dev/null
+          unsquashfs -d "$tmp/root" "$tmp/filesystem.squashfs" >/dev/null
           root="$tmp/root"
           test -x "$root/usr/bin/openbox"
           test -x "$root/usr/bin/xprop"
@@ -111,7 +111,7 @@ jobs:
           test -s "$root/opt/aurora/application-bundle.json"
           test -d "$root/opt/aurora/app-catalogs"
           test -d "$root/opt/aurora/apps/native/aurora"
-          grep -Fq 'Openbox window manager ready' "$root/usr/local/bin/aurora-session"
+          grep -Fq 'Openbox ready; starting fullscreen desktop' "$root/usr/local/bin/aurora-session" || { echo '[ERROR] fullscreen startup marker is stale or missing'; grep -n 'Openbox' "$root/usr/local/bin/aurora-session" || true; exit 1; }
           python3 - "$root/opt/aurora" <<'PY'
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
@@ -127,6 +127,19 @@ jobs:
           PY
           cp "$iso" "$OUT_DIR/octavian-os-live-desktop-fixed.iso"
           cp "$iso.sha256" "$OUT_DIR/octavian-os-live-desktop-fixed.iso.sha256"
+
+      - name: Upload ISO build diagnostics (not a release artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: octavian-iso-build-diagnostics-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/aurora-live-output/octavian-os-live-amd64.iso
+            ${{ runner.temp }}/aurora-live-output/octavian-os-live-amd64.iso.sha256
+            ${{ runner.temp }}/aurora-live-output/sdk-build-report.json
+            ${{ runner.temp }}/aurora-live-output/sdk-logs/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload verified live ISO candidate
         uses: actions/upload-artifact@v4
