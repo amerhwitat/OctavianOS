@@ -1,0 +1,22 @@
+name: Node Fabric Integration Tests
+on:
+  push:
+    branches: ["**"]
+    paths: ["p2p/python/**","tests/p2p/**","data/network/node_fabric_state.json","data/neural/federated_knowledge.json",".github/workflows/node-fabric-tests.yml"]
+  pull_request:
+    paths: ["p2p/python/**","tests/p2p/**","data/network/node_fabric_state.json","data/neural/federated_knowledge.json",".github/workflows/node-fabric-tests.yml"]
+permissions:
+  contents: read
+jobs:
+  node-fabric:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m py_compile p2p/python/node_fabric_service.py
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/p2p/test_node_fabric_service.py
+      - run: |
+          python -m json.tool data/network/node_fabric_state.json >/dev/null
+          python -m json.tool data/neural/federated_knowledge.json >/dev/null
