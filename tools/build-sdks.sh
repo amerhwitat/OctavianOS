@@ -90,6 +90,11 @@ run_step() { # kind rel workdir cmd...
   local tail_text
   tail_text="$(tail -n 6 "$log" 2>/dev/null | tr '\n' ' ')"
   record "$kind" "$rel" "$verdict" "$((end - start))" "$tail_text"
+  if [ "$verdict" != "ok" ]; then
+    echo "---- $kind $rel diagnostic tail ----" >&2
+    tail -n 40 "$log" >&2 || true
+    echo "---- end diagnostic tail ----" >&2
+  fi
   printf '  %-8s %-52s %s (%ss)\n' "$kind" "$rel" "$verdict" "$((end - start))"
 }
 
@@ -179,14 +184,15 @@ for entry in "${FOUND[@]}"; do
 done
 
 # Plain-language sources that need no build system but must still parse.
-if have javac; then
-  mapfile -t JAVA < <(cd "$ROOT" && find . -path ./.git -prune -o -name '*.java' -print 2>/dev/null | grep -v '/build/' | head -20)
-  if [ "${#JAVA[@]}" -gt 0 ]; then
-    mkdir -p "$WORK/javac-out"
-    run_step java "java-sources" "$ROOT" javac -d "$WORK/javac-out" "${JAVA[@]}"
-  fi
+# Compile only the repository-owned Java SDK project. A blind find across
+# every repository Java file mixed examples with unrelated dependency trees.
+if have javac && have jar; then
+  for java_dir in "$ROOT/sdk/java" "$ROOT/vendor/chimera-ii-os/source/sdk/java"; do
+    [ -f "$java_dir/build.sh" ] || continue
+    rel="${java_dir#"$ROOT/"}"
+    run_step java "$rel" "$java_dir" bash ./build.sh
+  done
 fi
-
 python3 - "$REPORT_ITEMS" "$OUT" "$ROOT" <<'PY'
 import json, os, platform, subprocess, sys
 items_path, out_path, root = sys.argv[1:4]
