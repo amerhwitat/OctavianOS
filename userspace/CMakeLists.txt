@@ -16,6 +16,11 @@ project(octavian-init C ASM)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# Portable x86-64 baseline; callers may override for a specific hardware profile.
+if(NOT DEFINED KORONOS_ARCH_MARCH OR "${KORONOS_ARCH_MARCH}" STREQUAL "")
+    set(KORONOS_ARCH_MARCH "x86-64")
+endif()
 set(CMAKE_ASM_FLAGS_INIT "-x assembler-with-cpp")
 
 # Architecture detection
