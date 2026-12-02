@@ -103,13 +103,23 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null
-          unsquashfs -d "$tmp/root" "$tmp/filesystem.squashfs" >/dev/null
+          # This is an unprivileged content-validation extraction, not a
+          # capability-preserving rootfs restore. Ignore filesystem xattrs here;
+          # otherwise setuid/capability metadata causes a false build failure.
+          unsquashfs -no-xattrs -d "$tmp/root" "$tmp/filesystem.squashfs" >/dev/null
           root="$tmp/root"
           test -x "$root/usr/bin/openbox"
           test -x "$root/usr/bin/xprop"
           test -x "$root/usr/local/bin/aurora-session"
           test -s "$root/opt/aurora/application-bundle.json"
           test -d "$root/opt/aurora/app-catalogs"
+          test -s "$root/etc/profile.d/chimera-utf8-profile.sh"
+          test -s "$root/etc/profile.d/chimera-arabic-commands.sh"
+          test -x "$root/usr/bin/عرض"
+          test -x "$root/usr/bin/حذف"
+          test -d "$root/usr/share/fonts/truetype/noto"
+          python3 -m json.tool "$root/usr/share/chimera/fonts/free-fonts.json" >/dev/null
+          python3 -m json.tool "$root/usr/share/chimera/i18n/arabic-command-aliases.json" >/dev/null
           test -d "$root/opt/aurora/apps/native/aurora"
           grep -Fq 'Openbox ready; starting fullscreen desktop' "$root/usr/local/bin/aurora-session" || { echo '[ERROR] fullscreen startup marker is stale or missing'; grep -n 'Openbox' "$root/usr/local/bin/aurora-session" || true; exit 1; }
           python3 - "$root/opt/aurora" <<'PY'
