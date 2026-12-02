@@ -57,3 +57,24 @@ def test_registry_has_no_non_allowlisted_commands_and_declares_utf8():
     assert data["encoding"] == "UTF-8"
     assert data["opt_in"] == "CHIMERA_ARABIC_COMMANDS=1"
     assert all(shlex.split(item["command"])[0] in allowed for item in data["aliases"])
+
+
+
+def test_complete_vendored_command_map_builds_executable_arabic_launchers(tmp_path):
+    mapping = json.loads(
+        (ROOT / "vendor/chimera-ii-os/source/system/commands/chimera-arabic.json").read_text(encoding="utf-8")
+    )
+    assert len(mapping["aliases"]) >= 150
+    subprocess.run(
+        [sys.executable, str(ROOT / "tools/i18n/build_arabic_commands.py"),
+         "--destdir", str(tmp_path)],
+        check=True, capture_output=True, text=True, encoding="utf-8",
+    )
+    for alias in ("عرض", "حذف", "مترجم_C", "مترجم_C++"):
+        launcher = tmp_path / "usr/bin" / alias
+        assert launcher.is_file(), alias
+        assert os.access(launcher, os.X_OK), alias
+        assert launcher.read_bytes().decode("utf-8").startswith("#!/bin/sh\\n")
+    assert "vendor/chimera-ii-os/source/system/commands/chimera-arabic.json" in (
+        ROOT / "live-image/build.sh"
+    ).read_text(encoding="utf-8")
