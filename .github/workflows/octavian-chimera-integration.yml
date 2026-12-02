@@ -106,7 +106,8 @@ jobs:
             --upstream upstream-chimera \
             --vendored vendor/chimera-ii-os/source \
             --upstream-revision "$UPSTREAM_REVISION" \
-            --output reports/chimera-source-inventory.json
+            --output reports/chimera-source-inventory.json \
+            --strict
       - name: Publish inventory report
         if: always()
         uses: actions/upload-artifact@v4
