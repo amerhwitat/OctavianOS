@@ -22,7 +22,7 @@ log() { printf '[native-iso] %s\n' "$*"; }
 
 mkdir -p "$WORK"
 
-for tool in grub-mkrescue xorriso nasm gcc ld cpio; do
+for tool in grub-mkrescue xorriso nasm gcc ld cpio ffmpeg python3; do
   command -v "$tool" >/dev/null || { echo "ERROR: missing build tool: $tool" >&2; exit 2; }
 done
 
@@ -72,7 +72,19 @@ log "3d/6 staging media, apps, docs and workflow payload"
 python3 "$ROOT/tools/iso/stage_payload.py" --root "$ROOT" --iso "$ISO_ROOT" --limit-mb 200
 test -s "$ISO_ROOT/payload/MANIFEST.json" || { echo "ERROR: payload manifest missing" >&2; exit 2; }
 
-log "4/6 staging boot artwork"
+log "4/6 staging boot artwork and SVGA Init animation"
+# Stage the same Init.mp4 used by the desktop and a deterministic 800x600
+# numbered PNG sequence for systems without a working MP4 decoder.
+VIDEO="$ROOT/desktop/aurora/assets/Init.mp4"
+test -s "$VIDEO" || { echo "ERROR: Init.mp4 source missing: $VIDEO" >&2; exit 2; }
+mkdir -p "$ISO_ROOT/boot/visual/init-frames"
+cp -f "$VIDEO" "$ISO_ROOT/boot/visual/Init.mp4"
+bash "$ROOT/tools/artwork/extract-init-frames.sh" "$VIDEO" "$WORK/init-frames" 800x600
+bash "$ROOT/tools/artwork/verify-init-frames.sh" "$WORK/init-frames"
+cp -a "$WORK/init-frames/." "$ISO_ROOT/boot/visual/init-frames/"
+cat > "$ISO_ROOT/boot/visual/visual-manifest.json" <<'EOF'
+{"schema":"OCTAVIAN-BOOT-VISUAL-1","preferred_mode":"800x600","video":"Init.mp4","frame_fallback":"init-frames","frame_size":"800x600","frame_rate":12,"verbose_log":"chm.log=verbose"}
+EOF
 python3 - "$ROOT" "$ISO_ROOT" <<'PY' || true
 import os, subprocess, sys
 root, iso = sys.argv[1], sys.argv[2]
