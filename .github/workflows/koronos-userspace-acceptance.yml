@@ -111,7 +111,24 @@ jobs:
           qemu-img create -f raw "$DISK" 8M >/dev/null
           QEMU=(qemu-system-x86_64 -accel tcg,thread=multi -machine pc -cpu qemu64,+x2apic -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -drive "file=$DISK,if=virtio,format=raw" -display none -serial none -monitor none -no-reboot)
           if [[ "$FIRMWARE" == "uefi" ]]; then
-            QEMU+=(-bios "$OVMF_PATH")
+            OVMF_CODE=""
+            OVMF_VARS=""
+            while IFS= read -r candidate; do
+              candidate_vars="${candidate/OVMF_CODE/OVMF_VARS}"
+              if [[ -s "$candidate_vars" ]]; then
+                OVMF_CODE="$candidate"
+                OVMF_VARS="$candidate_vars"
+                break
+              fi
+            done < <(find /usr/share -type f -name 'OVMF_CODE*.fd' -print | sort)
+            if [[ -n "$OVMF_CODE" && -n "$OVMF_VARS" ]]; then
+              cp "$OVMF_VARS" "$OUT/OVMF_VARS.fd"
+              QEMU+=(-drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE" -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
+            else
+              OVMF_PATH="$(find /usr/share -type f -name 'OVMF.fd' -print -quit)"
+              [[ -n "$OVMF_PATH" ]] || { echo "ERROR: OVMF firmware code/vars images were not installed" >&2; exit 1; }
+              QEMU+=(-bios "$OVMF_PATH")
+            fi
           fi
           # First boot writes the native block/VFS persistence marker and
           # requests a reset. -no-reboot makes QEMU exit so the same ISO and
