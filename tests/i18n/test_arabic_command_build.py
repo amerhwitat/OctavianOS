@@ -78,3 +78,18 @@ def test_complete_vendored_command_map_builds_executable_arabic_launchers(tmp_pa
     assert "vendor/chimera-ii-os/source/system/commands/chimera-arabic.json" in (
         ROOT / "live-image/build.sh"
     ).read_text(encoding="utf-8")
+
+
+def test_open_arabic_fonts_are_installed_in_live_image():
+    import json
+    catalog = json.loads((ROOT / "config/fonts/free-fonts.json").read_text(encoding="utf-8"))
+    assert all(item.get("package") for item in catalog["fonts"])
+    assert {"Noto Sans Arabic", "Noto Naskh Arabic", "Amiri", "Scheherazade New"} <= {
+        item["family"] for item in catalog["fonts"]
+    }
+    builder = (ROOT / "live-image/build.sh").read_text(encoding="utf-8")
+    for package in (
+        "fonts-noto-core", "fonts-noto-ui-core", "fonts-noto-ui-extra",
+        "fonts-hosny-amiri", "fonts-sil-scheherazade", "fonts-freefont-otf",
+    ):
+        assert package in builder
