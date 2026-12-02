@@ -82,6 +82,11 @@ cp -f "$VIDEO" "$ISO_ROOT/boot/visual/Init.mp4"
 bash "$ROOT/tools/artwork/extract-init-frames.sh" "$VIDEO" "$WORK/init-frames" 800x600
 bash "$ROOT/tools/artwork/verify-init-frames.sh" "$WORK/init-frames"
 cp -a "$WORK/init-frames/." "$ISO_ROOT/boot/visual/init-frames/"
+cp -f "$ROOT/tools/boot/octavian-boot-visual.sh" "$ISO_ROOT/boot/visual/play-init-media.sh"
+chmod 0755 "$ISO_ROOT/boot/visual/play-init-media.sh"
+test -s "$ISO_ROOT/boot/visual/Init.mp4"
+test -s "$ISO_ROOT/boot/visual/init-frames/manifest.json"
+test -s "$ISO_ROOT/boot/visual/init-frames/frame-00001.png"
 cat > "$ISO_ROOT/boot/visual/visual-manifest.json" <<'EOF'
 {"schema":"OCTAVIAN-BOOT-VISUAL-1","preferred_mode":"800x600","video":"Init.mp4","frame_fallback":"init-frames","frame_size":"800x600","frame_rate":12,"verbose_log":"chm.log=verbose"}
 EOF
