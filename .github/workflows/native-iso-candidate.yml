@@ -54,6 +54,7 @@ jobs:
           grep -q "set gfxmode=800x600" boot/iso/grub.cfg
           bash -n tools/artwork/extract-init-frames.sh
           bash -n tools/artwork/verify-init-frames.sh
+          bash -n tools/boot/octavian-boot-visual.sh
           test -s vendor/chimera-ii-os/source/kernel/build-koronos.sh
           test -s vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
           test -s config/ai/knowledge-db.json
@@ -81,7 +82,7 @@ jobs:
           xorriso -indev "$iso" -report_el_torito plain -report_system_area plain | tee build/native-iso/iso-boot-report.txt
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
+          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /boot/visual/Init.mp4 /boot/visual/visual-manifest.json /boot/visual/init-frames/manifest.json /boot/visual/init-frames/frame-00001.png /boot/visual/play-init-media.sh /payload/MANIFEST.json; do
             out="$tmp/$(basename "$path")"
             xorriso -osirrox on -indev "$iso" -extract "$path" "$out" >/dev/null
             test -s "$out"
