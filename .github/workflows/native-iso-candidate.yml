@@ -82,7 +82,7 @@ jobs:
           xorriso -indev "$iso" -report_el_torito plain -report_system_area plain | tee build/native-iso/iso-boot-report.txt
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /boot/visual/Init.mp4 /boot/visual/visual-manifest.json /boot/visual/init-frames/manifest.json /boot/visual/init-frames/frame-00001.png /boot/visual/play-init-media.sh /payload/MANIFEST.json; do
+          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /boot/visual/Init.mp4 /boot/visual/visual-manifest.json /boot/visual/init-frames/manifest.json /boot/visual/init-frames/frame-00001.png /boot/visual/play-init-media.sh /boot/visual/backgrounds/live-image/wp01.jpg /boot/visual/backgrounds/aurora/octavian-octopus-aurora.svg /payload/MANIFEST.json; do
             out="$tmp/$(basename "$path")"
             xorriso -osirrox on -indev "$iso" -extract "$path" "$out" >/dev/null
             test -s "$out"
