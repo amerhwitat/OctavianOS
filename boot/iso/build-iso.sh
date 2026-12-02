@@ -72,7 +72,27 @@ log "3d/6 staging media, apps, docs and workflow payload"
 python3 "$ROOT/tools/iso/stage_payload.py" --root "$ROOT" --iso "$ISO_ROOT" --limit-mb 200
 test -s "$ISO_ROOT/payload/MANIFEST.json" || { echo "ERROR: payload manifest missing" >&2; exit 2; }
 
-log "4/6 staging boot artwork and SVGA Init animation"
+log "4/6 staging boot artwork, all wallpapers and SVGA Init animation"
+# Preserve every checked-in wallpaper/artwork source, not just the single GRUB
+# fallback image. Keep source directories separate and retain relative names.
+mkdir -p "$ISO_ROOT/boot/visual/backgrounds/live-image" "$ISO_ROOT/boot/visual/backgrounds/aurora" "$ISO_ROOT/boot/visual/backgrounds/splash"
+while IFS= read -r -d '' artwork; do
+  rel="${artwork#"$ROOT/live-image/artwork"/}"
+  cp -f -- "$artwork" "$ISO_ROOT/boot/visual/backgrounds/live-image/$rel"
+done < <(find "$ROOT/live-image/artwork" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+if [[ -d "$ROOT/desktop/aurora/assets" ]]; then
+  while IFS= read -r -d '' artwork; do
+    rel="${artwork#"$ROOT/desktop/aurora/assets"/}"
+    cp -f -- "$artwork" "$ISO_ROOT/boot/visual/backgrounds/aurora/$rel"
+  done < <(find "$ROOT/desktop/aurora/assets" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+fi
+if [[ -d "$ROOT/boot/splash" ]]; then
+  while IFS= read -r -d '' artwork; do
+    rel="${artwork#"$ROOT/boot/splash"/}"
+    cp -f -- "$artwork" "$ISO_ROOT/boot/visual/backgrounds/splash/$rel"
+  done < <(find "$ROOT/boot/splash" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+fi
+test "$(find "$ISO_ROOT/boot/visual/backgrounds" -type f | wc -l)" -ge 30
 # Stage the same Init.mp4 used by the desktop and a deterministic 800x600
 # numbered PNG sequence for systems without a working MP4 decoder.
 VIDEO="$ROOT/desktop/aurora/assets/Init.mp4"
@@ -88,7 +108,7 @@ test -s "$ISO_ROOT/boot/visual/Init.mp4"
 test -s "$ISO_ROOT/boot/visual/init-frames/manifest.json"
 test -s "$ISO_ROOT/boot/visual/init-frames/frame-00001.png"
 cat > "$ISO_ROOT/boot/visual/visual-manifest.json" <<'EOF'
-{"schema":"OCTAVIAN-BOOT-VISUAL-1","preferred_mode":"800x600","video":"Init.mp4","frame_fallback":"init-frames","frame_size":"800x600","frame_rate":12,"verbose_log":"chm.log=verbose"}
+{"schema":"OCTAVIAN-BOOT-VISUAL-1","preferred_mode":"800x600","video":"Init.mp4","frame_fallback":"init-frames","frame_size":"800x600","frame_rate":12,"backgrounds":"backgrounds/","verbose_log":"chm.log=verbose"}
 EOF
 python3 - "$ROOT" "$ISO_ROOT" <<'PY' || true
 import os, subprocess, sys
