@@ -152,7 +152,7 @@ jobs:
           chmod 0755 "$ROOTFS/init"
           (
             cd "$ROOTFS"
-            printf '%s\\0' './init' | cpio --null --create --format=newc --quiet
+            printf '%s\0' './init' | cpio --null --create --format=newc --quiet
           ) > "$ISO_ROOT/boot/timeout-rootfs.cpio"
           test -s "$ISO_ROOT/boot/timeout-rootfs.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
