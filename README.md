@@ -1,5 +1,9 @@
 # OctavianOS
 
+## Kali tools catalogue
+
+Aurora provides a **Kali Tools** discovery app linking to the [official tool catalogue](https://www.kali.org/tools/all-tools/), [metapackages](https://www.kali.org/docs/general-use/metapackages/), and source packages. See [KALI_TOOLS_CATALOG.md](docs/KALI_TOOLS_CATALOG.md) for install provenance, licence, architecture and authorized-lab safeguards. Catalogue entries do not imply installation or native Koronos support.
+
 ## Live ISO download
 
 A bootable amd64 live image is published from this repository:
