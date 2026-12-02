@@ -74,7 +74,7 @@ def test_complete_vendored_command_map_builds_executable_arabic_launchers(tmp_pa
         launcher = tmp_path / "usr/bin" / alias
         assert launcher.is_file(), alias
         assert os.access(launcher, os.X_OK), alias
-        assert launcher.read_bytes().decode("utf-8").startswith("#!/bin/sh\\n")
+        assert launcher.read_bytes().decode("utf-8").startswith("#!/bin/sh\n")
     assert "vendor/chimera-ii-os/source/system/commands/chimera-arabic.json" in (
         ROOT / "live-image/build.sh"
     ).read_text(encoding="utf-8")
