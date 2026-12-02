@@ -68,10 +68,15 @@
 
 <script>
   try {
-    const direction = localStorage.getItem("aurora.direction") || "auto";
+    const language = localStorage.getItem("aurora.language") || "ar";
+    const savedDirection = localStorage.getItem("aurora.direction");
+    const direction = savedDirection || (language === "ar" ? "rtl" : "ltr");
     document.documentElement.dir = direction;
-    document.documentElement.lang = direction === "rtl" ? "ar" : "en";
-  } catch (_) {}
+    document.documentElement.lang = language;
+  } catch (_) {
+    document.documentElement.dir = "rtl";
+    document.documentElement.lang = "ar";
+  }
 </script>
 <script src="assets/shell.js"></script>
 <script src="assets/apps.js"></script>
