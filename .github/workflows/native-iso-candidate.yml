@@ -45,12 +45,15 @@ jobs:
       - name: Install native ISO and QEMU dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick qemu-system-x86
+          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick ffmpeg qemu-system-x86
 
       - name: Validate native ISO build inputs
         run: |
           set -euo pipefail
           test -s boot/iso/grub.cfg
+          grep -q "set gfxmode=800x600" boot/iso/grub.cfg
+          bash -n tools/artwork/extract-init-frames.sh
+          bash -n tools/artwork/verify-init-frames.sh
           test -s vendor/chimera-ii-os/source/kernel/build-koronos.sh
           test -s vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
           test -s config/ai/knowledge-db.json
