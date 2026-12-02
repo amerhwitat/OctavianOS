@@ -70,7 +70,7 @@ def test_complete_vendored_command_map_builds_executable_arabic_launchers(tmp_pa
          "--destdir", str(tmp_path)],
         check=True, capture_output=True, text=True, encoding="utf-8",
     )
-    for alias in ("عرض", "حذف", "مترجم_C", "مترجم_C++"):
+    for alias in ("عرض", "حذف", "مترجم_C", "مترجم_C++", "غيّر_الصلاحيات"):
         launcher = tmp_path / "usr/bin" / alias
         assert launcher.is_file(), alias
         assert os.access(launcher, os.X_OK), alias
