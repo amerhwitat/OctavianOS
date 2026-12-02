@@ -90,6 +90,6 @@ def test_open_arabic_fonts_are_installed_in_live_image():
     builder = (ROOT / "live-image/build.sh").read_text(encoding="utf-8")
     for package in (
         "fonts-noto-core", "fonts-noto-ui-core", "fonts-noto-ui-extra",
-        "fonts-hosny-amiri", "fonts-sil-scheherazade", "fonts-freefont-otf",
+        "fonts-hosny-amiri", "fonts-sil-scheherazade", "fonts-freefont-otf", "fonts-unifont",
     ):
         assert package in builder
