@@ -63,7 +63,7 @@ jobs:
       - name: Validate ELF, PE/COFF and Mach-O header inspection
         run: python3 -m unittest discover -s vendor/chimera-ii-os/source/tests/compat -p test_binary_headers.py -v
       - name: Install native build tools
-        run: sudo apt-get update && sudo apt-get install --yes build-essential cmake python3 libgtk-4-dev librsvg2-common xvfb libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config
+        run: sudo apt-get update && sudo apt-get install --yes build-essential cmake python3 libgtk-4-dev librsvg2-common xvfb imagemagick libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config
       - name: Validate Aurora and Marine session-selection contract
         run: |
           set -euo pipefail
@@ -195,6 +195,38 @@ jobs:
             echo "invalid desktop profile was accepted" >&2
             exit 1
           fi
+
+      - name: Capture native GTK desktop snapshots (host-shell preview, not Koronos boot)
+        env:
+          OCTAVIAN_DESKTOP_BUILD_DIR: ${{ runner.temp }}/octavian-desktop
+          CHIMERA_ICON_DIR: ${{ runner.temp }}/octavian-desktop/icons
+          GTK_A11Y: none
+          GSK_RENDERER: cairo
+        run: |
+          set -euo pipefail
+          mkdir -p "$OCTAVIAN_DESKTOP_BUILD_DIR/snapshots"
+          for profile in aurora marine freexp freewin11; do
+            export profile
+            xvfb-run -a -s "-screen 0 1600x900x24" bash -c '
+              set -euo pipefail
+              "$OCTAVIAN_DESKTOP_BUILD_DIR/bin/octavian-desktop-shell" --desktop="$profile" &
+              shell_pid=$!
+              trap "kill $shell_pid 2>/dev/null || true" EXIT
+              sleep 2
+              import -window root "$OCTAVIAN_DESKTOP_BUILD_DIR/snapshots/$profile.png"
+              kill "$shell_pid" 2>/dev/null || true
+              wait "$shell_pid" 2>/dev/null || true
+              test -s "$OCTAVIAN_DESKTOP_BUILD_DIR/snapshots/$profile.png"
+            '
+          done
+
+      - name: Publish native desktop snapshot bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: octavian-native-desktop-snapshots
+          path: ${{ runner.temp }}/octavian-desktop/snapshots/
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Publish compiled native component bundle
         uses: actions/upload-artifact@v4

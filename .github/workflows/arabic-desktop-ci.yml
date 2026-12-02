@@ -1,0 +1,52 @@
+name: Arabic desktop compatibility
+on:
+  push:
+    paths:
+      - 'vendor/chimera-ii-os/source/desktop/**'
+      - 'vendor/chimera-ii-os/source/tests/desktop/**'
+      - 'vendor/chimera-ii-os/source/tests/i18n/**'
+      - 'vendor/chimera-ii-os/source/config/i18n/**'
+      - 'vendor/chimera-ii-os/source/config/fonts/**'
+      - 'vendor/chimera-ii-os/source/rootfs/etc/profile.d/**'
+      - 'vendor/chimera-ii-os/source/tools/i18n/**'
+      - '.github/workflows/arabic-desktop-ci.yml'
+  pull_request:
+    paths:
+      - 'vendor/chimera-ii-os/source/desktop/**'
+      - 'vendor/chimera-ii-os/source/tests/desktop/**'
+      - 'vendor/chimera-ii-os/source/tests/i18n/**'
+      - 'vendor/chimera-ii-os/source/config/i18n/**'
+      - 'vendor/chimera-ii-os/source/config/fonts/**'
+      - 'vendor/chimera-ii-os/source/rootfs/etc/profile.d/**'
+      - 'vendor/chimera-ii-os/source/tools/i18n/**'
+      - '.github/workflows/arabic-desktop-ci.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install test dependencies
+        run: python -m pip install pytest
+      - name: Validate Arabic locale, shell and desktop contracts
+        working-directory: vendor/chimera-ii-os/source
+        run: python -m pytest -q tests/desktop/test_arabic_desktop_contract.py tests/i18n
+      - name: Build and verify Arabic command launchers
+        working-directory: vendor/chimera-ii-os/source
+        run: |
+          python tools/i18n/build_arabic_commands.py --destdir /tmp/octavian-arabic-bin
+          test -x /tmp/octavian-arabic-bin/usr/bin/عرض
+      - name: Compile and run UTF-8 and emoji self-test
+        working-directory: vendor/chimera-ii-os/source
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Idesktop/aurora/i18n \
+            desktop/aurora/i18n/aurora_utf.cpp \
+            desktop/aurora/i18n/aurora_emoji.cpp \
+            desktop/aurora/i18n/aurora_utf_selftest.cpp \
+            -o /tmp/aurora-utf-selftest
+          /tmp/aurora-utf-selftest
