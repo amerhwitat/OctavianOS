@@ -39,7 +39,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf cpio busybox-static
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 qemu-utils ovmf cpio busybox-static
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Build target root archives (uncompressed newc CPIO)
@@ -105,40 +105,49 @@ jobs:
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
+          DISK="$OUT/disk-$FIRMWARE.raw"
+          WRITE_LOG="$OUT/qemu-$FIRMWARE-write.log"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -accel tcg,thread=multi -cpu qemu64,+x2apic -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
-          if [ "$FIRMWARE" = uefi ]; then
-            OVMF_CODE=""
-            OVMF_VARS=""
-            for candidate in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.fd; do
-              if [ -f "$candidate" ]; then
-                vars_candidate="${candidate/CODE/VARS}"
-                if [ -f "$vars_candidate" ]; then OVMF_CODE="$candidate"; OVMF_VARS="$vars_candidate"; break; fi
-              fi
-            done
-            if [ -z "$OVMF_CODE" ] || [ -z "$OVMF_VARS" ]; then
-              echo "ERROR: matching OVMF code/vars images were not installed" >&2
-              find /usr/share -iname 'OVMF_*.fd' -print >&2 || true
-              exit 1
-            fi
-            cp "$OVMF_VARS" "$OUT/OVMF_VARS.fd"
-            QEMU+=(-drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
-                   -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
+          qemu-img create -f raw "$DISK" 8M >/dev/null
+          QEMU=(qemu-system-x86_64 -accel tcg,thread=multi -machine pc -cpu qemu64,+x2apic -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -drive "file=$DISK,if=virtio,format=raw" -display none -serial none -monitor none -no-reboot)
+          if [[ "$FIRMWARE" == "uefi" ]]; then
+            QEMU+=(-bios "$OVMF_PATH")
           fi
+          # First boot writes the native block/VFS persistence marker and
+          # requests a reset. -no-reboot makes QEMU exit so the same ISO and
+          # disk can be started again as a distinct firmware boot.
           set +e
-          timeout 180s "${QEMU[@]}"
+          timeout 180s "${QEMU[@]}" -debugcon "file:$WRITE_LOG" -global isa-debugcon.iobase=0xe9
+          write_rc=$?
+          set -e
+          cat "$WRITE_LOG"
+          [[ "$write_rc" -eq 0 || "$write_rc" -eq 124 ]] || { echo "First QEMU boot exited unexpectedly: $write_rc"; exit 1; }
+          grep -Fq "[SMP ] SELFTEST PASS" "$WRITE_LOG"
+          grep -Fq "[NST ] PERSIST WRITE PASS" "$WRITE_LOG"
+          grep -Fq "[NST ] REBOOTING FOR PERSISTENCE CHECK" "$WRITE_LOG"
+          # Second boot must read the same disk, pass the native stack gate,
+          # and only then hand off to the selected ring-3 target init.
+          set +e
+          timeout 180s "${QEMU[@]}" -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
           set -e
-          # A healthy test init exits to the kernel, which then idles. Timeout
-          # is therefore expected; the marker and clean-exit diagnostics are the
-          # acceptance evidence, not the QEMU process exit code. Always print the
-          # complete trace before assertions so failures can be debugged from CI.
-          if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
+          cat "$LOG"
+          [[ "$qemu_rc" -eq 124 ]] || { echo "QEMU ended before the PID1 persistence observation window (exit $qemu_rc)"; exit 1; }
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
-          # The target ELF must itself originate the syscall and readiness markers.
+          grep -Fq "[SMP ] SELFTEST PASS" "$LOG"
+          grep -Fq "[SMP ] overlap_samples=256" "$LOG"
+          grep -Fq "[SMP ] ap_saw_bsp_rounds=256" "$LOG"
+          grep -Fq "[SMP ] tsc_overlap=1" "$LOG"
+          grep -Fq "[NST ] PERSIST READ PASS" "$LOG"
+          grep -Fq "[NST ] mounted=1" "$LOG"
+          grep -Fq "[NST ] self-tests passed" "$LOG"
+          grep -Fq "[NST ] SELFTEST PASS" "$LOG"
+          grep -Fq "[INS ] SKIPPED: no install target module" "$LOG"
+          grep -Fq "USER INIT SYSCALL: target=$TARGET" "$LOG"
+          grep -Fq "USERSPACE READY: target=$TARGET" "$LOG"
           python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
-          echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
+          echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc; native block/VFS persistence selftest passed; installer/recovery phase not selected; production payload acceptance remains separate"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
         run: |
