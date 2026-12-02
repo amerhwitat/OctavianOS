@@ -373,4 +373,25 @@
       body.appendChild(wrap);
     }
   });
+
+  // ------------------------------------------------------------------ Kali tools catalogue
+  A.registerApp({
+    id: "kali-tools", name: "Kali Tools", glyph: "🛡",
+    render(body) {
+      const wrap = el("div", "content");
+      wrap.appendChild(el("h3", "", "Kali Linux tools catalogue"));
+      wrap.appendChild(el("p", "", "Official tool links and metapackage groups. This is discovery only: installation requires a compatible Linux package provider, signature/licence/architecture checks and explicit approval."));
+      [["All Kali tools","https://www.kali.org/tools/all-tools/"],["Kali tools index","https://www.kali.org/tools/"],["Metapackages","https://www.kali.org/docs/general-use/metapackages/"],["Source packages","https://gitlab.com/kalilinux/packages"]].forEach(([label,url]) => {
+        const b=el("button","btn",label); b.addEventListener("click",()=>window.open(url,"_blank","noopener,noreferrer")); wrap.appendChild(b);
+      });
+      const search=document.createElement("input"); search.type="search"; search.placeholder="Search Kali package groups…"; wrap.appendChild(search);
+      const groups=[
+        ["kali-linux-core","Core system"],["kali-linux-headless","Headless tools"],["kali-linux-default","Default desktop"],["kali-linux-large","Extended toolset"],["kali-linux-everything","Everything (very large)"],["kali-tools-top10","Top 10 tools"],["kali-tools-information-gathering","Information gathering / OSINT"],["kali-tools-vulnerability","Vulnerability assessment"],["kali-tools-web","Web testing"],["kali-tools-database","Database assessment"],["kali-tools-fuzzing","Protocol fuzzing"],["kali-tools-802-11","Wi-Fi / 802.11"],["kali-tools-bluetooth","Bluetooth"],["kali-tools-rfid","RFID"],["kali-tools-sdr","Software-defined radio"],["kali-tools-crypto-stego","Cryptography / steganography"],["kali-tools-reverse-engineering","Reverse engineering"],["kali-tools-forensics","Forensics"],["kali-tools-reporting","Reporting"],["kali-tools-hardware","Hardware"],["kali-tools-voip","VoIP"],["kali-tools-sniffing-spoofing","Traffic analysis"],["kali-tools-exploitation","Exploitation · lab only"],["kali-tools-post-exploitation","Post-exploitation · lab only"],["kali-tools-social-engineering","Social-engineering awareness"],["kali-tools-windows-resources","Windows resources"],["kali-linux-labs","Training labs"]
+      ];
+      const list=el("div","grid"); const draw=()=>{list.replaceChildren();const q=search.value.toLowerCase();groups.filter(x=>(x[0]+" "+x[1]).toLowerCase().includes(q)).forEach(([id,label])=>{const r=el("div","row");r.appendChild(el("strong","",label));r.appendChild(el("code","",id));const b=el("button","btn","Copy");b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(id);b.textContent="Copied";}catch(_){b.textContent=id;}});r.appendChild(b);list.appendChild(r);});};search.addEventListener("input",draw);draw();wrap.appendChild(list);
+      wrap.appendChild(el("p","status","Security tools are disabled by default. Use only on systems and networks you own or are explicitly authorized to assess. This catalogue does not install or execute tools."));
+      body.replaceChildren(wrap);
+    }
+  });
+
 })();
