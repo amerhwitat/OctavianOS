@@ -143,12 +143,25 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp build/koronos/x86_64/user-init-timeout.elf "$ISO_ROOT/boot/user-init-timeout.elf"
+          # The timeout probe still enters the ordinary Live target launcher:
+          # provide its required bounded newc initramfs, with the deliberately
+          # non-returning timeout ELF installed as /init.
+          ROOTFS="$OUT/rootfs"
+          mkdir -p "$ROOTFS"
+          cp build/koronos/x86_64/user-init-timeout.elf "$ROOTFS/init"
+          chmod 0755 "$ROOTFS/init"
+          (
+            cd "$ROOTFS"
+            printf '%s\\0' './init' | cpio --null --create --format=newc --quiet
+          ) > "$ISO_ROOT/boot/timeout-rootfs.cpio"
+          test -s "$ISO_ROOT/boot/timeout-rootfs.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
           terminal_output console
           menuentry "Koronos in-kernel timeout acceptance" {
             multiboot2 /boot/koronos.elf
+            module2 /boot/timeout-rootfs.cpio chimera-live-initramfs target=live
             module2 /boot/user-init-timeout.elf chimera-user-init-elf target=live
             boot
           }
