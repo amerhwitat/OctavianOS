@@ -574,3 +574,7 @@ html[dir="rtl"] .term input { direction: ltr; text-align: left; unicode-bidi: is
 html[dir="rtl"] input,
 html[dir="rtl"] textarea,
 html[dir="rtl"] select { text-align: start; }
+
+/* Accessible desktop shortcut drag feedback. */
+.icon.koronos-desktop-dnd-dragging{opacity:.42;transform:scale(.96)}
+#desktopIcons:has(.icon.koronos-desktop-dnd-dragging){outline:1px dashed var(--accent);outline-offset:6px}
