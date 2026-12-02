@@ -69,7 +69,7 @@ jobs:
           chmod 0755 "$ROOTFS/init"
           (
             cd "$ROOTFS"
-            printf './init\\0' | cpio --null --create --format=newc --quiet
+            printf '%s\0' './init' | cpio --null --create --format=newc --quiet
           ) > "$ISO_ROOT/boot/target-rootfs.cpio"
           test -s "$ISO_ROOT/boot/target-rootfs.cpio"
           case "$TARGET" in
