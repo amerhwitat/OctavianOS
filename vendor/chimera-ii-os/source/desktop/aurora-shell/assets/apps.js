@@ -124,8 +124,8 @@
       const wrap = el("div", "settings");
       const nav = el("div", "nav");
       const panel = el("div", "panel");
-      const sections = ["appearance", "display", "system", "shortcuts", "about"];
-      const labels = { appearance: "Appearance", display: "Display & icons", system: "System", shortcuts: "Keyboard shortcuts", about: "About" };
+      const sections = ["appearance", "display", "direction", "system", "shortcuts", "about"];
+      const labels = { appearance: "Appearance", display: "Display & icons", direction: "Language & direction", system: "System", shortcuts: "Keyboard shortcuts", about: "About" };
 
       const render = (section) => {
         panel.replaceChildren();
@@ -176,6 +176,28 @@
             ["Renderer", "WebKit2GTK (software rendering)"]].forEach(([k, v]) => info.appendChild(row(k, v)));
           panel.appendChild(el("h3", "", "Display"));
           panel.appendChild(info);
+        } else if (section === "direction") {
+          panel.appendChild(el("h3", "", "Language & text direction"));
+          panel.appendChild(el("p", "", "Select automatic direction or right-to-left layout for Arabic. UTF-8 text remains enabled; full application translations are staged separately."));
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", "Desktop text direction");
+          [["auto", "Automatic"], ["ltr", "Left to right"], ["rtl", "Right to left (Arabic)"]].forEach(([value, label]) => {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; select.appendChild(option);
+          });
+          select.value = localStorage.getItem("aurora.direction") || "auto";
+          select.addEventListener("change", () => {
+            localStorage.setItem("aurora.direction", select.value);
+            const browserLanguage = (navigator.language || "en").toLowerCase();
+            const resolvedDirection = select.value === "auto"
+              ? (browserLanguage.startsWith("ar") ? "rtl" : "ltr")
+              : select.value;
+            document.documentElement.dir = resolvedDirection;
+            document.documentElement.lang = resolvedDirection === "rtl"
+              ? (browserLanguage.startsWith("ar") ? browserLanguage : "ar")
+              : browserLanguage;
+            A.toast("Desktop text direction: " + resolvedDirection);
+          });
+          panel.appendChild(select);
         } else if (section === "system") {
           panel.appendChild(el("h3", "", "System"));
           Object.entries(SYSTEM_INFO).forEach(([k, v]) => panel.appendChild(row(k, v)));
