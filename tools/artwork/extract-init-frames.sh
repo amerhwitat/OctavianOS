@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 VIDEO="${1:?Usage: extract-init-frames.sh INPUT.mp4 OUTPUT_DIR [WIDTHxHEIGHT]}"
-VIDEO="${1:?Usage: extract-init-frames.sh INPUT.mp4 OUTPUT_DIR [WIDTHxHEIGHT]}"
 OUT="${2:?Usage: extract-init-frames.sh INPUT.mp4 OUTPUT_DIR [WIDTHxHEIGHT]}"
 SIZE="${3:-800x600}"
 [[ "$SIZE" =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || { echo "Invalid frame size: $SIZE" >&2; exit 2; }
