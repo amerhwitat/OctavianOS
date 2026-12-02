@@ -9,6 +9,10 @@ on:
       - 'vendor/chimera-ii-os/source/boot/jasper/**'
       - 'vendor/chimera-ii-os/source/kernel/targets/**'
       - 'vendor/chimera-ii-os/source/tests/boot/**'
+      - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
+      - 'vendor/chimera-ii-os/source/tools/chimera-stage-installer-media.sh'
+      - 'vendor/chimera-ii-os/source/rootfs/**'
+      - 'vendor/chimera-ii-os/source/install/**'
       - '.github/workflows/koronos-userspace-acceptance.yml'
   push:
     branches: [main]
@@ -35,9 +39,15 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf cpio busybox-static
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
+      - name: Build target root archives (uncompressed newc CPIO)
+        run: |
+          cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
+          set -euo pipefail
+          CHIMERA_BUILD_DIR="$PWD/build" bash tools/build-live-boot-binaries.sh
+          bash tools/chimera-stage-installer-media.sh "$PWD/build/userspace-acceptance/installer-stage"
       - name: Test Live and Recovery Multiboot2 module classification
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
@@ -55,9 +65,25 @@ jobs:
           ROOT="$PWD"
           OUT="$ROOT/build/userspace-acceptance/$TARGET"
           ISO_ROOT="$OUT/iso"
-          mkdir -p "$ISO_ROOT/boot/grub"
+          mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp "build/koronos/x86_64/target-init-$TARGET.elf" "$ISO_ROOT/boot/target-init-$TARGET.elf"
+          case "$TARGET" in
+            live)
+              ROOT_CPIO="$ROOT/build/live-boot/boot/live/chimera-live-initramfs.cpio"
+              ROOT_MODULE="chimera-live-initramfs"
+              ;;
+            installer)
+              ROOT_CPIO="$ROOT/build/userspace-acceptance/installer-stage/install/installer/installation.cpio"
+              ROOT_MODULE="chimera-installation-image"
+              ;;
+            recovery)
+              ROOT_CPIO="$ROOT/build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio"
+              ROOT_MODULE="chimera-recovery-initramfs"
+              ;;
+          esac
+          test -s "$ROOT_CPIO"
+          cp "$ROOT_CPIO" "$ISO_ROOT/boot/target-root.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<EOF
           set timeout=0
           set default=0
@@ -65,6 +91,7 @@ jobs:
           menuentry "Koronos $TARGET userspace acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/target-init-$TARGET.elf chimera-user-init-elf target=$TARGET
+            module2 /boot/target-root.cpio $ROOT_MODULE
             boot
           }
           EOF
@@ -79,7 +106,7 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          QEMU=(qemu-system-x86_64 -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -136,7 +163,7 @@ jobs:
           grub-mkrescue -o "$OUT/koronos-timeout.iso" "$ISO_ROOT"
           LOG="$OUT/qemu-timeout.log"
           set +e
-          timeout 15s qemu-system-x86_64 -machine pc -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
+          timeout 15s qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
             -display none -serial none -monitor none -no-reboot -no-shutdown \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
