@@ -18,3 +18,10 @@ def test_aurora_rtl_rules_cover_desktop_panels_and_terminal():
     assert 'html[dir="rtl"]' in css
     assert 'unicode-bidi: plaintext' in css
     assert 'direction: ltr' in css
+
+def test_aurora_defaults_to_arabic_rtl_unless_user_saved_another_direction():
+    html = (ROOT / "desktop/aurora-shell/index.html").read_text(encoding="utf-8")
+    assert 'localStorage.getItem("aurora.language") || "ar"' in html
+    assert 'savedDirection || (language === "ar" ? "rtl" : "ltr")' in html
+    assert 'document.documentElement.dir = "rtl"' in html
+    assert html.index('document.documentElement.dir = direction') < html.index('assets/shell.js')
