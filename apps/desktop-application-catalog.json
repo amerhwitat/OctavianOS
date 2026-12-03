@@ -1429,6 +1429,30 @@
         "Linux"
       ],
       "compatibility_note": "Package reference only; verify installed state and native support before claiming launchability."
+    },
+    {
+      "id": "outlook-express-compat",
+      "name": "Outlook Express Compatibility (Thunderbird)",
+      "version": "latest",
+      "category": "email",
+      "license": "MPL-2.0",
+      "provider": "package-manager",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "homepage": "https://www.thunderbird.net/",
+      "sandbox": "desktop-policy",
+      "install": "user-approved-package",
+      "integration_status": "compatibility-profile",
+      "platform_targets": [
+        "ChimeraIIOS",
+        "OctavianOS"
+      ],
+      "host_platforms": [
+        "Linux"
+      ],
+      "compatibility_note": "POP3/IMAP/SMTP/NNTP launcher alias; not Microsoft Outlook or Outlook Express."
     }
   ]
 }
