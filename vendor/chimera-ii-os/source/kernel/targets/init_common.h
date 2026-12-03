@@ -53,7 +53,7 @@ static long init_getpid(void) {
 static void init_yield(void) {
     (void)init_syscall1(LINUX_X86_64_SYS_YIELD);
 }
-static long init_read(long fd, char *buffer, long length) {
+static inline long init_read(long fd, char *buffer, long length) {
     return init_syscall3(LINUX_X86_64_SYS_READ, fd, (long)buffer, length);
 }
 static long init_write(long fd, const char *buffer, long length) {
