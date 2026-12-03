@@ -46,3 +46,8 @@ vscodium
 file-roller
 gnome-calculator
 virtualbox
+evolution
+geary
+claws-mail
+kmail
+outlook-express-compat
