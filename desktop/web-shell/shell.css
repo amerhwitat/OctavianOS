@@ -8,3 +8,5 @@ html,body{overflow:auto;scrollbar-gutter:stable}.desktop{overflow:auto;overscrol
 #launcher .appgrid button{font-size:var(--launcher-icon-size,18px)}
 #launcher .appgrid button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .window input[type=file]{display:block;width:100%;margin-top:7px}
+
+.language-picker{display:inline-flex;align-items:center;gap:6px}.language-picker select{background:#10243a;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px}html[dir=rtl] .topbar,html[dir=rtl] .taskbar,html[dir=rtl] .icons{direction:rtl}html[dir=rtl] .icons{left:auto;right:14px}html[dir=rtl] #clock{text-align:left}
