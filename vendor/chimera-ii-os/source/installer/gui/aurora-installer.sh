@@ -52,6 +52,22 @@ installer_text() {
     "Create LVM volume") printf 'إنشاء وحدة تخزين LVM';;
     "Finish storage setup") printf 'إنهاء إعداد التخزين';;
     "Review only") printf 'مراجعة فقط';;
+    "Storage layout") printf 'تخطيط التخزين';;
+    "Choose a reviewed operation. Writes require an exact confirmation.") printf 'اختر عملية تمت مراجعتها. تتطلب عمليات الكتابة تأكيداً مطابقاً تماماً.';;
+    "Change language") printf 'تغيير اللغة';;
+    "Create partition") printf 'إنشاء قسم';;
+    "Delete partition") printf 'حذف قسم';;
+    "Format partition") printf 'تهيئة قسم';;
+    "Create LVM volume") printf 'إنشاء وحدة تخزين LVM';;
+    "Finish storage setup") printf 'إنهاء إعداد التخزين';;
+    "Partition number") printf 'رقم القسم';;
+    "Filesystem") printf 'نظام الملفات';;
+    "LVM filesystem") printf 'نظام ملفات LVM';;
+    "Volume group name:") printf 'اسم مجموعة وحدات التخزين:';;
+    "Logical volume name:") printf 'اسم وحدة التخزين المنطقية:';;
+    "Logical volume size (e.g. 100%FREE):") printf 'حجم وحدة التخزين المنطقية (مثال 100%FREE):';;
+    "Review storage operation — no changes yet") printf 'مراجعة عملية التخزين — لم يتم إجراء أي تغييرات';;
+    "Destructive operation confirmation") printf 'تأكيد العملية المدمرة';;
     "No disk is erased by this step. The reviewed plan is ready for the signed platform installer backend.") printf 'لن يتم مسح أي قرص في هذه الخطوة. الخطة جاهزة لمكوّن التثبيت الموثوق.';;
     *) printf '%s' "$key";;
   esac
@@ -63,7 +79,7 @@ choose_installer_language() {
     [[ "$current" == "ar" ]] || current=en
   fi
   if command -v zenity >/dev/null 2>&1; then
-    selected="$(zenity --list --title="Language / اللغة" --text="Choose installer language / اختر لغة برنامج التثبيت" --column="Locale" --column="Language" en "English" ar "العربية" --width=560 --height=300 2>/dev/null)" || selected="$current"
+    selected="$(zenity --list --radiolist --title="Language / اللغة" --text="Choose installer language / اختر لغة برنامج التثبيت" --column="Use" --column="Locale" --column="Language" "$([[ "$current" == "en" ]] && echo TRUE || echo FALSE)" en "English" "$([[ "$current" == "ar" ]] && echo TRUE || echo FALSE)" ar "العربية" --width=560 --height=300 2>/dev/null)" || selected="$current"
     case "$selected" in en|ar) UI_LANG="$selected";; *) UI_LANG="$current";; esac
   else
     read -r -p "Installer language [en/ar] (en): " selected || selected="$current"
@@ -224,47 +240,62 @@ configure_storage_operations() {
   [[ -n "$disk" && -b "$disk" ]] || { echo "[Storage] No valid target disk selected; leaving storage unchanged."; return 0; }
   [[ -f "$ROOT/tools/installer/storage_operations.py" ]] || { echo "[Storage] Guarded storage adapter is not staged; plan-only mode."; return 0; }
   command -v zenity >/dev/null 2>&1 || { echo "[Storage] GUI storage editor requires Zenity; plan-only mode."; return 0; }
+  local -a filesystem_options=()
+  local fs_name fs_tool
+  for fs_name in ext2 ext3 ext4 xfs btrfs vfat fat12 fat16 fat32 exfat ntfs; do
+    case "$fs_name" in
+      ext2) fs_tool=mkfs.ext2;; ext3) fs_tool=mkfs.ext3;; ext4) fs_tool=mkfs.ext4;;
+      xfs) fs_tool=mkfs.xfs;; btrfs) fs_tool=mkfs.btrfs;; vfat|fat12|fat16|fat32) fs_tool=mkfs.fat;;
+      exfat) fs_tool=mkfs.exfat;; ntfs) fs_tool=mkfs.ntfs;;
+    esac
+    command -v "$fs_tool" >/dev/null 2>&1 && filesystem_options+=("$fs_name")
+  done
+  if [[ "${CHIMERA_QFS_FORMATTER_VALIDATED:-0}" == "1" ]] && command -v mkfs.qfs >/dev/null 2>&1; then filesystem_options+=(qfs); fi
   while true; do
-  action="$(zenity --list --title="Storage layout" --text="Choose a reviewed operation. Writes require an exact confirmation." --column="Operation" "Review only" "Create partition" "Delete partition" "Format partition" "Create LVM volume" "Finish storage setup" --width=680 --height=400)" || return 0
-  [[ "$action" != "Finish storage setup" ]] || return 0
-  if [[ "$action" == "Review only" ]]; then
+  choose_installer_language
+  action="$(zenity --list --title="$(installer_text "Storage layout")" --text="$(installer_text "Choose a reviewed operation. Writes require an exact confirmation.")" --column="Operation" "$(installer_text "Review only")" "$(installer_text "Change language")" "$(installer_text "Create partition")" "$(installer_text "Delete partition")" "$(installer_text "Format partition")" "$(installer_text "Create LVM volume")" "$(installer_text "Finish storage setup")" --width=680 --height=400)" || return 0
+  [[ "$action" != "$(installer_text "Finish storage setup")" ]] || return 0
+  [[ "$action" != "$(installer_text "Change language")" ]] || continue
+  if [[ "$action" == "$(installer_text "Review only")" ]]; then
     lsblk -o NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS >"$PLAN_DIR/storage-inventory.txt"
     zenity --text-info --title="Current storage inventory" --filename="$PLAN_DIR/storage-inventory.txt" --width=900 --height=560
     continue
   fi
-  number="$(zenity --entry --title="Partition number" --text="Partition number (default 1):" --entry-text="1")" || return 0
+  number="$(zenity --entry --title="$(installer_text "Partition number")" --text="$(installer_text "Partition number") (default 1):" --entry-text="1")" || return 0
   number="${number:-1}"
   [[ "$number" =~ ^[1-9][0-9]*$ ]] || { zenity --error --text="Invalid partition number."; return 1; }
   local args=()
   case "$action" in
-    "Create partition")
-      start="$(zenity --entry --title="Create partition" --text="Start boundary (e.g. 1MiB):" --entry-text="1MiB")" || return 0
-      end="$(zenity --entry --title="Create partition" --text="End boundary (e.g. 20GiB or 100%):" --entry-text="100%")" || return 0
+    "$(installer_text "Create partition")")
+      start="$(zenity --entry --title="$(installer_text "Create partition")" --text="Start boundary (e.g. 1MiB):" --entry-text="1MiB")" || return 0
+      end="$(zenity --entry --title="$(installer_text "Create partition")" --text="End boundary (e.g. 20GiB or 100%):" --entry-text="100%")" || return 0
       args=(create --device "$disk" --number "$number" --start "$start" --end "$end")
       ;;
-    "Delete partition")
+    "$(installer_text "Delete partition")")
       args=(delete --device "$disk" --number "$number")
       ;;
-    "Format partition")
-      filesystem="$(zenity --list --title="Filesystem" --text="Only detected host mkfs tools can perform the selected format." --column="Filesystem" ext4 xfs btrfs vfat fat12 fat16 fat32 exfat ntfs qfs)" || return 0
+    "$(installer_text "Format partition")")
+      (("${#filesystem_options[@]}" > 0)) || { zenity --error --text="No supported filesystem formatter is installed."; continue; }
+      filesystem="$(zenity --list --title="$(installer_text "Filesystem")" --text="Only detected host mkfs tools are listed. VFS is a kernel layer, not a disk format." --column="Filesystem" "${filesystem_options[@]}")" || return 0
       args=(format --device "$disk" --number "$number" --filesystem "$filesystem")
       ;;
-    "Create LVM volume")
-      vg="$(zenity --entry --title="LVM" --text="Volume group name:")" || return 0
-      lv="$(zenity --entry --title="LVM" --text="Logical volume name:")" || return 0
-      size="$(zenity --entry --title="LVM" --text="Logical volume size (e.g. 100%FREE):" --entry-text="100%FREE")" || return 0
-      filesystem="$(zenity --list --title="LVM filesystem" --text="Choose the filesystem to create on the new logical volume." --column="Filesystem" ext4 xfs btrfs vfat fat12 fat16 fat32 exfat ntfs qfs)" || return 0
+    "$(installer_text "Create LVM volume")")
+      (("${#filesystem_options[@]}" > 0)) || { zenity --error --text="No supported filesystem formatter is installed."; continue; }
+      vg="$(zenity --entry --title="LVM" --text="$(installer_text "Volume group name:")")" || return 0
+      lv="$(zenity --entry --title="LVM" --text="$(installer_text "Logical volume name:")")" || return 0
+      size="$(zenity --entry --title="LVM" --text="$(installer_text "Logical volume size (e.g. 100%FREE):")" --entry-text="100%FREE")" || return 0
+      filesystem="$(zenity --list --title="$(installer_text "LVM filesystem")" --text="Choose an installed formatter. VFS is not a filesystem format." --column="Filesystem" "${filesystem_options[@]}")" || return 0
       args=(lvm --device "$disk" --number "$number" --vg "$vg" --lv "$lv" --size "$size" --filesystem "$filesystem")
       ;;
     *) return 0;;
   esac
   plan="$(python3 "$ROOT/tools/installer/storage_operations.py" "${args[@]}")" || { zenity --error --text="Unable to create a safe storage plan. Check device mounts and available tools."; return 1; }
-  zenity --text-info --title="Review storage operation — no changes yet" --width=900 --height=560 --filename=<(printf '%s\n' "$plan") || return 0
+  zenity --text-info --title="$(installer_text "Review storage operation — no changes yet")" --width=900 --height=560 --filename=<(printf '%s\n' "$plan") || return 0
   phrase="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["confirmation_phrase"])' <<<"$plan")" || return 1
-  typed="$(zenity --entry --title="Destructive operation confirmation" --text="This operation changes $disk. Type the exact phrase shown below to proceed:\n\n$phrase")" || return 0
+  typed="$(zenity --entry --title="$(installer_text "Destructive operation confirmation")" --text="$(installer_text "This operation changes") $disk. Type the exact phrase shown below to proceed:\n\n$phrase")" || return 0
   [[ "$typed" == "$phrase" ]] || { zenity --warning --text="Confirmation did not match. No disk changes were made."; return 0; }
   python3 "$ROOT/tools/installer/storage_operations.py" "${args[@]}" --apply --confirm "$typed" >"$PLAN_DIR/storage-operation.json" || { zenity --error --text="Storage operation failed. Review installer logs; do not reboot until the disk is re-inventoried."; return 1; }
-  zenity --text-info --title="Storage operation result" --filename="$PLAN_DIR/storage-operation.json" --width=900 --height=560
+  zenity --text-info --title="$(installer_text "Storage layout") — result" --filename="$PLAN_DIR/storage-operation.json" --width=900 --height=560
   # Refresh inventory after each write; the operator may now create another
   # partition, format it, or initialize an LVM stack.
   lsblk -o NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS >"$PLAN_DIR/storage-inventory.txt"
@@ -319,34 +350,34 @@ installer_progress(){
 
 choose_installer_language
 installer_progress 8 "Installer" "Detecting hardware"
-configure_network || {
+choose_installer_language\nconfigure_network || {
   if command -v zenity >/dev/null 2>&1; then zenity --warning --text="Network setup was cancelled. You may restart setup or use local media."; fi
   exit 1
 }
-choose_install_source || {
+choose_installer_language\nchoose_install_source || {
   if command -v zenity >/dev/null 2>&1; then zenity --warning --text="Installation source selection was cancelled."; fi
   exit 1
 }
-edition="$(choose_edition)" || {
+choose_installer_language\nedition="$(choose_edition)" || {
   [[ -n "${SPLASH_PID:-}" ]] && kill "$SPLASH_PID" 2>/dev/null || true
   exit 0
 }
 [[ -n "$edition" ]] || exit 0
 
-choose_storage_target || {
+choose_installer_language\nchoose_storage_target || {
   if command -v zenity >/dev/null 2>&1; then zenity --warning --text="Storage selection was cancelled; no disk was changed."; fi
   exit 1
 }
 configure_storage_operations || exit 1
 
-show_plan "$edition" || {
+choose_installer_language\nshow_plan "$edition" || {
   if command -v zenity >/dev/null 2>&1; then
     zenity --error --text="Unable to generate the Chimera installation plan."
   fi
   exit 1
 }
 
-if confirm_apply; then
+choose_installer_language\nif confirm_apply; then
   installer_progress 82 "Installer" "Reviewed plan confirmed"
   if command -v zenity >/dev/null 2>&1; then
     zenity --info --title="Chimera II OS Installer"       --text="Installation plan saved to:\n$PLAN\n\nNo disk is erased by this step. The reviewed plan is ready for the signed platform installer backend."
