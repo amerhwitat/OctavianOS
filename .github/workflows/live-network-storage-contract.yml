@@ -6,6 +6,7 @@ on:
       - 'vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh'
       - 'vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh'
       - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
+      - 'vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs'
       - 'vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh'
       - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
       - 'vendor/chimera-ii-os/source/services/**'
@@ -49,6 +50,10 @@ jobs:
           sh -n vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh
           sh -n vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh
           bash -n vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
+      - name: Install signaling relay dependency
+        run: npm install --prefix vendor/chimera-ii-os/source/tools/network --omit=dev --no-audit --no-fund
+      - name: Exercise signaling relay protocol
+        run: node vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs
       - name: Runtime contract tests
         run: python -m pytest -q vendor/chimera-ii-os/source/tests/network/test_live_network_mounts_contract.py vendor/chimera-ii-os/source/tests/network/test_network_manager_api_contract.py vendor/chimera-ii-os/source/tests/network/test_voiceconnect_signaling_contract.py vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py
       - name: Browser and signaling syntax
