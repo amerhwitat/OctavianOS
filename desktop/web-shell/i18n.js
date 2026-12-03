@@ -26,7 +26,7 @@ function translateNode(root,map){
 }
 function apply(lang,persist=true){
  lang=lang==="ar"?"ar":"en";const root=document.documentElement;
- root.lang=lang;root.dir=lang==="ar"?"rtl":"ltr";root.dataset.uiLanguage=lang;installBidiRules();
+ root.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";root.dataset.uiLanguage=lang;installBidiRules();
  if(persist)try{localStorage.setItem(key,lang)}catch(_){}
  translateNode(document.body,lang==="ar"?ar:en);
  const selector=document.querySelector("#desktop-language");if(selector)selector.value=lang;
