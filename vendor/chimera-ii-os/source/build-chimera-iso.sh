@@ -16,7 +16,10 @@ Options:
   --storage-auto              Automatically select a writable build-storage location when needed.
   --storage PATH              Place build intermediates and ISO output under PATH.
   --full                      Clean state, disable resume, refresh catalogs, and rebuild Docker without cache.
+  --iso-only                  Skip Docker image generation and reuse an existing image.
   --skip-native-iso           Skip the additional boot/iso/build-iso.sh native ISO pipeline.
+  --skip-docker-image, --skip-docker, --no-docker  Skip Docker image generation; import a prebuilt root filesystem with --rootfs-source.
+  --rootfs-source PATH        Use an existing root filesystem directory instead of exporting a Docker image.
   --install-build-deps        Opt in to host build-tool installation; tries alternate available package managers if one fails.
 
 Notes:
@@ -139,6 +142,8 @@ BUILD_SUCCEEDED=0
 CHIMERA_PUSH="${CHIMERA_PUSH:-0}"
 BUILD_DOCKER=1
 BUILD_ISO=1
+SKIP_DOCKER_IMAGE=0
+ROOTFS_SOURCE_DIR=""
 
 # Architecture-aware media profile. Current boot artifacts are x86_64-only.
 detect_cpu_arch() {
@@ -230,6 +235,8 @@ while [[ $# -gt 0 ]]; do
     --sync-dos-payloads) DOS_FETCH_ON_BUILD=1; shift;;
     --docker-only) BUILD_ISO=0; shift;;
     --iso-only) BUILD_DOCKER=0; shift;;
+    --skip-docker-image|--no-docker-image|--skip-docker|--no-docker) BUILD_DOCKER=0; SKIP_DOCKER_IMAGE=1; shift;;
+    --rootfs-source) [[ -n "${2:-}" ]] || { log_error '--rootfs-source requires a directory'; exit 2; }; ROOTFS_SOURCE_DIR="$2"; BUILD_DOCKER=0; SKIP_DOCKER_IMAGE=1; shift 2;;
     --resume) RESUME_BUILD=1; shift;;
     --clean-state) CLEAN_STATE=1; shift;;
     --full) FULL_BUILD=1; shift;;
@@ -488,15 +495,21 @@ run_stage(){ CURRENT_STAGE="$1"; log_info "Starting stage: $1"; "$2"; state_mark
 
 check_deps(){
   header 'BUILD DEPENDENCIES'
-  if ! command -v docker >/dev/null || ! command -v cpio >/dev/null || ! command -v grub-mkrescue >/dev/null || ! command -v xorriso >/dev/null || ! command -v mksquashfs >/dev/null; then
+  local missing_required=0
+  [[ "$BUILD_DOCKER" == 0 ]] || command -v docker >/dev/null 2>&1 || missing_required=1
+  command -v cpio >/dev/null 2>&1 || missing_required=1
+  command -v grub-mkrescue >/dev/null 2>&1 || missing_required=1
+  command -v xorriso >/dev/null 2>&1 || missing_required=1
+  command -v mksquashfs >/dev/null 2>&1 || missing_required=1
+  if (( missing_required )); then
     if [[ "${CHIMERA_INSTALL_BUILD_DEPS:-0}" == 1 ]]; then
       bash "$SCRIPT_DIR/tools/chimera-build-deps.sh" || { log_error 'Build dependency fallback installer failed'; exit 2; }
     else
-      log_error 'Required build tools are missing. Install Docker, cpio, grub-mkrescue, xorriso and mksquashfs; optional fallback: CHIMERA_INSTALL_BUILD_DEPS=1.'
+      log_error 'Required build tools are missing. Install the required ISO tools (and Docker unless --skip-docker-image is used); optional fallback: CHIMERA_INSTALL_BUILD_DEPS=1.'
       exit 2
     fi
   fi
-  command -v docker >/dev/null || { log_error 'Docker is required'; exit 2; }
+  if [[ "$BUILD_DOCKER" == 1 ]]; then command -v docker >/dev/null || { log_error 'Docker is required when building the Docker image'; exit 2; }; fi
   command -v cpio >/dev/null || { log_error 'cpio is required'; exit 2; }
   command -v grub-mkrescue >/dev/null || { log_error 'grub-mkrescue is required'; exit 2; }
   command -v xorriso >/dev/null || { log_error 'xorriso is required'; exit 2; }
@@ -504,7 +517,7 @@ check_deps(){
   command -v busybox >/dev/null || log_warning 'busybox unavailable on host; create_installer currently requires host BusyBox. Install busybox-static (Debian/Ubuntu) before the installer stage.'
   # Docker CLI presence does not imply that a daemon is running. Diagnose the
   # endpoint and optionally start a local Linux daemon when explicitly enabled.
-  if ! docker info >/dev/null 2>&1; then
+  if [[ "$BUILD_DOCKER" == 1 ]] && ! docker info >/dev/null 2>&1; then
     # Capture the actual failure rather than collapsing socket permissions,
     # a stale context, and a stopped daemon into the same generic message.
     local docker_diag docker_socket
@@ -649,6 +662,51 @@ export_rootfs(){
   }
 }
 
+
+import_rootfs_source(){
+  header 'STEP 2: IMPORT PREBUILT ROOTFS (DOCKER SKIPPED)'
+  [[ -n "$ROOTFS_SOURCE_DIR" ]] || { log_error '--skip-docker-image requires --rootfs-source PATH'; return 2; }
+  [[ -d "$ROOTFS_SOURCE_DIR" ]] || { log_error "Rootfs source directory does not exist: $ROOTFS_SOURCE_DIR"; return 2; }
+  local source_real target_real build_real
+  source_real="$(realpath -e "$ROOTFS_SOURCE_DIR")"
+  target_real="$(realpath -m "$ROOTFS_DIR")"
+  build_real="$(realpath -m "$BUILD_DIR")"
+  [[ "$source_real" != "$target_real" ]] || { log_error 'Rootfs source and build destination must be different directories'; return 2; }
+  case "$source_real/" in "$build_real/"*) log_error 'Rootfs source must be outside the build directory because build cleanup removes generated intermediates'; return 2;; esac
+  case "$build_real/" in "$source_real/"*) log_error 'Build directory must not be nested inside the rootfs source'; return 2;; esac
+  [[ -d "$source_real/etc" ]] || { log_error "Invalid rootfs source (missing /etc): $source_real"; return 2; }
+  [[ -d "$source_real/bin" || -d "$source_real/usr/bin" ]] || { log_error "Invalid rootfs source (missing /bin and /usr/bin): $source_real"; return 2; }
+  cleanup_generated_build_artifacts
+  local stage="${ROOTFS_DIR}.import.$" backup="${ROOTFS_DIR}.previous.$"
+  rm -rf -- "$stage" "$backup"
+  mkdir -p "$stage"
+  if ! cp -a -- "$source_real/." "$stage/"; then
+    rm -rf -- "$stage"
+    log_error "Rootfs copy failed; previous build rootfs was preserved."
+    return 1
+  fi
+  [[ -d "$stage/etc" && ( -d "$stage/bin" || -d "$stage/usr/bin" ) ]] || {
+    rm -rf -- "$stage"
+    log_error 'Imported rootfs validation failed before activation; previous rootfs was preserved.'
+    return 1
+  }
+  mkdir -p "$stage/run" "$stage/tmp" "$stage/var/log" "$stage/var/cache" "$stage/var/tmp" "$stage/var/spool"
+  chmod 1777 "$stage/tmp" "$stage/var/tmp" 2>/dev/null || true
+  if [[ -e "$ROOTFS_DIR" ]]; then mv -- "$ROOTFS_DIR" "$backup"; fi
+  if ! mv -- "$stage" "$ROOTFS_DIR"; then
+    [[ ! -e "$backup" ]] || mv -- "$backup" "$ROOTFS_DIR"
+    rm -rf -- "$stage"
+    log_error "Could not activate imported rootfs; previous rootfs restored."
+    return 1
+  fi
+  rm -rf -- "$backup"
+  [[ -d "$ROOTFS_DIR/etc" && ( -d "$ROOTFS_DIR/bin" || -d "$ROOTFS_DIR/usr/bin" ) ]] || {
+    log_error 'Atomic rootfs activation postcondition failed'
+    return 1
+  }
+  log_success "Imported prebuilt rootfs atomically from $source_real"
+}
+
 create_boot_menu(){
   header 'STEP 3: BUILD BOOT ARTIFACTS'
   # Refresh advisory ISA/kernel/driver/mobile-OS research before producing boot artifacts.
@@ -718,6 +776,33 @@ create_boot_menu(){
   cp "$SCRIPT_DIR/docs/recovery-runtime-levels.md" "$ISO_DIR/recovery/"
   [[ -s "$BUILD_DIR/live-boot/boot/vmlinuz" ]] && chimera_copy_if_distinct "$BUILD_DIR/live-boot/boot/vmlinuz" "$ISO_DIR/boot/live/vmlinuz" || true
   [[ -f "$SCRIPT_DIR/boot/iso/grub.cfg" ]] && cp "$SCRIPT_DIR/boot/iso/grub.cfg" "$ISO_DIR/boot/grub/grub.cfg"
+  # The reference-style graphical boot menu is a release input, not an optional
+  # desktop decoration. Validate that both the theme and its referenced
+  # existing Aurora background are present before ISO mastering.
+  [[ -s "$ISO_DIR/boot/grub/aurora-theme.txt" ]] || {
+    log_error "Aurora GRUB theme was not staged into the ISO."
+    return 1
+  }
+  [[ -s "$ISO_DIR/boot/grub/aurora-wayland-glass.png" || -s "$ISO_DIR/boot/visual/aurora-menu.png" || -s "$ISO_DIR/boot/visual/aurora-boot.png" ]] || {
+    log_error "No supported graphical GRUB background was staged."
+    return 1
+  }
+  grep -q 'set theme=/boot/grub/aurora-theme.txt' "$ISO_DIR/boot/grub/grub.cfg" || {
+    log_error "GRUB configuration does not enable the Aurora graphical theme."
+    return 1
+  }
+  grep -q 'menuentry "Live desktop' "$ISO_DIR/boot/grub/grub.cfg" || {
+    log_error "Primary Live target missing from GRUB menu."
+    return 1
+  }
+  if command -v grub-script-check >/dev/null 2>&1; then
+    grub-script-check "$ISO_DIR/boot/grub/grub.cfg" || {
+      log_error "GRUB configuration syntax validation failed."
+      return 1
+    }
+  else
+    log_warning "grub-script-check unavailable; GRUB syntax will be validated by grub-mkrescue."
+  fi
   # Stage every canonical Jasper, installation and Spit Fire menu contract.
   for f in "$SCRIPT_DIR/boot/jasper/"*.cfg; do
     [[ -f "$f" ]] || continue
@@ -1140,6 +1225,19 @@ prepare_apache_ecosystem(){
   chmod +x "$dst/apache-sync.py" "$dst/install-apache-ecosystem.sh" "$dst/verify-apache-package.sh" 2>/dev/null || true
 }
 prepare_apache(){ prepare_apache_ecosystem; }
+prepare_server_stack(){
+  local src="$SCRIPT_DIR/services/server-stack" dst="$ROOTFS_DIR/usr/lib/chimera/server-stack"
+  [[ -d "$src" ]] || return 0
+  mkdir -p "$dst" "$ROOTFS_DIR/usr/bin"
+  cp -f "$src/server-profiles.json" "$dst/server-profiles.json"
+  cp -f "$src/chimera-server-stack" "$dst/chimera-server-stack"
+  install -m 0755 "$src/chimera-server-stack" "$ROOTFS_DIR/usr/bin/chimera-server-stack"
+  chmod 0644 "$dst/server-profiles.json"
+  chmod 0755 "$dst/chimera-server-stack"
+  mkdir -p "$ROOTFS_DIR/usr/share/chimera/server-stack"
+  [[ ! -d "$src/examples" ]] || cp -a "$src/examples" "$ROOTFS_DIR/usr/share/chimera/server-stack/"
+  log_info "Staged opt-in Apache HTTP, Postfix and Dovecot server profiles; no services enabled."
+}
 stage_features(){
   # Install the bounded discovery worker and its data/configuration into the
   # rootfs so Aurora can run it from a user-level systemd timer at runtime.
@@ -1161,6 +1259,26 @@ stage_features(){
     log_info "Staged Aurora architecture/ISA discovery worker, profile catalog and optional weekly user timer."
   fi
   [[ -x "$SCRIPT_DIR/tools/stage-chimera-runtime.sh" ]] && bash "$SCRIPT_DIR/tools/stage-chimera-runtime.sh" "$ROOTFS_DIR" "$SCRIPT_DIR"
+  prepare_server_stack
+  # Mail client catalog, W2K shell icon-role mapping and explicit user-approved installer.
+  mkdir -p "$ROOTFS_DIR/usr/share/chimera/mail" "$ROOTFS_DIR/usr/share/chimera/desktop" "$ROOTFS_DIR/usr/bin" "$ROOTFS_DIR/usr/share/applications"
+  install -m 0644 "$SCRIPT_DIR/apps/mail-clients.json" "$ROOTFS_DIR/usr/share/chimera/mail/mail-clients.json"
+  install -m 0644 "$SCRIPT_DIR/desktop/applications/w2k-shell-icon-map.json" "$ROOTFS_DIR/usr/share/chimera/desktop/w2k-shell-icon-map.json"
+  install -m 0644 "$SCRIPT_DIR/desktop/optional_apps_catalog.json" "$ROOTFS_DIR/usr/share/chimera/desktop/optional_apps_catalog.json"
+  install -m 0644 "$SCRIPT_DIR/desktop/applications/desktop-app-catalog.json" "$ROOTFS_DIR/usr/share/chimera/desktop/desktop-app-catalog.json"
+  install -m 0755 "$SCRIPT_DIR/tools/mail/koronos-mail" "$ROOTFS_DIR/usr/bin/koronos-mail"
+  install -m 0644 "$SCRIPT_DIR/desktop/applications/koronos-mail.desktop" "$ROOTFS_DIR/usr/share/applications/koronos-mail.desktop"
+  install -m 0644 "$SCRIPT_DIR/desktop/applications/outlook-express-compat.desktop" "$ROOTFS_DIR/usr/share/applications/outlook-express-compat.desktop"
+  for app in thunderbird evolution geary claws-mail kmail; do install -m 0644 "$SCRIPT_DIR/desktop/applications/$app.desktop" "$ROOTFS_DIR/usr/share/applications/$app.desktop"; done
+  python3 -m json.tool "$ROOTFS_DIR/usr/share/chimera/mail/mail-clients.json" >/dev/null
+  python3 -m json.tool "$ROOTFS_DIR/usr/share/chimera/desktop/w2k-shell-icon-map.json" >/dev/null
+  bash -n "$ROOTFS_DIR/usr/bin/koronos-mail"
+  log_info "Staged open-source mail client catalog, W2K icon-role map and opt-in mail client manager."
+  if [[ -f "$SCRIPT_DIR/tools/pnp/install-pnp.sh" ]]; then
+    DESTDIR="$ROOTFS_DIR" bash "$SCRIPT_DIR/tools/pnp/install-pnp.sh"
+    python3 -m py_compile "$ROOTFS_DIR/usr/lib/chimera/tools/pnp/pnp_manager.py"
+    log_info "Staged read-only PnP hardware scan service and NIC driver recommendation catalog."
+  fi
   if [[ "${CHIMERA_BUILD_EMULATORS:-0}" == 1 && -x "$SCRIPT_DIR/tools/build-emulator-stack.sh" ]]; then bash "$SCRIPT_DIR/tools/build-emulator-stack.sh" >> "$LOG_DIR/emulator-build.log" 2>&1 || printf "[WARN] Emulator build staging failed; continuing ISO build.\n" | tee -a "$LOG_DIR/chimera-build.log"; fi
   if [[ -d "$BUILD_DIR/emulators/payloads" ]]; then mkdir -p "$ROOTFS_DIR/usr/lib/chimera/emulators/payloads"; cp -a "$BUILD_DIR/emulators/payloads/." "$ROOTFS_DIR/usr/lib/chimera/emulators/payloads/"; fi
   mkdir -p "$ISO_DIR/system" "$ISO_DIR/desktop" "$ISO_DIR/network" "$ISO_DIR/drivers" "$ISO_DIR/install"
@@ -1441,9 +1559,11 @@ build_iso(){
     exit 1
   fi
 
+  local xorriso_opts=( -rockridge on -joliet on )
   grub-mkrescue \
       -o "$iso" \
       "$ISO_DIR" \
+      -- "${xorriso_opts[@]}" \
       2>&1 | tee "$LOG_DIR/grub-mkrescue.log"
 
   [[ -s "$iso" ]] || {
@@ -1610,10 +1730,23 @@ print(f"[COMMANDS] catalogued={len(rows)} native={len(actual_native)} compatibil
 PYCOMMANDS
 }
 build_command_runtime(){
-  log_info "Compiling and staging native command multicall binary and compatibility registry"
+  log_info "Compiling and staging native command multicall binary, compatibility registry, and Arabic UTF-8 launchers"
   CHIMERA_ROOTFS_DIR="$ROOTFS_DIR" bash "$SCRIPT_DIR/tools/build-chimera-command-compat.sh"
   [[ -x "$ROOTFS_DIR/usr/bin/chimera-cmd" ]] || { log_error "Native command binary was not generated"; return 1; }
   log_info "Native command binary staged at $ROOTFS_DIR/usr/bin/chimera-cmd"
+
+  install -D -m 0644 "$SCRIPT_DIR/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$ROOTFS_DIR/etc/profile.d/chimera-utf8-profile.sh"
+  install -D -m 0644 "$SCRIPT_DIR/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$ROOTFS_DIR/etc/profile.d/chimera-arabic-commands.sh"
+  install -D -m 0644 "$SCRIPT_DIR/config/fonts/free-fonts.json" "$ROOTFS_DIR/usr/share/chimera/fonts/free-fonts.json"
+  install -D -m 0644 "$SCRIPT_DIR/config/aurora/font-packages.json" "$ROOTFS_DIR/usr/share/chimera/fonts/font-packages.json"
+  install -D -m 0644 "$SCRIPT_DIR/config/i18n/arabic-command-aliases.json" "$ROOTFS_DIR/usr/share/chimera/i18n/arabic-command-aliases.json"
+  python3 "$SCRIPT_DIR/tools/i18n/build_arabic_commands.py" --destdir "$ROOTFS_DIR" || { log_error "Arabic command launcher generation failed"; return 1; }
+  [[ -x "$ROOTFS_DIR/usr/bin/عرض" && -x "$ROOTFS_DIR/usr/bin/حذف" ]] || { log_error "Arabic command launchers were not staged"; return 1; }
+  bash -n "$ROOTFS_DIR/etc/profile.d/chimera-utf8-profile.sh" "$ROOTFS_DIR/etc/profile.d/chimera-arabic-commands.sh" || { log_error "UTF-8/Arabic shell profiles failed bash syntax validation"; return 1; }
+  dash -n "$ROOTFS_DIR/etc/profile.d/chimera-utf8-profile.sh" "$ROOTFS_DIR/etc/profile.d/chimera-arabic-commands.sh" || { log_error "UTF-8/Arabic shell profiles failed POSIX shell syntax validation"; return 1; }
+  python3 -m json.tool "$ROOTFS_DIR/usr/share/chimera/fonts/free-fonts.json" >/dev/null
+  python3 -m json.tool "$ROOTFS_DIR/usr/share/chimera/i18n/arabic-command-aliases.json" >/dev/null
+  log_info "UTF-8 profiles, free-font catalog, Arabic command launchers and registries staged"
 }
 
 stage_terminal_shell_suite(){
@@ -1636,11 +1769,15 @@ main(){
     log_success "Docker-only pipeline completed."
     return 0
   fi
-  if [[ "$BUILD_DOCKER" == 0 ]]; then
-    docker image inspect "$DOCKER_IMAGE:$DOCKER_TAG" >/dev/null 2>&1 || {
+  if [[ "$BUILD_DOCKER" == 0 && "$SKIP_DOCKER_IMAGE" == 0 ]]; then
+    command -v docker >/dev/null 2>&1 && docker image inspect "$DOCKER_IMAGE:$DOCKER_TAG" >/dev/null 2>&1 || {
       log_error "--iso-only requires an existing Docker image: $DOCKER_IMAGE:$DOCKER_TAG"
       return 2
     }
+  fi
+  if [[ "$SKIP_DOCKER_IMAGE" == 1 && -z "$ROOTFS_SOURCE_DIR" ]]; then
+    log_error "--skip-docker-image requires --rootfs-source PATH"
+    return 2
   fi
   if [[ "$DOS_FETCH_ON_BUILD" == 1 ]]; then
     export CHIMERA_DOS_FETCH_ON_BUILD=1
@@ -1667,12 +1804,12 @@ main(){
   CURRENT_STAGE=""
   local completed="$(state_get)"
   for stage in docker rootfs docker-publish commands terminals-shells boot installer branding apache features package-managers games sdk squashfs iso verify native-iso report; do
-    if [[ "$stage" == docker && "$BUILD_DOCKER" == 0 ]]; then log_info "Skipping Docker build for --iso-only"; continue; fi
-    if [[ "$stage" == docker-publish && "$BUILD_DOCKER" == 0 ]]; then log_info "Skipping Docker publish for --iso-only"; continue; fi
+    if [[ "$stage" == docker && "$BUILD_DOCKER" == 0 ]]; then log_info "Skipping Docker image build"; continue; fi
+    if [[ "$stage" == docker-publish && "$BUILD_DOCKER" == 0 ]]; then log_info "Skipping Docker image publish"; continue; fi
     if [[ "$RESUME_BUILD" == 1 && -n "$completed" ]] && state_done "$completed" "$stage"; then log_info "Skipping completed stage: $stage"; continue; fi
     case "$stage" in
       docker) run_stage docker build_docker;;
-      rootfs) run_stage rootfs export_rootfs; if [[ "$BUILD_DOCKER" == 0 ]]; then cleanup_docker_after_rootfs; fi;;
+      rootfs) if [[ "$SKIP_DOCKER_IMAGE" == 1 ]]; then run_stage rootfs import_rootfs_source; else run_stage rootfs export_rootfs; if [[ "$BUILD_DOCKER" == 0 ]]; then cleanup_docker_after_rootfs; fi; fi;;
       docker-publish) run_stage docker-publish push_docker_image; cleanup_docker_after_rootfs;;
       commands) run_stage commands build_command_runtime;;
       terminals-shells) run_stage terminals-shells stage_terminal_shell_suite;;
