@@ -56,6 +56,17 @@ if [[ -d "$ROOT/rootfs/usr/lib/chimera/server-stack" ]]; then
   if [[ -d "$ROOT/rootfs/usr/share/chimera/server-stack/examples" ]]; then cp -a "$ROOT/rootfs/usr/share/chimera/server-stack/examples/." "$ISO_ROOT/payload/usr/share/chimera/server-stack/"; fi
   log "Optional web/mail server management payload staged; services remain opt-in."
 fi
+# Open-source desktop mail catalog, launcher and Windows 2000 shell icon-role map.
+mkdir -p "$ISO_ROOT/payload/usr/bin" "$ISO_ROOT/payload/usr/share/chimera/mail" "$ISO_ROOT/payload/usr/share/chimera/desktop" "$ISO_ROOT/payload/usr/share/applications"
+install -m 0755 "$ROOT/tools/mail/koronos-mail" "$ISO_ROOT/payload/usr/bin/koronos-mail"
+install -m 0644 "$ROOT/apps/mail-clients.json" "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json"
+install -m 0644 "$ROOT/desktop/applications/w2k-shell-icon-map.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/w2k-shell-icon-map.json"
+install -m 0644 "$ROOT/desktop/applications/koronos-mail.desktop" "$ISO_ROOT/payload/usr/share/applications/koronos-mail.desktop"
+install -m 0644 "$ROOT/desktop/applications/outlook-express-compat.desktop" "$ISO_ROOT/payload/usr/share/applications/outlook-express-compat.desktop"
+python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json" >/dev/null
+python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/desktop/w2k-shell-icon-map.json" >/dev/null
+bash -n "$ISO_ROOT/payload/usr/bin/koronos-mail"
+log "Open-source mail client catalog and W2K shell icon roles staged; clients remain user-installed."
 cp -f "$KELF" "$ISO_ROOT/boot/koronos/koronos.elf"
 for t in live installer recovery; do
   cp -f "$VENDOR/build/koronos/x86_64/target-init-$t.elf" "$ISO_ROOT/boot/targets/target-init-$t.elf"
