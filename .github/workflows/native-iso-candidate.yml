@@ -13,6 +13,10 @@ on:
       - "tests/migration/**"
       - "services/server-stack/**"
       - "tests/server-stack/**"
+      - "apps/mail-clients.json"
+      - "tools/mail/**"
+      - "desktop/applications/**"
+      - "tests/mail/**"
       - "drivers/driver_rollback.py"
       - "tests/driver_rollback/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
@@ -77,6 +81,10 @@ jobs:
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
           python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/mail -p 'test_*.py' -v
+          python3 -m json.tool apps/mail-clients.json >/dev/null
+          python3 -m json.tool desktop/applications/w2k-shell-icon-map.json >/dev/null
+          bash -n tools/mail/koronos-mail
           python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
           python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
           bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
