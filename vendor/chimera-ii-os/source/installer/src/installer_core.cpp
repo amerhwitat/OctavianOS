@@ -40,7 +40,14 @@ Hardware Installer::detect_hardware() const {
   #ifdef _WIN32
   h.network=false; h.nvme=false; h.sata=false; h.graphics=false; h.firmware=Firmware::Unknown;
 #else
-  h.network=fs::exists("/sys/class/net"); h.nvme=fs::exists("/sys/class/nvme");
+  h.network=false;
+  if(fs::exists("/sys/class/net")) {
+    for(const auto& entry:fs::directory_iterator("/sys/class/net")) {
+      const auto name=entry.path().filename().string();
+      if(name!="lo" && fs::exists(entry.path())) { h.network=true; break; }
+    }
+  }
+  h.nvme=fs::exists("/sys/class/nvme");
   h.sata=fs::exists("/sys/class/ata"); h.graphics=fs::exists("/dev/dri");
   h.firmware=fs::exists("/sys/firmware/efi")?Firmware::UEFI:Firmware::BIOS;
   if(fs::exists("/sys/class/drm")) h.graphics=true;
@@ -53,6 +60,11 @@ std::string Installer::firmware_name(Firmware f) {
 std::vector<Step> Installer::build_plan(const InstallPlan&) const {
   return {
     {"detect","Hardware / CPU detection","Detect architecture, CPU vendor, logical cores, firmware, PCI/USB/ACPI devices, storage, graphics and network capabilities"},
+    {"network","NIC / Network Setup — first interactive configuration","Select detected Ethernet/Wi-Fi/virtual NIC; enable link; configure DHCP or static IPv4, IPv6, DNS, routes, proxy and hostname; verify connectivity or explicitly continue offline"},
+    {"source","Installation Source / Repository","Verify local media or select HTTP/HTTPS/NFS mirror, configure proxy, verify repository metadata and select enabled repositories"},
+    {"edition","Edition / Installation Profile","Select Workstation, Server, Developer or Minimal profile and architecture-compatible package groups"},
+    {"locale","Language / Keyboard / Accessibility","Select language, keyboard layout, RTL support and accessibility options"},
+    {"time","Date / Time / Timezone","Select timezone and RTC policy; synchronize time only after network setup"},
     {"cpucompat","Koronos CPU compatibility","Select native or conservative compatibility mode from detected CPU capabilities while preserving all detected logical cores"},
     {"driverscan","Deep driver discovery","Enumerate PCI/USB/ACPI/SMBIOS device IDs and match the staged Koronos driver registry and approved Linux/Unix driver catalog"},
     {"driverrecommend","Driver recommendation","Recommend native Koronos drivers first, then verified Linux/Windows/macOS compatibility adapters, with evidence, provenance, fallback and unresolved-device warnings"},
@@ -62,7 +74,7 @@ std::vector<Step> Installer::build_plan(const InstallPlan&) const {
     {"locale","Language / Keyboard / Accessibility","Locale, keyboard, console, screen-reader and high-contrast options"},
     {"time","Date / Time / Timezone","Timezone, RTC policy and optional NTP synchronization"},
     {"source","Installation source","Live ISO, local repository, HTTP/HTTPS, NFS and network-share sources"},
-    {"network","Network / Proxy","DHCP, static IPv4/IPv6, VLAN, bond, bridge and proxy"},
+    {"network-advanced","Advanced Network Topology","Optional VLAN, bond, bridge and proxy after primary NIC connectivity has been established"},
     {"software","Software Selection","Base system, development, compatibility, desktop and optional package groups"},
     {"partition","Storage layout","Guided/custom partitioning, GPT/MBR, NVMe/SATA/HDD/USB, LVM, RAID, iSCSI and multipath"},
     {"format","Filesystem / Encryption","Create/mount qfs, xfs, zfs, ext4, btrfs, ntfs, FAT and optional LUKS2"},
