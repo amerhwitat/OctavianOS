@@ -13,6 +13,8 @@ on:
       - "tests/migration/**"
       - "services/server-stack/**"
       - "tests/server-stack/**"
+      - "drivers/driver_rollback.py"
+      - "tests/driver_rollback/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
       - "rootfs/usr/share/chimera/server-stack/**"
       - "rootfs/usr/bin/chimera-server-stack"
@@ -75,6 +77,7 @@ jobs:
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
           python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
           python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
           bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
 
