@@ -462,6 +462,16 @@ extern "C" void koronos_syscall_trace(const char *message) {
     debugcon_write(message);
 }
 
+extern "C" void koronos_console_write_bytes(const uint8_t *bytes, uint64_t length) {
+    if (!bytes) return;
+    /* Mirror user and line-discipline echo to VGA, UART and QEMU debugcon. */
+    for (uint64_t i = 0; i < length; ++i) {
+        const char c = static_cast<char>(bytes[i]);
+        vga_putc(c);
+        serial_write8(static_cast<uint8_t>(c));
+    }
+}
+
 extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length) {
     koronos_syscall_trace("[SYSC] WRITE entered kernel copy path");
     if (length == 0) return 0;
