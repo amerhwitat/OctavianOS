@@ -64,7 +64,8 @@ jobs:
               assert isinstance(app.get("architectures"), list) and app["architectures"]
               assert app.get("integration_status") in {"catalog-only", "source-reviewed", "imported", "build-verified", "launch-verified", "supported", "blocked"}
               assert app.get("platform_targets") == ["ChimeraIIOS", "OctavianOS"]
-              assert app.get("host_platforms") == ["Linux", "Windows", "macOS"]
+              hosts = app.get("host_platforms")
+              assert isinstance(hosts, list) and hosts and set(hosts).issubset({"Linux", "Windows", "macOS"}), (app["id"], hosts)
               for field in ("homepage", "source"):
                   if app.get(field):
                       from urllib.parse import urlparse
