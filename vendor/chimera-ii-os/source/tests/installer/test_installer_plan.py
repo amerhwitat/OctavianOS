@@ -8,8 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "installer"))
+sys.path.insert(0, str(ROOT / "installer"))
 
 from installer_plan import build_plan, load_capability_catalog  # noqa: E402
+import chimera_installer as native_installer  # noqa: E402
 
 
 def test_linux_workstation_plan_is_safe() -> None:
@@ -37,8 +39,23 @@ def test_windows_server_plan_and_catalog() -> None:
     assert "storage_services" in plan["steps"]
 
 
+
+def test_network_is_first_interactive_installer_phase() -> None:
+    phases = json.loads((ROOT / "installer" / "installation_phases.json").read_text())
+    by_id = {phase["id"]: phase for phase in phases["phases"]}
+    assert by_id["network"]["order"] < by_id["source"]["order"]
+    assert by_id["source"]["order"] < by_id["locale"]["order"]
+    assert by_id["network"]["actions"][0] == "enumerate_pci_usb_nics"
+    contract = json.loads((ROOT / "install" / "installer-contract.json").read_text())
+    tx = contract["transaction"]
+    assert tx.index("network-interface-inventory") < tx.index("installation-source")
+    assert contract["network"]["first_interactive_stage"] is True
+    assert contract["network"]["offline_fallback"] is True
+    assert (ROOT / "tools" / "chimera-installer-network.sh").is_file()
+    assert (ROOT / "tools" / "chimera-udhcpc-script.sh").is_file()
+
 if __name__ == "__main__":
-    tests = [test_linux_workstation_plan_is_safe, test_windows_server_plan_and_catalog]
+    tests = [test_linux_workstation_plan_is_safe, test_windows_server_plan_and_catalog, test_native_plan_records_network_and_safe_storage, test_native_plan_rejects_uninventoried_disk, test_native_installer_python_syntax, test_native_installer_shell_syntax, test_network_is_first_interactive_installer_phase]
     for test in tests:
         test()
-    print(f"PASS: {len(tests)} installer planner and network-order tests")
+    print(f"PASS: {len(tests)} installer planning and safety tests")
