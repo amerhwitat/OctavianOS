@@ -464,10 +464,14 @@ extern "C" void koronos_syscall_trace(const char *message) {
 
 extern "C" void koronos_console_write_bytes(const uint8_t *bytes, uint64_t length) {
     if (!bytes) return;
-    /* Mirror user and line-discipline echo to VGA, UART and QEMU debugcon. */
+    /* Mirror user and line-discipline echo to VGA, UART and QEMU debugcon.
+       This vendored console exposes a string sink (vga_write), not vga_putc. */
     for (uint64_t i = 0; i < length; ++i) {
         const char c = static_cast<char>(bytes[i]);
-        vga_putc(c);
+        if (c) {
+            const char one[2] = { c, 0 };
+            vga_write(one);
+        }
         serial_write8(static_cast<uint8_t>(c));
     }
 }
