@@ -65,6 +65,7 @@ install -m 0644 "$ROOT/desktop/optional_apps_catalog.json" "$ISO_ROOT/payload/us
 install -m 0644 "$ROOT/apps/desktop-application-catalog.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/desktop-app-catalog.json"
 install -m 0644 "$ROOT/desktop/applications/koronos-mail.desktop" "$ISO_ROOT/payload/usr/share/applications/koronos-mail.desktop"
 install -m 0644 "$ROOT/desktop/applications/outlook-express-compat.desktop" "$ISO_ROOT/payload/usr/share/applications/outlook-express-compat.desktop"
+for app in thunderbird evolution geary claws-mail kmail; do install -m 0644 "$ROOT/desktop/applications/$app.desktop" "$ISO_ROOT/payload/usr/share/applications/$app.desktop"; done
 python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json" >/dev/null
 python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/desktop/w2k-shell-icon-map.json" >/dev/null
 bash -n "$ISO_ROOT/payload/usr/bin/koronos-mail"
