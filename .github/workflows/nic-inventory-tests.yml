@@ -20,6 +20,9 @@ on:
       - 'tests/test_driver_catalog_research.py'
       - 'tests/test_nic_inventory.py'
       - '.github/workflows/nic-inventory-tests.yml'
+      - 'services/server-stack/**'
+      - 'tests/server-stack/**'
+      - 'rootfs/usr/lib/chimera/server-stack/**'
   pull_request:
     paths:
       - 'drivers/nic_inventory.py'
@@ -27,6 +30,9 @@ on:
       - 'tests/test_nic_inventory.py'
       - 'tests/test_driver_catalog_research.py'
       - '.github/workflows/nic-inventory-tests.yml'
+      - 'services/server-stack/**'
+      - 'tests/server-stack/**'
+      - 'rootfs/usr/lib/chimera/server-stack/**'
   workflow_dispatch:
 
 permissions:
