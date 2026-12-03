@@ -61,6 +61,8 @@ mkdir -p "$ISO_ROOT/payload/usr/bin" "$ISO_ROOT/payload/usr/share/chimera/mail" 
 install -m 0755 "$ROOT/tools/mail/koronos-mail" "$ISO_ROOT/payload/usr/bin/koronos-mail"
 install -m 0644 "$ROOT/apps/mail-clients.json" "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json"
 install -m 0644 "$ROOT/desktop/applications/w2k-shell-icon-map.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/w2k-shell-icon-map.json"
+install -m 0644 "$ROOT/desktop/optional_apps_catalog.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/optional_apps_catalog.json"
+install -m 0644 "$ROOT/apps/desktop-application-catalog.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/desktop-app-catalog.json"
 install -m 0644 "$ROOT/desktop/applications/koronos-mail.desktop" "$ISO_ROOT/payload/usr/share/applications/koronos-mail.desktop"
 install -m 0644 "$ROOT/desktop/applications/outlook-express-compat.desktop" "$ISO_ROOT/payload/usr/share/applications/outlook-express-compat.desktop"
 python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json" >/dev/null
