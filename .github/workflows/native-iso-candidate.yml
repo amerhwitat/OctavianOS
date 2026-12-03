@@ -11,6 +11,10 @@ on:
       - "tools/iso/**"
       - "tools/ai/**"
       - "tests/migration/**"
+      - "tests/server-stack/**"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
       - "boot/iso/build-iso.sh"
       - ".github/workflows/native-iso-candidate.yml"
   push:
@@ -60,6 +64,9 @@ jobs:
           test -s config/ai/knowledge-db.json
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
+          python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
+          bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
 
       - name: Build BIOS and UEFI ISO candidate
         run: |
