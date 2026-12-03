@@ -43,6 +43,7 @@ function boot(){
   select.addEventListener("change",()=>apply(select.value));label.append(select);nav.append(label);
  }
  apply(lang,false);
+ // Global language shortcut: Alt+Shift+L.
  document.addEventListener("keydown",event=>{if(event.altKey&&event.shiftKey&&event.code==="KeyL"){event.preventDefault();apply(document.documentElement.lang==="ar"?"en":"ar");}});
  const observer=new MutationObserver(records=>{
   const map=document.documentElement.lang==="ar"?ar:en;
