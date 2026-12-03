@@ -174,6 +174,7 @@ static int close_initramfs_file(uint64_t fd,uint32_t pid) {
 }
 }
 extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length);
+extern "C" int64_t koronos_console_read_user(uint64_t address, uint64_t length);
 extern "C" void koronos_target_log(const char *message);
 extern "C" void koronos_syscall_trace(const char *message);
 
@@ -248,6 +249,11 @@ extern "C" uint64_t koronos_syscall_user_dispatch(const koronos_user_syscall_fra
             return static_cast<uint64_t>(static_cast<int64_t>(
                 close_initramfs_file(frame->rdi,koronos_target_active_pid())));
         case CHM_SYS_READ: {
+            /* fd 0 is the interrupt-driven kernel console; other descriptors
+               are read-only initramfs files. */
+            if (frame->rdi == 0u)
+                return static_cast<uint64_t>(
+                    koronos_console_read_user(frame->rsi, frame->rdx));
             const int64_t count=read_initramfs_file(frame->rdi,frame->rsi,frame->rdx,
                 active_cr3_root(),koronos_target_active_pid());
             return static_cast<uint64_t>(count);
