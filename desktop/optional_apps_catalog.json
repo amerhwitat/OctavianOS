@@ -1296,9 +1296,9 @@
       "platforms": [
         "Linux"
       ],
-      "integration": "distribution-package-manager",
+      "integration": "external-package-or-provider",
       "default_installed": false,
-      "launchability": "requires-package-install",
+      "launchability": "not-guaranteed",
       "panel": "Mail"
     },
     {
@@ -1310,9 +1310,9 @@
       "platforms": [
         "Linux"
       ],
-      "integration": "distribution-package-manager",
+      "integration": "external-package-or-provider",
       "default_installed": false,
-      "launchability": "requires-package-install",
+      "launchability": "not-guaranteed",
       "panel": "Mail"
     },
     {
@@ -1324,9 +1324,9 @@
       "platforms": [
         "Linux"
       ],
-      "integration": "distribution-package-manager",
+      "integration": "external-package-or-provider",
       "default_installed": false,
-      "launchability": "requires-package-install",
+      "launchability": "not-guaranteed",
       "panel": "Mail"
     },
     {
@@ -1338,9 +1338,9 @@
       "platforms": [
         "Linux"
       ],
-      "integration": "distribution-package-manager",
+      "integration": "external-package-or-provider",
       "default_installed": false,
-      "launchability": "requires-package-install",
+      "launchability": "not-guaranteed",
       "panel": "Mail"
     },
     {
@@ -1352,9 +1352,9 @@
       "platforms": [
         "Linux"
       ],
-      "integration": "compatibility-launcher",
+      "integration": "external-package-or-provider",
       "default_installed": false,
-      "launchability": "requires-thunderbird",
+      "launchability": "not-guaranteed",
       "panel": "Mail",
       "note": "Thunderbird POP3/IMAP/SMTP/NNTP launcher alias; not Microsoft Outlook or Outlook Express."
     }
