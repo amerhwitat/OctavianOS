@@ -33,6 +33,26 @@ installer_text() {
     "Language") printf 'اللغة';;
     "English") printf 'الإنجليزية';;
     "Arabic") printf 'العربية';;
+    "No Ethernet or Wi-Fi interface was detected. You can continue with local installation media.") printf 'لم يتم اكتشاف بطاقة إيثرنت أو واي فاي. يمكنك المتابعة باستخدام وسيط تثبيت محلي.';;
+    "Select the NIC to configure before choosing an installation source.") printf 'اختر بطاقة الشبكة واضبطها قبل اختيار مصدر التثبيت.';;
+    "Choose how to configure") printf 'اختر طريقة إعداد';;
+    "Address/prefix for") printf 'العنوان والبادئة للواجهة';;
+    "Default gateway (optional):") printf 'البوابة الافتراضية (اختياري):';;
+    "DNS server (optional):") printf 'خادم DNS (اختياري):';;
+    "Wi-Fi SSID (leave blank to skip):") printf 'اسم شبكة واي فاي (اتركه فارغاً للتخطي):';;
+    "Wi-Fi credentials") printf 'بيانات اعتماد واي فاي';;
+    "Select the verified source for installation packages.") printf 'اختر مصدر حزم التثبيت الذي تم التحقق منه.';;
+    "Enter the repository address (scheme://host/path or host:/export):") printf 'أدخل عنوان المستودع (scheme://host/path أو host:/export):';;
+    "Proxy URL (leave blank for none):") printf 'عنوان الوكيل (اتركه فارغاً لعدم استخدام وكيل):';;
+    "Choose the Chimera II OS edition") printf 'اختر إصدار نظام Chimera II OS';;
+    "Select the intended target. This only records a plan; it will not partition or format the disk.") printf 'اختر القرص الهدف. سيتم تسجيل خطة فقط دون تقسيم القرص أو تهيئته.';;
+    "Create partition") printf 'إنشاء قسم';;
+    "Delete partition") printf 'حذف قسم';;
+    "Format partition") printf 'تهيئة قسم';;
+    "Create LVM volume") printf 'إنشاء وحدة تخزين LVM';;
+    "Finish storage setup") printf 'إنهاء إعداد التخزين';;
+    "Review only") printf 'مراجعة فقط';;
+    "No disk is erased by this step. The reviewed plan is ready for the signed platform installer backend.") printf 'لن يتم مسح أي قرص في هذه الخطوة. الخطة جاهزة لمكوّن التثبيت الموثوق.';;
     *) printf '%s' "$key";;
   esac
 }
@@ -62,7 +82,7 @@ configure_network() {
   done
   if (("${#nics[@]}" == 0)); then
     if command -v zenity >/dev/null 2>&1; then
-      zenity --warning --title="Network setup" --text="No Ethernet or Wi-Fi interface was detected. You can continue with local installation media."
+      zenity --warning --title="Network setup" --text="$(installer_text "No Ethernet or Wi-Fi interface was detected. You can continue with local installation media.")"
     else
       echo "[Network] No NIC detected; local/offline installation remains available."
     fi
@@ -94,9 +114,9 @@ configure_network() {
       ;;
     Static)
       if command -v zenity >/dev/null 2>&1; then
-        address="$(zenity --entry --title="Static IPv4" --text="Address/prefix for $selected (example 192.0.2.20/24):")" || return 1
-        gateway="$(zenity --entry --title="Static IPv4" --text="Default gateway (optional):")" || return 1
-        dns="$(zenity --entry --title="DNS" --text="DNS server (optional):")" || return 1
+        address="$(zenity --entry --title="Static IPv4" --text="$(installer_text "Address/prefix for") $selected (192.0.2.20/24):")" || return 1
+        gateway="$(zenity --entry --title="Static IPv4" --text="$(installer_text "Default gateway (optional):")")" || return 1
+        dns="$(zenity --entry --title="DNS" --text="$(installer_text "DNS server (optional):")")" || return 1
       else
         read -r -p "Address/prefix: " address
         read -r -p "Gateway (optional): " gateway
@@ -112,10 +132,10 @@ configure_network() {
   if [[ -d "/sys/class/net/$selected/wireless" ]]; then
     if command -v nmcli >/dev/null 2>&1; then
       if command -v zenity >/dev/null 2>&1; then
-        ssid="$(zenity --entry --title="Wi-Fi" --text="Wi-Fi SSID (leave blank to skip):")" || ssid=""
+        ssid="$(zenity --entry --title="Wi-Fi" --text="$(installer_text "Wi-Fi SSID (leave blank to skip):")")" || ssid=""
         if [[ -n "$ssid" ]]; then
           local password
-          password="$(zenity --password --title="Wi-Fi credentials")" || password=""
+          password="$(zenity --password --title="$(installer_text "Wi-Fi credentials")")" || password=""
           nmcli device wifi connect "$ssid" password "$password" ifname "$selected" || true
         fi
       fi
@@ -137,9 +157,9 @@ choose_install_source() {
   if command -v zenity >/dev/null 2>&1; then
     source="$(zenity --list --radiolist --title="Step 2 — $(installer_text "Installation source")" --text="$(installer_text "Select the verified source for installation packages.")" --column="Use" --column="Source" TRUE "Local ISO/media" FALSE "HTTP/HTTPS repository" FALSE "NFS repository" --width=680 --height=320)" || return 1
     if [[ "$source" != "Local ISO/media" ]]; then
-      uri="$(zenity --entry --title="Repository URL" --text="Enter the repository address (scheme://host/path or host:/export):")" || return 1
+      uri="$(zenity --entry --title="Repository URL" --text="$(installer_text "Enter the repository address (scheme://host/path or host:/export):")")" || return 1
       [[ -n "$uri" ]] || return 1
-      proxy="$(zenity --entry --title="Optional proxy" --text="Proxy URL (leave blank for none):")" || proxy=""
+      proxy="$(zenity --entry --title="Optional proxy" --text="$(installer_text "Proxy URL (leave blank for none):")")" || proxy=""
     else
       uri="local-media"; proxy=""
     fi
@@ -161,7 +181,7 @@ choose_install_source() {
 }
 choose_edition() {
   if command -v zenity >/dev/null 2>&1; then
-    zenity --list --radiolist       --title="Chimera II OS Installer — Aurora"       --text="Choose the Chimera II OS edition"       --column="Select" --column="Edition" --column="Purpose"       TRUE desktop "Aurora Wayland Glass workstation"       FALSE server "Routing, services, storage and compute"       FALSE mobile "Mobile hardware profile"       FALSE edge "Edge / network / AI node"       FALSE iot "Constrained embedded / IoT"       FALSE cvel "Virtualized / experimental edition"       --height=420 --width=780
+    zenity --list --radiolist       --title="Chimera II OS Installer — Aurora"       --text="$(installer_text "Choose the Chimera II OS edition")"       --column="Select" --column="Edition" --column="Purpose"       TRUE desktop "Aurora Wayland Glass workstation"       FALSE server "Routing, services, storage and compute"       FALSE mobile "Mobile hardware profile"       FALSE edge "Edge / network / AI node"       FALSE iot "Constrained embedded / IoT"       FALSE cvel "Virtualized / experimental edition"       --height=420 --width=780
     return
   fi
   printf '%s\n' desktop
