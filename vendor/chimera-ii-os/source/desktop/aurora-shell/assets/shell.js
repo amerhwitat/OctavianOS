@@ -100,7 +100,7 @@
     svg.setAttribute("viewBox", "0 0 64 64");
     svg.setAttribute("aria-hidden", "true");
     const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", "../shared-icons/catalog.svg#app-" + symbolId);
+    use.setAttribute("href", "../aurora/icons/catalog.svg#app-" + symbolId);
     svg.appendChild(use);
     node.replaceChildren(svg);
     return node;
@@ -1041,6 +1041,12 @@
   function boot() {
     const params = new URLSearchParams(location.search);
     const requested = params.get("profile") || load("profile", "aurora");
+    const selectedLanguage = localStorage.getItem("aurora.uiLanguage");
+    const directionMode = localStorage.getItem("aurora.direction") || "auto";
+    const browserLanguage = (navigator.language || "en").toLowerCase();
+    const language = selectedLanguage || (directionMode === "auto" ? (browserLanguage.startsWith("ar") ? "ar" : "en") : (directionMode === "rtl" ? "ar" : "en"));
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" || (!selectedLanguage && directionMode === "rtl") ? "rtl" : "ltr";
     applyProfile(requested, false);
     applyIconSize(load("iconSize", 56), false);
     applyWallpaper(load("wallpaper", ""), false);
