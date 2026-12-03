@@ -4,6 +4,7 @@ on:
     paths:
       - 'desktop/aurora-shell/**'
       - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
+      - 'vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs'
       - 'vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py'
       - 'vendor/chimera-ii-os/source/tests/network/test_voiceconnect_signaling_contract.py'
       - '.github/workflows/voiceconnect-p2p-contract.yml'
@@ -32,6 +33,10 @@ jobs:
         run: python -m py_compile vendor/chimera-ii-os/source/services/chimera-web/chimera_web.py
       - name: Validate WebRTC P2P integration
         run: python -m pytest -q vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py vendor/chimera-ii-os/source/tests/network/test_voiceconnect_signaling_contract.py
+      - name: Install signaling relay dependency
+        run: npm install --prefix vendor/chimera-ii-os/source/tools/network --omit=dev --no-audit --no-fund
+      - name: Exercise signaling relay protocol
+        run: node vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs
       - name: Syntax-check VoiceConnect and signaling server
         run: |
           node --check desktop/aurora-shell/assets/voiceconnect-p2p.js
