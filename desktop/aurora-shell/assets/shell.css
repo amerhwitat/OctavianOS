@@ -553,7 +553,7 @@ html[data-profile="jasper"] .dialog .content .row .k { color: #5a718d; }
   .vc aside, .files .sidebar, .settings .nav { display: none; }
 }
 
-/* Shared semantic SVG application icons. */
+/* Shared semantic SVG application icons. The sprite is shipped with the OS. */
 .glyph .app-symbol,.sm-app .app-symbol{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 .glyph:has(.app-symbol){display:grid;place-items:center;padding:7px}
 .sm-app .glyph:has(.app-symbol){display:grid;place-items:center}
@@ -574,6 +574,37 @@ html[dir="rtl"] .term input { direction: ltr; text-align: left; unicode-bidi: is
 html[dir="rtl"] input,
 html[dir="rtl"] textarea,
 html[dir="rtl"] select { text-align: start; }
+
+/* Consistent RTL flow for application chrome while preserving technical tokens. */
+html[dir="rtl"] .window,
+html[dir="rtl"] .window-content,
+html[dir="rtl"] .app-window,
+html[dir="rtl"] .app-content,
+html[dir="rtl"] .settings,
+html[dir="rtl"] .files,
+html[dir="rtl"] .content,
+html[dir="rtl"] .toolbar,
+html[dir="rtl"] .grid,
+html[dir="rtl"] .row,
+html[dir="rtl"] .card,
+html[dir="rtl"] .context-menu,
+html[dir="rtl"] .start-menu,
+html[dir="rtl"] .panel { direction: rtl; }
+html[dir="rtl"] .window-title,
+html[dir="rtl"] .app-title,
+html[dir="rtl"] .toolbar,
+html[dir="rtl"] .row { text-align: start; }
+html[dir="rtl"] pre,
+html[dir="rtl"] code,
+html[dir="rtl"] kbd,
+html[dir="rtl"] .mono,
+html[dir="rtl"] .term input,
+html[dir="rtl"] input[type="url"],
+html[dir="rtl"] input[type="email"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
 
 /* Accessible desktop shortcut drag feedback. */
 .icon.koronos-desktop-dnd-dragging{opacity:.42;transform:scale(.96)}
@@ -604,3 +635,24 @@ html[dir="rtl"] select { text-align: start; }
 #taskbar.taskbar-vertical .tb-move { width: 36px; height: 24px; }
 #taskbar.taskbar-vertical .tb-left,
 #taskbar.taskbar-vertical .tb-right { position: static; }
+
+/* Persistent English/Arabic selector; remains visible in every taskbar orientation. */
+.tb-language { display:flex; align-items:center; }
+.tb-language-select { color:var(--text); background:var(--glass-strong); border:1px solid var(--stroke-strong); border-radius:8px; padding:6px 9px; font:inherit; min-width:92px; cursor:pointer; }
+.tb-language-select option { color:#172338; background:#fff; }
+html[dir="rtl"] #desktop, html[dir="rtl"] #startMenu, html[dir="rtl"] #overview { direction:rtl; }
+html[dir="rtl"] #menubar, html[dir="rtl"] #taskbar { direction:rtl; }
+html[dir="rtl"] .icon, html[dir="rtl"] .sm-app { text-align:center; }
+
+/* VoiceConnect P2P media and signaling controls */
+.voiceconnect-p2p { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.voiceconnect-p2p input, .voiceconnect-p2p select, .voiceconnect-p2p textarea {
+  width:100%; min-width:0; box-sizing:border-box; color:var(--text); background:var(--glass-strong);
+  border:1px solid var(--stroke-strong); border-radius:8px; padding:8px 10px; font:inherit;
+}
+.voiceconnect-p2p textarea { font-family:ui-monospace,monospace; font-size:12px; resize:vertical; }
+.voiceconnect-p2p video { display:block; width:min(100%,420px); max-height:240px; background:#080d18; border:1px solid var(--stroke); border-radius:10px; object-fit:contain; }
+.voiceconnect-p2p audio { width:100%; }
+.voiceconnect-p2p-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.voiceconnect-p2p-status { padding:8px 10px; border-radius:8px; background:var(--glass); }
+.voiceconnect-chat-log { max-height:180px; overflow:auto; padding:8px; border:1px solid var(--stroke); border-radius:8px; }
