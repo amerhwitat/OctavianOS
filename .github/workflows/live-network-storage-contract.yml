@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh'
+      - 'vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts-watch.sh'
       - 'vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh'
       - 'vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh'
       - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
@@ -47,6 +48,7 @@ jobs:
       - name: Shell syntax checks
         run: |
           sh -n vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh
+          sh -n vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts-watch.sh
           sh -n vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh
           sh -n vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh
           sh -n vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh
