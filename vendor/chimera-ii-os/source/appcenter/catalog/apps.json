@@ -898,6 +898,21 @@
         "Linux"
       ],
       "compatibility_note": "Package reference only; verify installed state and native support before claiming launchability."
+    },
+    {
+      "id": "outlook-express-compat",
+      "category": "email",
+      "upstream": "https://www.thunderbird.net/",
+      "spdx": "MPL-2.0",
+      "platforms": [
+        "linux"
+      ],
+      "languages": [
+        "C++"
+      ],
+      "integration": "reference",
+      "sandbox": "desktop-policy",
+      "compatibility_note": "POP3/IMAP/SMTP/NNTP launcher alias; not Microsoft Outlook or Outlook Express."
     }
   ]
 }
