@@ -13,6 +13,7 @@ on:
       - 'vendor/chimera-ii-os/source/tests/network/**'
       - 'vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py'
       - 'desktop/aurora-shell/assets/**'
+      - 'vendor/chimera-ii-os/source/desktop/aurora-shell/index.html'
       - '.github/workflows/live-network-storage-contract.yml'
   pull_request:
     paths:
