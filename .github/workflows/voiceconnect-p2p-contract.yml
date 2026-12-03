@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'desktop/aurora-shell/**'
+      - 'vendor/chimera-ii-os/source/desktop/aurora-shell/index.html'
       - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
       - 'vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs'
       - 'vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py'
@@ -41,4 +42,5 @@ jobs:
         run: |
           node --check desktop/aurora-shell/assets/voiceconnect-p2p.js
           node --check desktop/aurora-shell/assets/apps-voiceconnect.js
+          node --check vendor/chimera-ii-os/source/desktop/aurora-shell/assets/voiceconnect-p2p.js
           node --check vendor/chimera-ii-os/source/tools/network/signaling-server.mjs
