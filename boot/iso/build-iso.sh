@@ -46,7 +46,15 @@ log "3/6 assembling ISO tree"
 rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot/koronos" "$ISO_ROOT/boot/targets" \
          "$ISO_ROOT/boot/live" "$ISO_ROOT/boot/recovery" "$ISO_ROOT/boot/visual" \
-         "$ISO_ROOT/install/installer"
+         "$ISO_ROOT/install/installer" "$ISO_ROOT/payload/usr/lib/chimera/server-stack" "$ISO_ROOT/payload/usr/bin"
+if [[ -d "$ROOT/rootfs/usr/lib/chimera/server-stack" ]]; then
+  install -m 0644 "$ROOT/rootfs/usr/lib/chimera/server-stack/server-profiles.json" "$ISO_ROOT/payload/usr/lib/chimera/server-stack/server-profiles.json"
+  install -m 0755 "$ROOT/rootfs/usr/lib/chimera/server-stack/chimera-server-stack" "$ISO_ROOT/payload/usr/lib/chimera/server-stack/chimera-server-stack"
+  install -m 0755 "$ROOT/rootfs/usr/bin/chimera-server-stack" "$ISO_ROOT/payload/usr/bin/chimera-server-stack"
+  python3 -m json.tool "$ISO_ROOT/payload/usr/lib/chimera/server-stack/server-profiles.json" >/dev/null
+  bash -n "$ISO_ROOT/payload/usr/lib/chimera/server-stack/chimera-server-stack"
+  log "Optional web/mail server management payload staged; services remain opt-in."
+fi
 cp -f "$KELF" "$ISO_ROOT/boot/koronos/koronos.elf"
 for t in live installer recovery; do
   cp -f "$VENDOR/build/koronos/x86_64/target-init-$t.elf" "$ISO_ROOT/boot/targets/target-init-$t.elf"
