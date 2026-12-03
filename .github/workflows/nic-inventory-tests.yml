@@ -8,6 +8,10 @@ on:
       - 'tools/pnp/install-pnp.sh'
       - 'packaging/systemd/koronos-pnp-scan.service'
       - 'tests/pnp/test_pnp_manager.py'
+      - 'tests/apache/test_apache_sync.py'
+      - 'rootfs/opt/chimera/apache/apache-sync.py'
+      - 'services/apache/**'
+      - 'vendor/chimera-ii-os/source/services/apache/**'
       - 'drivers/catalog/nic-reference-catalog.json'
       - 'tools/pnp/pnp_manager.py'
       - 'tests/pnp/test_pnp_manager.py'
@@ -49,6 +53,8 @@ jobs:
           systemd-analyze verify packaging/systemd/koronos-pnp-scan.service
       - name: Run Plug-and-Play discovery tests
         run: python -m unittest discover -s tests/pnp -p 'test_*.py' -v
+      - name: Run Apache release checksum regression tests
+        run: python -m unittest discover -s tests/apache -p 'test_*.py' -v
       - name: Validate JSON output and read-only contract
         run: |
           python drivers/nic_inventory.py --json > nic-inventory.json
