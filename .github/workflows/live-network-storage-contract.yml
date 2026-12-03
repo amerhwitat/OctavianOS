@@ -4,9 +4,13 @@ on:
     paths:
       - 'vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh'
       - 'vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
+      - 'vendor/chimera-ii-os/source/services/network/**'
       - 'vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh'
       - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
       - 'vendor/chimera-ii-os/source/tests/network/test_live_network_mounts_contract.py'
+      - 'vendor/chimera-ii-os/source/tests/network/test_network_manager_api_contract.py'
+      - 'vendor/chimera-ii-os/source/tests/network/test_voiceconnect_signaling_contract.py'
       - 'vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py'
       - 'desktop/aurora-shell/assets/**'
       - '.github/workflows/live-network-storage-contract.yml'
@@ -40,10 +44,11 @@ jobs:
         run: |
           sh -n vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh
           sh -n vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh
+          node --check vendor/chimera-ii-os/source/tools/network/signaling-server.mjs
           sh -n vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh
           bash -n vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
       - name: Runtime contract tests
-        run: python -m pytest -q vendor/chimera-ii-os/source/tests/network/test_live_network_mounts_contract.py vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py vendor/chimera-ii-os/source/tests/network/test_network_manager_api_contract.py
+        run: python -m pytest -q vendor/chimera-ii-os/source/tests/network/test_live_network_mounts_contract.py vendor/chimera-ii-os/source/tests/network/test_network_manager_api_contract.py vendor/chimera-ii-os/source/tests/network/test_voiceconnect_signaling_contract.py vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py vendor/chimera-ii-os/source/tests/network/test_network_manager_api_contract.py
       - name: Browser module syntax
         run: |
           node --check desktop/aurora-shell/assets/voiceconnect-p2p.js
