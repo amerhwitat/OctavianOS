@@ -12,6 +12,44 @@ command -v python3 >/dev/null 2>&1 || {
   exit 1
 }
 
+
+UI_LANG="${CHIMERA_INSTALLER_LANGUAGE:-en}"
+installer_text() {
+  local key="$1"
+  if [[ -r /etc/chimera/installer-locale.conf ]]; then
+    UI_LANG="$(sed -n 's/^LANG=//p' /etc/chimera/installer-locale.conf | head -n1)"
+    [[ "$UI_LANG" == "ar" ]] || UI_LANG=en
+  fi
+  if [[ "$UI_LANG" != "ar" ]]; then printf '%s' "$key"; return; fi
+  case "$key" in
+    "Network setup") printf 'إعداد الشبكة';;
+    "Select the NIC to configure before choosing an installation source.") printf 'اختر بطاقة الشبكة واضبطها قبل اختيار مصدر التثبيت.';;
+    "Address configuration") printf 'إعداد عنوان الشبكة';;
+    "Choose how to configure") printf 'اختر طريقة إعداد';;
+    "Installation source") printf 'مصدر التثبيت';;
+    "Select the verified source for installation packages.") printf 'اختر مصدر حزم التثبيت الذي تم التحقق منه.';;
+    "Target disk (read-only)") printf 'القرص الهدف (للقراءة فقط)';;
+    "Select the intended target. This only records a plan; it will not partition or format the disk.") printf 'اختر القرص الهدف. سيتم تسجيل خطة فقط دون تقسيم القرص أو تهيئته.';;
+    "Language") printf 'اللغة';;
+    "English") printf 'الإنجليزية';;
+    "Arabic") printf 'العربية';;
+    *) printf '%s' "$key";;
+  esac
+}
+choose_installer_language() {
+  local selected current="${UI_LANG:-en}"
+  if command -v zenity >/dev/null 2>&1; then
+    selected="$(zenity --list --title="Language / اللغة" --text="Choose installer language / اختر لغة برنامج التثبيت" --column="Locale" --column="Language" en "English" ar "العربية" --width=560 --height=300 2>/dev/null)" || selected="$current"
+    case "$selected" in en|ar) UI_LANG="$selected";; *) UI_LANG="$current";; esac
+  else
+    read -r -p "Installer language [en/ar] (en): " selected || selected="$current"
+    [[ "$selected" == "ar" ]] && UI_LANG=ar || UI_LANG=en
+  fi
+  export CHIMERA_INSTALLER_LANGUAGE="$UI_LANG"
+  mkdir -p /etc/chimera
+  printf 'LANG=%s\n' "$UI_LANG" > /etc/chimera/installer-locale.conf
+}
+
 configure_network() {
   installer_progress 12 "Network" "Detecting network interfaces"
   local -a nics=()
@@ -33,9 +71,9 @@ configure_network() {
   if command -v zenity >/dev/null 2>&1; then
     local rows=()
     for name in "${nics[@]}"; do rows+=("$name" "$name"); done
-    selected="$(zenity --list --radiolist --title="Step 1 — Network setup" --text="Select the NIC to configure before choosing an installation source." --column="Use" --column="Interface" TRUE "${nics[0]}" "${rows[@]:2}" --width=720 --height=420)" || return 1
+    selected="$(zenity --list --radiolist --title="Step 1 — $(installer_text "Network setup")" --text="$(installer_text "Select the NIC to configure before choosing an installation source.")" --column="Use" --column="Interface" TRUE "${nics[0]}" "${rows[@]:2}" --width=720 --height=420)" || return 1
     [[ -n "$selected" ]] || return 1
-    mode="$(zenity --list --radiolist --title="Address configuration" --text="Choose how to configure $selected" --column="Use" --column="Mode" TRUE DHCP FALSE Static FALSE Offline --width=520 --height=300)" || return 1
+    mode="$(zenity --list --radiolist --title="$(installer_text "Address configuration")" --text="$(installer_text "Choose how to configure") $selected" --column="Use" --column="Mode" TRUE DHCP FALSE Static FALSE Offline --width=520 --height=300)" || return 1
   else
     printf 'Detected NICs: %s\n' "${nics[*]}"
     read -r -p "Interface [${nics[0]}]: " selected
@@ -97,7 +135,7 @@ configure_network() {
 choose_install_source() {
   local source uri proxy
   if command -v zenity >/dev/null 2>&1; then
-    source="$(zenity --list --radiolist --title="Step 2 — Installation source" --text="Select the verified source for installation packages." --column="Use" --column="Source" TRUE "Local ISO/media" FALSE "HTTP/HTTPS repository" FALSE "NFS repository" --width=680 --height=320)" || return 1
+    source="$(zenity --list --radiolist --title="Step 2 — $(installer_text "Installation source")" --text="$(installer_text "Select the verified source for installation packages.")" --column="Use" --column="Source" TRUE "Local ISO/media" FALSE "HTTP/HTTPS repository" FALSE "NFS repository" --width=680 --height=320)" || return 1
     if [[ "$source" != "Local ISO/media" ]]; then
       uri="$(zenity --entry --title="Repository URL" --text="Enter the repository address (scheme://host/path or host:/export):")" || return 1
       [[ -n "$uri" ]] || return 1
@@ -145,7 +183,7 @@ choose_storage_target() {
     return 0
   fi
   if command -v zenity >/dev/null 2>&1; then
-    selected="$(zenity --list --radiolist --title="Step 5 — Target disk (read-only)" --text="Select the intended target. This only records a plan; it will not partition or format the disk." --column="Use" --column="Device" --column="Size" --column="Model" TRUE "${rows[1]}" "${rows[2]}" "${rows[3]}" "${rows[@]:4}" --width=900 --height=480)" || return 1
+    selected="$(zenity --list --radiolist --title="Step 5 — $(installer_text "Target disk (read-only)")" --text="$(installer_text "Select the intended target. This only records a plan; it will not partition or format the disk.")" --column="Use" --column="Device" --column="Size" --column="Model" TRUE "${rows[1]}" "${rows[2]}" "${rows[3]}" "${rows[@]:4}" --width=900 --height=480)" || return 1
   else
     printf 'Detected disks (read-only):\n'
     lsblk -dn -o NAME,SIZE,MODEL,TYPE
@@ -153,6 +191,59 @@ choose_storage_target() {
   fi
   CHIMERA_INSTALLER_TARGET_DISK="$selected"
   export CHIMERA_INSTALLER_TARGET_DISK
+}
+
+
+configure_storage_operations() {
+  local disk="/dev/${CHIMERA_INSTALLER_TARGET_DISK:-}"
+  local action number start end filesystem vg lv size plan phrase typed
+  [[ -n "$disk" && -b "$disk" ]] || { echo "[Storage] No valid target disk selected; leaving storage unchanged."; return 0; }
+  [[ -f "$ROOT/tools/installer/storage_operations.py" ]] || { echo "[Storage] Guarded storage adapter is not staged; plan-only mode."; return 0; }
+  command -v zenity >/dev/null 2>&1 || { echo "[Storage] GUI storage editor requires Zenity; plan-only mode."; return 0; }
+  while true; do
+  action="$(zenity --list --title="Storage layout" --text="Choose a reviewed operation. Writes require an exact confirmation." --column="Operation" "Review only" "Create partition" "Delete partition" "Format partition" "Create LVM volume" "Finish storage setup" --width=680 --height=400)" || return 0
+  [[ "$action" != "Finish storage setup" ]] || return 0
+  if [[ "$action" == "Review only" ]]; then
+    lsblk -o NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS >"$PLAN_DIR/storage-inventory.txt"
+    zenity --text-info --title="Current storage inventory" --filename="$PLAN_DIR/storage-inventory.txt" --width=900 --height=560
+    continue
+  fi
+  number="$(zenity --entry --title="Partition number" --text="Partition number (default 1):" --entry-text="1")" || return 0
+  number="${number:-1}"
+  [[ "$number" =~ ^[1-9][0-9]*$ ]] || { zenity --error --text="Invalid partition number."; return 1; }
+  local args=()
+  case "$action" in
+    "Create partition")
+      start="$(zenity --entry --title="Create partition" --text="Start boundary (e.g. 1MiB):" --entry-text="1MiB")" || return 0
+      end="$(zenity --entry --title="Create partition" --text="End boundary (e.g. 20GiB or 100%):" --entry-text="100%")" || return 0
+      args=(create --device "$disk" --number "$number" --start "$start" --end "$end")
+      ;;
+    "Delete partition")
+      args=(delete --device "$disk" --number "$number")
+      ;;
+    "Format partition")
+      filesystem="$(zenity --list --title="Filesystem" --text="Only detected host mkfs tools can perform the selected format." --column="Filesystem" ext4 xfs btrfs vfat fat12 fat16 fat32 exfat ntfs qfs)" || return 0
+      args=(format --device "$disk" --number "$number" --filesystem "$filesystem")
+      ;;
+    "Create LVM volume")
+      vg="$(zenity --entry --title="LVM" --text="Volume group name:")" || return 0
+      lv="$(zenity --entry --title="LVM" --text="Logical volume name:")" || return 0
+      size="$(zenity --entry --title="LVM" --text="Logical volume size (e.g. 100%FREE):" --entry-text="100%FREE")" || return 0
+      args=(lvm --device "$disk" --number "$number" --vg "$vg" --lv "$lv" --size "$size")
+      ;;
+    *) return 0;;
+  esac
+  plan="$(python3 "$ROOT/tools/installer/storage_operations.py" "${args[@]}")" || { zenity --error --text="Unable to create a safe storage plan. Check device mounts and available tools."; return 1; }
+  zenity --text-info --title="Review storage operation — no changes yet" --width=900 --height=560 --filename=<(printf '%s\n' "$plan") || return 0
+  phrase="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["confirmation_phrase"])' <<<"$plan")" || return 1
+  typed="$(zenity --entry --title="Destructive operation confirmation" --text="This operation changes $disk. Type the exact phrase shown below to proceed:\n\n$phrase")" || return 0
+  [[ "$typed" == "$phrase" ]] || { zenity --warning --text="Confirmation did not match. No disk changes were made."; return 0; }
+  python3 "$ROOT/tools/installer/storage_operations.py" "${args[@]}" --apply --confirm "$typed" >"$PLAN_DIR/storage-operation.json" || { zenity --error --text="Storage operation failed. Review installer logs; do not reboot until the disk is re-inventoried."; return 1; }
+  zenity --text-info --title="Storage operation result" --filename="$PLAN_DIR/storage-operation.json" --width=900 --height=560
+  # Refresh inventory after each write; the operator may now create another
+  # partition, format it, or initialize an LVM stack.
+  lsblk -o NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS >"$PLAN_DIR/storage-inventory.txt"
+  done
 }
 
 show_plan() {
@@ -201,6 +292,7 @@ installer_progress(){
   printf '%s|%s|%s\n' "$pct" "$phase" "$msg" > "$PROGRESS_FILE"
 }
 
+choose_installer_language
 installer_progress 8 "Installer" "Detecting hardware"
 configure_network || {
   if command -v zenity >/dev/null 2>&1; then zenity --warning --text="Network setup was cancelled. You may restart setup or use local media."; fi
@@ -220,6 +312,7 @@ choose_storage_target || {
   if command -v zenity >/dev/null 2>&1; then zenity --warning --text="Storage selection was cancelled; no disk was changed."; fi
   exit 1
 }
+configure_storage_operations || exit 1
 
 show_plan "$edition" || {
   if command -v zenity >/dev/null 2>&1; then
