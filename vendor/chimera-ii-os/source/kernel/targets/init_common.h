@@ -16,6 +16,7 @@
 #error "CHIMERA_TARGET_NAME must be defined (live|installer|recovery)"
 #endif
 
+#define LINUX_X86_64_SYS_READ 0
 #define LINUX_X86_64_SYS_WRITE 1
 #define LINUX_X86_64_SYS_GETPID 39
 #define LINUX_X86_64_SYS_YIELD 24
@@ -52,6 +53,9 @@ static long init_getpid(void) {
 static void init_yield(void) {
     (void)init_syscall1(LINUX_X86_64_SYS_YIELD);
 }
+static long init_read(long fd, char *buffer, long length) {
+    return init_syscall3(LINUX_X86_64_SYS_READ, fd, (long)buffer, length);
+}
 static long init_write(long fd, const char *buffer, long length) {
     return init_syscall3(LINUX_X86_64_SYS_WRITE, fd, (long)buffer, length);
 }
@@ -78,7 +82,7 @@ static void init_writestr(const char *s) {
  * bootstrap idle loop prevents the old one-shot probe from returning to the
  * kernel and having its address space reclaimed. It is NOT a scheduler or a
  * child-process supervisor; those require resumable process contexts. */
-__attribute__((noreturn)) static void init_pid1_wait(void) {
+__attribute__((noreturn, unused)) static void init_pid1_wait(void) {
     for (;;) __asm__ volatile("pause" ::: "memory");
 }
 
