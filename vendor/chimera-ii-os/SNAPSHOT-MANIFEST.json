@@ -5,6 +5,9 @@
   "source_commit": "483c9dcd15528e26a7360f2dd0d9c4e6879eb741",
   "snapshot_file_count": 2963,
   "includes_media": true,
-  "scope": "source snapshot; not yet a compiled or runtime-integrated port",
-  "history_preserved": false
+  "scope": "source snapshot with explicitly listed local integration overlay; not yet a compiled or runtime-integrated native Koronos port",
+  "history_preserved": false,
+  "local_overlays": [
+    "source/desktop/aurora-shell/assets/apps-voiceconnect.js"
+  ]
 }

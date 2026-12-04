@@ -1,0 +1,6 @@
+{
+  "schema": "CHIMERA-FEDERATED-KNOWLEDGE-1",
+  "records": [],
+  "outbox": [],
+  "last_sequence_by_origin": {}
+}

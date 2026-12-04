@@ -22,7 +22,7 @@ log() { printf '[native-iso] %s\n' "$*"; }
 
 mkdir -p "$WORK"
 
-for tool in grub-mkrescue xorriso nasm gcc ld cpio; do
+for tool in grub-mkrescue xorriso nasm gcc ld cpio ffmpeg python3; do
   command -v "$tool" >/dev/null || { echo "ERROR: missing build tool: $tool" >&2; exit 2; }
 done
 
@@ -46,7 +46,30 @@ log "3/6 assembling ISO tree"
 rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot/koronos" "$ISO_ROOT/boot/targets" \
          "$ISO_ROOT/boot/live" "$ISO_ROOT/boot/recovery" "$ISO_ROOT/boot/visual" \
-         "$ISO_ROOT/install/installer"
+         "$ISO_ROOT/install/installer" "$ISO_ROOT/payload/usr/lib/chimera/server-stack" "$ISO_ROOT/payload/usr/bin" "$ISO_ROOT/payload/usr/share/chimera/server-stack"
+if [[ -d "$ROOT/rootfs/usr/lib/chimera/server-stack" ]]; then
+  install -m 0644 "$ROOT/rootfs/usr/lib/chimera/server-stack/server-profiles.json" "$ISO_ROOT/payload/usr/lib/chimera/server-stack/server-profiles.json"
+  install -m 0755 "$ROOT/rootfs/usr/lib/chimera/server-stack/chimera-server-stack" "$ISO_ROOT/payload/usr/lib/chimera/server-stack/chimera-server-stack"
+  install -m 0755 "$ROOT/rootfs/usr/bin/chimera-server-stack" "$ISO_ROOT/payload/usr/bin/chimera-server-stack"
+  python3 -m json.tool "$ISO_ROOT/payload/usr/lib/chimera/server-stack/server-profiles.json" >/dev/null
+  bash -n "$ISO_ROOT/payload/usr/lib/chimera/server-stack/chimera-server-stack"
+  if [[ -d "$ROOT/rootfs/usr/share/chimera/server-stack/examples" ]]; then cp -a "$ROOT/rootfs/usr/share/chimera/server-stack/examples/." "$ISO_ROOT/payload/usr/share/chimera/server-stack/"; fi
+  log "Optional web/mail server management payload staged; services remain opt-in."
+fi
+# Open-source desktop mail catalog, launcher and Windows 2000 shell icon-role map.
+mkdir -p "$ISO_ROOT/payload/usr/bin" "$ISO_ROOT/payload/usr/share/chimera/mail" "$ISO_ROOT/payload/usr/share/chimera/desktop" "$ISO_ROOT/payload/usr/share/applications"
+install -m 0755 "$ROOT/tools/mail/koronos-mail" "$ISO_ROOT/payload/usr/bin/koronos-mail"
+install -m 0644 "$ROOT/apps/mail-clients.json" "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json"
+install -m 0644 "$ROOT/desktop/applications/w2k-shell-icon-map.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/w2k-shell-icon-map.json"
+install -m 0644 "$ROOT/desktop/optional_apps_catalog.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/optional_apps_catalog.json"
+install -m 0644 "$ROOT/apps/desktop-application-catalog.json" "$ISO_ROOT/payload/usr/share/chimera/desktop/desktop-app-catalog.json"
+install -m 0644 "$ROOT/desktop/applications/koronos-mail.desktop" "$ISO_ROOT/payload/usr/share/applications/koronos-mail.desktop"
+install -m 0644 "$ROOT/desktop/applications/outlook-express-compat.desktop" "$ISO_ROOT/payload/usr/share/applications/outlook-express-compat.desktop"
+for app in thunderbird evolution geary claws-mail kmail; do install -m 0644 "$ROOT/desktop/applications/$app.desktop" "$ISO_ROOT/payload/usr/share/applications/$app.desktop"; done
+python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/mail/mail-clients.json" >/dev/null
+python3 -m json.tool "$ISO_ROOT/payload/usr/share/chimera/desktop/w2k-shell-icon-map.json" >/dev/null
+bash -n "$ISO_ROOT/payload/usr/bin/koronos-mail"
+log "Open-source mail client catalog and W2K shell icon roles staged; clients remain user-installed."
 cp -f "$KELF" "$ISO_ROOT/boot/koronos/koronos.elf"
 for t in live installer recovery; do
   cp -f "$VENDOR/build/koronos/x86_64/target-init-$t.elf" "$ISO_ROOT/boot/targets/target-init-$t.elf"
@@ -72,7 +95,44 @@ log "3d/6 staging media, apps, docs and workflow payload"
 python3 "$ROOT/tools/iso/stage_payload.py" --root "$ROOT" --iso "$ISO_ROOT" --limit-mb 200
 test -s "$ISO_ROOT/payload/MANIFEST.json" || { echo "ERROR: payload manifest missing" >&2; exit 2; }
 
-log "4/6 staging boot artwork"
+log "4/6 staging boot artwork, all wallpapers and SVGA Init animation"
+# Preserve every checked-in wallpaper/artwork source, not just the single GRUB
+# fallback image. Keep source directories separate and retain relative names.
+mkdir -p "$ISO_ROOT/boot/visual/backgrounds/live-image" "$ISO_ROOT/boot/visual/backgrounds/aurora" "$ISO_ROOT/boot/visual/backgrounds/splash"
+while IFS= read -r -d '' artwork; do
+  rel="${artwork#"$ROOT/live-image/artwork"/}"
+  cp -f -- "$artwork" "$ISO_ROOT/boot/visual/backgrounds/live-image/$rel"
+done < <(find "$ROOT/live-image/artwork" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+if [[ -d "$ROOT/desktop/aurora/assets" ]]; then
+  while IFS= read -r -d '' artwork; do
+    rel="${artwork#"$ROOT/desktop/aurora/assets"/}"
+    cp -f -- "$artwork" "$ISO_ROOT/boot/visual/backgrounds/aurora/$rel"
+  done < <(find "$ROOT/desktop/aurora/assets" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+fi
+if [[ -d "$ROOT/boot/splash" ]]; then
+  while IFS= read -r -d '' artwork; do
+    rel="${artwork#"$ROOT/boot/splash"/}"
+    cp -f -- "$artwork" "$ISO_ROOT/boot/visual/backgrounds/splash/$rel"
+  done < <(find "$ROOT/boot/splash" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+fi
+test "$(find "$ISO_ROOT/boot/visual/backgrounds" -type f | wc -l)" -ge 30
+# Stage the same Init.mp4 used by the desktop and a deterministic 800x600
+# numbered PNG sequence for systems without a working MP4 decoder.
+VIDEO="$ROOT/desktop/aurora/assets/Init.mp4"
+test -s "$VIDEO" || { echo "ERROR: Init.mp4 source missing: $VIDEO" >&2; exit 2; }
+mkdir -p "$ISO_ROOT/boot/visual/init-frames"
+cp -f "$VIDEO" "$ISO_ROOT/boot/visual/Init.mp4"
+bash "$ROOT/tools/artwork/extract-init-frames.sh" "$VIDEO" "$WORK/init-frames" 800x600
+bash "$ROOT/tools/artwork/verify-init-frames.sh" "$WORK/init-frames"
+cp -a "$WORK/init-frames/." "$ISO_ROOT/boot/visual/init-frames/"
+cp -f "$ROOT/tools/boot/octavian-boot-visual.sh" "$ISO_ROOT/boot/visual/play-init-media.sh"
+chmod 0755 "$ISO_ROOT/boot/visual/play-init-media.sh"
+test -s "$ISO_ROOT/boot/visual/Init.mp4"
+test -s "$ISO_ROOT/boot/visual/init-frames/manifest.json"
+test -s "$ISO_ROOT/boot/visual/init-frames/frame-00001.png"
+cat > "$ISO_ROOT/boot/visual/visual-manifest.json" <<'EOF'
+{"schema":"OCTAVIAN-BOOT-VISUAL-1","preferred_mode":"800x600","video":"Init.mp4","frame_fallback":"init-frames","frame_size":"800x600","frame_rate":12,"backgrounds":"backgrounds/","verbose_log":"chm.log=verbose"}
+EOF
 python3 - "$ROOT" "$ISO_ROOT" <<'PY' || true
 import os, subprocess, sys
 root, iso = sys.argv[1], sys.argv[2]

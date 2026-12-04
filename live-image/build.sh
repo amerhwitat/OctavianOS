@@ -102,7 +102,7 @@ if [ ! -f "$BASE/.packages-installed" ]; then
       python3 python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 \
       libgl1 libglx-mesa0 libegl1 libgles2 \
       openbox xterm feh \
-      fonts-dejavu-core fonts-liberation2 fonts-noto-core \
+      fonts-dejavu-core fonts-liberation2 fonts-noto-core fonts-noto-ui-core fonts-noto-ui-extra fonts-hosny-amiri fonts-sil-scheherazade fonts-freefont-otf fonts-unifont fonts-noto-color-emoji \
       sudo ca-certificates curl wget less nano htop pciutils usbutils file unzip xz-utils \
       iproute2 iputils-ping netbase procps psmisc rsync \
       e2fsprogs dosfstools parted gdisk alsa-utils kmod
@@ -121,6 +121,19 @@ rm -rf "$WORK"; mkdir -p "$WORK"
 cp -a "$BASE/." "$WORK/" 2>/dev/null || true
 rm -rf "$WORK"/dev "$WORK"/proc "$WORK"/sys "$WORK"/run
 mkdir -p "$WORK"/dev "$WORK"/proc "$WORK"/sys "$WORK"/run "$WORK"/tmp "$WORK"/mnt "$WORK"/media
+
+# Stage UTF-8 login defaults, Arabic command launchers and the libre font catalog.
+install -D -m 0644 "$REPO_DIR/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$WORK/etc/profile.d/chimera-utf8-profile.sh"
+install -D -m 0644 "$REPO_DIR/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$WORK/etc/profile.d/chimera-arabic-commands.sh"
+install -D -m 0644 "$REPO_DIR/config/fonts/free-fonts.json" "$WORK/usr/share/chimera/fonts/free-fonts.json"
+install -D -m 0644 "$REPO_DIR/config/i18n/arabic-command-aliases.json" "$WORK/usr/share/chimera/i18n/arabic-command-aliases.json"
+install -D -m 0644 "$REPO_DIR/vendor/chimera-ii-os/source/system/commands/chimera-arabic.json" "$WORK/usr/share/chimera/i18n/chimera-arabic.json"
+python3 "$REPO_DIR/tools/i18n/build_arabic_commands.py" --destdir "$WORK"
+test -x "$WORK/usr/bin/عرض" && test -x "$WORK/usr/bin/حذف"
+bash -n "$WORK/etc/profile.d/chimera-utf8-profile.sh" "$WORK/etc/profile.d/chimera-arabic-commands.sh"
+dash -n "$WORK/etc/profile.d/chimera-utf8-profile.sh" "$WORK/etc/profile.d/chimera-arabic-commands.sh"
+python3 -m json.tool "$WORK/usr/share/chimera/fonts/free-fonts.json" >/dev/null
+python3 -m json.tool "$WORK/usr/share/chimera/i18n/arabic-command-aliases.json" >/dev/null
 
 # ------------------------------------------------------------- payload
 log "staging payload"
@@ -342,11 +355,19 @@ if [ -x "$REPO_DIR/tools/build-sdks.sh" ]; then
   mkdir -p "$PAY/reports"
   bash "$REPO_DIR/tools/build-sdks.sh" --out "$PAY/reports/sdk-build-report.json" \
     --max 12 --timeout 180 || true
+  mkdir -p "$OUT/sdk-logs"
+  cp -f "$PAY/reports/sdk-build-report.json" "$OUT/sdk-build-report.json" 2>/dev/null || true
+  if [ -d "$REPO_DIR/build/sdk" ]; then cp -a "$REPO_DIR/build/sdk/." "$OUT/sdk-logs/" 2>/dev/null || true; fi
 fi
 
 log "trimming"
 rm -rf "$WORK"/usr/share/doc/* "$WORK"/usr/share/man/* "$WORK"/usr/share/info/* 2>/dev/null || true
-rm -rf "$WORK"/usr/share/fonts/truetype/noto "$WORK"/usr/share/fonts/opentype/noto* 2>/dev/null || true
+# Keep Noto fonts: fonts-noto-core supplies Arabic glyph coverage needed by RTL sessions.
+# Removing these directories silently breaks Arabic shaping/rendering in the live desktop.
+test -d "$WORK/usr/share/fonts/truetype/noto" || {
+  echo "[ERROR] fonts-noto-core did not install its font directory" >&2
+  exit 1
+}
 find "$WORK/usr/share/locale" -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true
 rm -rf "$WORK"/usr/share/i18n/locales/* 2>/dev/null || true
 rm -rf "$WORK"/var/log/* "$WORK"/var/cache/* "$WORK"/tmp/* "$WORK"/usr/lib/debug 2>/dev/null || true

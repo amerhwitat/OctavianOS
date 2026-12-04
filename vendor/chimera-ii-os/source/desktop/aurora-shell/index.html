@@ -33,6 +33,7 @@
   </main>
 
   <nav id="taskbar" aria-label="Taskbar">
+    <button class="tb-move" id="tbMove" type="button" title="Drag to move taskbar; click to flip">⠿</button>
     <div class="tb-group tb-left">
       <button class="tb-btn" id="tbStart" title="Start">⊞</button>
       <button class="tb-btn" id="tbSearch" title="Search">⌕</button>
@@ -66,8 +67,21 @@
   <div id="toast" role="status"></div>
 </div>
 
+<script>
+  window.CHIMERA_NODE_FABRIC_API = window.CHIMERA_NODE_FABRIC_API || "https://127.0.0.1:9443/api/node-fabric/v1";
+  window.CHIMERA_SYSTEM_MANAGER_API = window.CHIMERA_SYSTEM_MANAGER_API || "https://127.0.0.1:9443/api/system";
+</script>
+<script>
+  try {
+    const direction = localStorage.getItem("aurora.direction") || "auto";
+    document.documentElement.dir = direction;
+    document.documentElement.lang = direction === "rtl" ? "ar" : "en";
+  } catch (_) {}
+</script>
+<script src="assets/i18n.js"></script>
 <script src="assets/shell.js"></script>
 <script src="assets/apps.js"></script>
+<script src="assets/voiceconnect-p2p.js"></script>
 <script src="assets/apps-voiceconnect.js"></script>
 <script src="assets/apps-network.js"></script>
 <script>window.Aurora && window.Aurora.boot();</script>

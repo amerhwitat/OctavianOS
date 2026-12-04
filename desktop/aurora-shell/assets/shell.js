@@ -182,6 +182,14 @@
     const node = el("div", "icon");
     node.dataset.iconId = icon.id;
     node.tabIndex = 0;
+    node.draggable = true;
+    node.addEventListener("dragstart", (event) => {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("application/x-koronos-desktop-icon", icon.id);
+      event.dataTransfer.setData("text/plain", icon.id);
+      node.classList.add("koronos-desktop-dnd-dragging");
+    });
+    node.addEventListener("dragend", () => node.classList.remove("koronos-desktop-dnd-dragging"));
     const glyph = appGlyphNode(icon.glyph, ICON_SYMBOLS[icon.id]);
     glyph.style.setProperty("--tile-a", (icon.tile && icon.tile[0]) || "#2f7cf6");
     glyph.style.setProperty("--tile-b", (icon.tile && icon.tile[1]) || "#134a9e");
@@ -420,6 +428,14 @@
     const maxBtn = el("button", "max", ""); maxBtn.title = "Maximise";
     lights.append(closeBtn, minBtn, maxBtn);
     const title = el("div", "title", opts.title || opts.app);
+    title.draggable = true;
+    title.title = "Drag to desktop to create an application shortcut";
+    title.addEventListener("dragstart", (event) => {
+      event.dataTransfer.effectAllowed = "copy";
+      event.dataTransfer.setData("application/x-koronos-app-shortcut", JSON.stringify({
+        app: opts.app, title: opts.title || opts.app
+      }));
+    });
     const ctl = el("div", "winctl");
     const cMin = el("button", "", "—"); cMin.title = "Minimise";
     const cMax = el("button", "", "□"); cMax.title = "Maximise";
@@ -762,6 +778,13 @@
       toast("Removed from desktop");
       return;
     }
+    if (event.ctrlKey && (key === "+" || key === "=" || key === "-" || key === "_")) {
+      event.preventDefault();
+      const delta = (key === "-" || key === "_") ? -4 : 4;
+      applyIconSize(Math.max(24, Math.min(112, state.iconSize + delta)));
+      toast("Icon size: " + state.iconSize + " px", 900);
+      return;
+    }
     if (key === "F5") { event.preventDefault(); location.reload(); return; }
     if (key === "Escape") { hideContextMenu(); hideStart(); toggleOverview(false); return; }
     if (key === "F1") { event.preventDefault(); shortcutsDialog(); return; }
@@ -787,8 +810,133 @@
     if (next) focusWindow(next.id);
   }
 
+
+  // User-positionable taskbar: drag the grip anywhere; activate the grip to flip
+  // between horizontal and vertical layouts. Position is persisted per browser.
+  function initTaskbarMobility() {
+    const bar = $("#taskbar");
+    const grip = $("#tbMove");
+    if (!bar || !grip) return;
+    let saved = load("taskbarPlacement", { orientation: "horizontal", x: null, y: null });
+    if (!saved || !["horizontal", "vertical"].includes(saved.orientation)) {
+      saved = { orientation: "horizontal", x: null, y: null };
+    }
+    const apply = () => {
+      bar.classList.toggle("taskbar-vertical", saved.orientation === "vertical");
+      bar.dataset.orientation = saved.orientation;
+      if (Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        const maxX = Math.max(0, window.innerWidth - bar.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - bar.offsetHeight);
+        saved.x = Math.max(0, Math.min(maxX, saved.x));
+        saved.y = Math.max(0, Math.min(maxY, saved.y));
+        bar.style.left = saved.x + "px";
+        bar.style.top = saved.y + "px";
+        bar.style.right = "auto";
+        bar.style.bottom = "auto";
+        bar.style.transform = "none";
+      } else {
+        bar.style.left = "";
+        bar.style.top = "";
+        bar.style.right = "";
+        bar.style.bottom = "";
+        bar.style.transform = "";
+      }
+      save("taskbarPlacement", saved);
+    };
+    apply();
+    let drag = null;
+    let suppressClick = false;
+    grip.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      const rect = bar.getBoundingClientRect();
+      drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top, moved: false };
+      grip.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    grip.addEventListener("pointermove", (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      if (Math.abs(event.movementX) + Math.abs(event.movementY) > 1) drag.moved = true;
+      if (!drag.moved) return;
+      saved.x = event.clientX - drag.dx;
+      saved.y = event.clientY - drag.dy;
+      apply();
+    });
+    const finish = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      suppressClick = drag.moved;
+      drag = null;
+      save("taskbarPlacement", saved);
+    };
+    grip.addEventListener("pointerup", finish);
+    grip.addEventListener("pointercancel", finish);
+    grip.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (suppressClick) { suppressClick = false; return; }
+      saved.orientation = saved.orientation === "horizontal" ? "vertical" : "horizontal";
+      apply();
+      toast("Taskbar flipped to " + saved.orientation + " layout");
+    });
+    window.addEventListener("resize", apply);
+    grip.title = "Drag to move taskbar; click to flip horizontal/vertical";
+    grip.setAttribute("aria-label", "Move taskbar or flip its orientation");
+  }
+
   // ------------------------------------------------------------------ wiring
   function wire() {
+    const iconHost = $("#desktopIcons");
+    if (iconHost) {
+      iconHost.addEventListener("dragover", (event) => {
+        if (event.dataTransfer.types.includes("application/x-koronos-desktop-icon") ||
+            event.dataTransfer.types.includes("application/x-koronos-app-shortcut")) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+        }
+      });
+      iconHost.addEventListener("wheel", (event) => {
+        if (!event.ctrlKey) return;
+        event.preventDefault();
+        const next = Math.max(24, Math.min(112, state.iconSize + (event.deltaY < 0 ? 4 : -4)));
+        applyIconSize(next);
+        toast("Icon size: " + next + " px", 900);
+      }, { passive: false });
+      iconHost.addEventListener("drop", (event) => {
+        const shortcutData = event.dataTransfer.getData("application/x-koronos-app-shortcut");
+        if (shortcutData) {
+          event.preventDefault();
+          try {
+            const payload = JSON.parse(shortcutData);
+            if (!payload || typeof payload.app !== "string" || typeof payload.title !== "string") return;
+            const list = desktopIcons();
+            if (list.some((item) => item.app === payload.app && item.name === payload.title)) {
+              toast("Desktop shortcut already exists"); return;
+            }
+            const id = "shortcut-" + Date.now().toString(36);
+            list.push({ id, name: payload.title, glyph: "▣", tile: ["#4ea3ff", "#1558b0"], app: payload.app });
+            setDesktopIcons(list); select(id); toast("Shortcut added to desktop");
+          } catch (_) { toast("Invalid application shortcut"); }
+          return;
+        }
+        const id = event.dataTransfer.getData("application/x-koronos-desktop-icon");
+        if (!id) return;
+        event.preventDefault();
+        const list = desktopIcons();
+        const from = list.findIndex((item) => item.id === id);
+        if (from < 0) return;
+        const targetNode = event.target.closest(".icon[data-icon-id]");
+        const targetId = targetNode && targetNode.dataset.iconId;
+        const targetIndex = targetId ? list.findIndex((item) => item.id === targetId) : -1;
+        if (targetIndex === from) return;
+        if (targetId && targetIndex < 0) return;
+        const [moved] = list.splice(from, 1);
+        const insertAt = targetIndex < 0
+          ? list.length
+          : Math.max(0, Math.min(list.length, targetIndex > from ? targetIndex - 1 : targetIndex));
+        list.splice(insertAt, 0, moved);
+        setDesktopIcons(list);
+        select(id);
+        toast("Desktop shortcut moved");
+      });
+    }
     document.addEventListener("contextmenu", (event) => {
       if (event.target.closest(".window") || event.target.closest("#startMenu") || event.target.closest("#ctxMenu")) return;
       event.preventDefault();
@@ -897,6 +1045,7 @@
     applyIconSize(load("iconSize", 56), false);
     applyWallpaper(load("wallpaper", ""), false);
     wire();
+    initTaskbarMobility();
     startClock();
     renderIcons();
     renderDock();

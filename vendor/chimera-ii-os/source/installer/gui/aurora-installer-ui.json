@@ -1,11 +1,111 @@
 {
-  "schema":"CHM-AURORA-INSTALLER-GUI-1",
-  "renderer":"Aurora Wayland Glass",
-  "background":"assets/aurora/Aurora-Wayland-Glass-Desktop.png",
-  "library_source":"Aurora Wayland Glass Desktop.png",
-  "panels":["Welcome","Language & Keyboard","Network","Installation Source","Storage","Filesystem","Users","Desktop Personality","Bootloader","Installation Summary","Progress","Verification","Reboot"],
-  "input":["keyboard","pointer","touch"],
-  "modes":["install","live","recovery","compatibility"],
-  "accessibility":["high-contrast","large-text","keyboard-only","screen-reader-hook"],
-  "transaction":"chimera_installer_core"
+  "schema": "CHM-AURORA-INSTALLER-GUI-1",
+  "renderer": "Aurora Wayland Glass",
+  "background": "assets/aurora/Aurora-Wayland-Glass-Desktop.png",
+  "library_source": "Aurora Wayland Glass Desktop.png",
+  "panels": [
+    "Welcome",
+    "Language & Keyboard",
+    "Network",
+    "Installation Source",
+    "Storage",
+    "Filesystem",
+    "Users",
+    "Desktop Personality",
+    "Bootloader",
+    "Installation Summary",
+    "Progress",
+    "Verification",
+    "Reboot"
+  ],
+  "input": [
+    "keyboard",
+    "pointer",
+    "touch"
+  ],
+  "modes": [
+    "install",
+    "live",
+    "recovery",
+    "compatibility"
+  ],
+  "accessibility": [
+    "high-contrast",
+    "large-text",
+    "keyboard-only",
+    "screen-reader-hook"
+  ],
+  "transaction": "chimera_installer_core",
+  "language_support": {
+    "default": "en",
+    "available": [
+      "en",
+      "ar"
+    ],
+    "switchable_during_install": true,
+    "persistent_after_install": true,
+    "rtl": [
+      "ar"
+    ],
+    "keyboard_shortcut": "Alt+Shift+L",
+    "selector": {
+      "placement": "installer-stage-toolbar-and-storage-menu",
+      "control": "Installer Language / لغة المثبّت",
+      "options": [
+        {
+          "id": "en",
+          "label": "English"
+        },
+        {
+          "id": "ar",
+          "label": "العربية"
+        }
+      ],
+      "applies": "network, source, edition, storage, summary and subsequent installer dialogs"
+    }
+  },
+  "storage_backend": {
+    "adapter": "tools/installer/storage_operations.py",
+    "mode": "hosted-linux-userspace",
+    "native_koronos_qualified": false,
+    "operations": [
+      "inventory",
+      "create-partition",
+      "delete-partition",
+      "format",
+      "lvm-pv-vg-lv",
+      "read-only-smart-health-recommendations"
+    ],
+    "filesystems": [
+      "ext2",
+      "ext3",
+      "ext4",
+      "xfs",
+      "btrfs",
+      "vfat",
+      "fat12",
+      "fat16",
+      "fat32",
+      "exfat",
+      "ntfs"
+    ],
+    "destructive_confirmation": "exact-target-and-operation-phrase",
+    "default": "dry-run",
+    "automatic_erase": false,
+    "optional_filesystems": {
+      "qfs": "only when a validated mkfs.qfs formatter is installed and explicitly enabled"
+    },
+    "filesystem_concepts": {
+      "vfs": "virtual filesystem layer in the kernel; not a disk formatting target",
+      "lvm": "logical-volume manager; can host supported filesystems"
+    },
+    "recommendations": {
+      "mode": "read-only",
+      "signals": [
+        "SMART health when available",
+        "NVMe/SSD/HDD media classification"
+      ],
+      "policy": "failing devices are flagged; unavailable health requires manual review; no automatic target selection"
+    }
+  }
 }

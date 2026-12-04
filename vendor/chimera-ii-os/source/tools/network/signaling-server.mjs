@@ -1,8 +1,20 @@
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
+import { timingSafeEqual } from 'node:crypto';
 
 const HOST = process.env.CHIMERA_SIGNAL_HOST || '127.0.0.1';
 const PORT = Number(process.env.CHIMERA_SIGNAL_PORT || 8780);
 const MAX = 64 * 1024;
+const TOKEN = process.env.CHIMERA_SIGNAL_TOKEN || '';
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
+if (!TOKEN && !LOOPBACK_HOSTS.has(HOST)) {
+  throw new Error('CHIMERA_SIGNAL_TOKEN is required when binding beyond loopback');
+}
+function tokenMatches(candidate) {
+  if (!TOKEN) return LOOPBACK_HOSTS.has(HOST) && !candidate;
+  const a = Buffer.from(String(candidate || ''));
+  const b = Buffer.from(TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 const rooms = new Map();
 
 function room(name) {
@@ -13,7 +25,7 @@ function cleanPeer(peer) {
   return { id:String(peer?.id||''), nick:String(peer?.nick||'Chimera').slice(0,32), avatar:String(peer?.avatar||'✦').slice(0,8), game:String(peer?.game||'').slice(0,64) };
 }
 function send(ws,msg) {
-  if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 function broadcast(r,msg,except) {
   for (const [id,entry] of r) if (entry.ws!==except) send(entry.ws,msg);
@@ -39,6 +51,7 @@ wss.on('connection',(ws)=>{
     if (m.type==='join') {
       const id=String(m.peer?.id||m.id||'');
       const roomName=String(m.room||'chimera-public').slice(0,96);
+      if(!tokenMatches(m.token)){send(ws,{type:'error',error:'unauthorized'});ws.close(1008,'unauthorized');return;}
       if(!id)return send(ws,{type:'error',error:'peer-id-required'});
       remove(ws);
       const r=room(roomName);
@@ -74,4 +87,5 @@ wss.on('connection',(ws)=>{
 });
 
 console.log('Chimera II signaling relay: ws://'+HOST+':'+PORT);
+console.log('Authentication: '+(TOKEN?'shared join token required':'loopback-only'));
 console.log('Opt-in relay only; it does not scan the network or inspect WebRTC SDP/ICE payloads.');

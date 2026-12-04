@@ -33,6 +33,7 @@
   </main>
 
   <nav id="taskbar" aria-label="Taskbar">
+    <button class="tb-move" id="tbMove" type="button" title="Drag to move taskbar; click to flip">⠿</button>
     <div class="tb-group tb-left">
       <button class="tb-btn" id="tbStart" title="Start">⊞</button>
       <button class="tb-btn" id="tbSearch" title="Search">⌕</button>
@@ -66,8 +67,21 @@
   <div id="toast" role="status"></div>
 </div>
 
+<script>
+  try {
+    const language = localStorage.getItem("aurora.language") || "ar";
+    const savedDirection = localStorage.getItem("aurora.direction");
+    const direction = savedDirection || (language === "ar" ? "rtl" : "ltr");
+    document.documentElement.dir = direction;
+    document.documentElement.lang = language;
+  } catch (_) {
+    document.documentElement.dir = "rtl";
+    document.documentElement.lang = "ar";
+  }
+</script>
 <script src="assets/shell.js"></script>
 <script src="assets/apps.js"></script>
+<script src="assets/voiceconnect-p2p.js"></script>
 <script src="assets/apps-voiceconnect.js"></script>
 <script src="assets/apps-network.js"></script>
 <script>window.Aurora && window.Aurora.boot();</script>

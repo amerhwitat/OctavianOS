@@ -1,0 +1,22 @@
+[Unit]
+Description=Koronos read-only Plug-and-Play hardware inventory
+After=systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/chimera/tools/pnp/pnp_manager.py --catalog /usr/share/chimera/drivers/nic-reference-catalog.json --output /var/lib/koronos/pnp/hardware-plan.json
+User=root
+Group=root
+UMask=0077
+StateDirectory=koronos/pnp
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/sys
+ReadWritePaths=/var/lib/koronos/pnp
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

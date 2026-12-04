@@ -84,7 +84,7 @@ FROM ubuntu:${UBUNTU_VERSION} AS runtime
 ENV DEBIAN_FRONTEND=noninteractive CHIMERA_GUI=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    bash ca-certificates python3 pciutils usbutils dmidecode iproute2 procps \
+    bash ca-certificates python3 nodejs npm network-manager network-manager-gnome pciutils usbutils dmidecode iproute2 procps \
     systemd systemd-sysv dosbox xterm \
     samba smbclient cifs-utils winbind libnss-winbind libpam-winbind \
     krb5-user realmd adcli sssd sssd-ad sssd-ldap sssd-tools ldap-utils \
@@ -102,6 +102,7 @@ COPY --from=builder /build/chimera_kernel /usr/local/bin/chimera_kernel
 # Network browsing, directory integration and optical-media utilities.
 RUN set -eux; \
     install -D -m 0755 /app/tools/network/chimera-network-browser.sh /usr/local/sbin/chimera-network-browser.sh; \
+    install -D -m 0755 /app/tools/network/chimera-netctl.sh /usr/local/sbin/chimera-netctl.sh; \
     install -D -m 0755 /app/tools/service-manager.sh /usr/local/sbin/chimera-services; \
     install -D -m 0755 /app/tools/hosted/chimera-host-services.py /usr/local/bin/chimera-host-services; \
     install -D -m 0755 /app/tools/network/chimera_router_cli.py /usr/local/sbin/chimera-router-cli; \
@@ -113,13 +114,22 @@ RUN set -eux; \
     install -D -m 0644 /app/services/network/chimera-network-discovery.target /usr/lib/systemd/system/chimera-network-discovery.target; \
     install -D -m 0644 /app/services/storage/chimera-fhs-layout.service /usr/lib/systemd/system/chimera-fhs-layout.service; \
     install -D -m 0644 /app/services/network/avahi-smb.service /etc/avahi/services/chimera-smb.service; \
+    install -d -m 0755 /usr/lib/chimera/signaling; \
+    install -m 0644 /app/tools/network/signaling-server.mjs /usr/lib/chimera/signaling/signaling-server.mjs; \
+    install -m 0644 /app/tools/network/package.json /usr/lib/chimera/signaling/package.json; \
+    npm install --prefix /usr/lib/chimera/signaling --omit=dev --no-audit --no-fund; \
+    chown -R root:root /usr/lib/chimera/signaling; chmod -R a+rX /usr/lib/chimera/signaling; \
+    install -D -m 0644 /app/services/network/chimera-signaling.service /usr/lib/systemd/system/chimera-signaling.service; \
+    install -D -m 0644 /app/services/network/signaling.env.example /usr/share/doc/chimera/signaling.env.example; \
     install -D -m 0644 /app/services/network/smb.conf.example /usr/share/chimera/examples/smb.conf.example; \
     install -D -m 0644 /app/desktop/aurora/network-browser.desktop /usr/share/applications/chimera-network-browser.desktop; \
+    install -D -m 0644 /app/desktop/aurora/network-manager.desktop /usr/share/applications/chimera-network-manager.desktop; \
     install -D -m 0644 /app/desktop/aurora/optical-media.desktop /usr/share/applications/chimera-optical-media.desktop; \
     getent group wsdd >/dev/null 2>&1 || groupadd --system wsdd; \
     id wsdd >/dev/null 2>&1 || useradd --system --gid wsdd --home-dir /nonexistent --shell /usr/sbin/nologin wsdd; \
     install -d -m 0755 /etc/systemd/system/multi-user.target.wants; \
-    ln -sfn /usr/lib/systemd/system/chimera-fhs-layout.service /etc/systemd/system/multi-user.target.wants/chimera-fhs-layout.service
+    ln -sfn /usr/lib/systemd/system/chimera-fhs-layout.service /etc/systemd/system/multi-user.target.wants/chimera-fhs-layout.service; \
+    ln -sfn /usr/lib/systemd/system/chimera-signaling.service /etc/systemd/system/multi-user.target.wants/chimera-signaling.service
 
 # Final runtime safety pass for scripts copied from the source tree.
 RUN set -eux; \
@@ -133,5 +143,5 @@ RUN set -eux; \
     chmod 0755 /usr/local/bin/chimera_server /usr/local/bin/chimera_kernel; \
     /bin/bash -n /app/docker/entrypoint.sh
 
-EXPOSE 8000 8080
+EXPOSE 8000 8080 8780
 ENTRYPOINT ["/app/docker/entrypoint.sh"]

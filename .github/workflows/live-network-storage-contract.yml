@@ -1,0 +1,66 @@
+name: Live storage, network and VoiceConnect contracts
+on:
+  push:
+    paths:
+      - 'vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh'
+      - 'vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts-watch.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
+      - 'vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs'
+      - 'vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh'
+      - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
+      - 'vendor/chimera-ii-os/source/services/**'
+      - 'vendor/chimera-ii-os/source/tests/network/**'
+      - 'vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py'
+      - 'desktop/aurora-shell/assets/**'
+      - 'vendor/chimera-ii-os/source/desktop/aurora-shell/index.html'
+      - '.github/workflows/live-network-storage-contract.yml'
+  pull_request:
+    paths:
+      - 'vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh'
+      - 'vendor/chimera-ii-os/source/tools/network/signaling-server.mjs'
+      - 'vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh'
+      - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
+      - 'vendor/chimera-ii-os/source/services/**'
+      - 'vendor/chimera-ii-os/source/tests/network/**'
+      - 'vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py'
+      - 'desktop/aurora-shell/assets/**'
+      - '.github/workflows/live-network-storage-contract.yml'
+permissions:
+  contents: read
+jobs:
+  live-storage-network:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install pytest
+      - name: Compile network manager service
+        run: python -m py_compile vendor/chimera-ii-os/source/services/chimera-web/chimera_web.py
+      - name: Shell syntax checks
+        run: |
+          sh -n vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts.sh
+          sh -n vendor/chimera-ii-os/source/tools/storage/chimera-live-mounts-watch.sh
+          sh -n vendor/chimera-ii-os/source/tools/network/chimera-netctl.sh
+          sh -n vendor/chimera-ii-os/source/tools/network/chimera-udhcpc-script.sh
+          sh -n vendor/chimera-ii-os/source/tools/boot/chimera-recovery-console.sh
+          bash -n vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
+      - name: Install signaling relay dependency
+        run: npm install --prefix vendor/chimera-ii-os/source/tools/network --omit=dev --no-audit --no-fund
+      - name: Exercise signaling relay protocol
+        run: node vendor/chimera-ii-os/source/tests/network/test-signaling-relay.mjs
+      - name: Runtime contract tests
+        run: python -m pytest -q vendor/chimera-ii-os/source/tests/network/test_live_network_mounts_contract.py vendor/chimera-ii-os/source/tests/network/test_network_manager_api_contract.py vendor/chimera-ii-os/source/tests/network/test_voiceconnect_signaling_contract.py vendor/chimera-ii-os/source/tests/desktop/test_voiceconnect_p2p_runtime.py
+      - name: Browser and signaling syntax
+        run: |
+          node --check desktop/aurora-shell/assets/voiceconnect-p2p.js
+          node --check desktop/aurora-shell/assets/apps-voiceconnect.js
+          node --check vendor/chimera-ii-os/source/tools/network/signaling-server.mjs

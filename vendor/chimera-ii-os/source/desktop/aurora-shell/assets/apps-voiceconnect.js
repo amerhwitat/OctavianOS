@@ -1,6 +1,7 @@
 /* VoiceConnect — voice, video and messaging client for the Aurora desktop.
  * Real microphone input via getUserMedia when the image exposes a capture device;
- * honest fallback (simulated meter) when it does not. No network stack is claimed.
+ * honest fallback (simulated meter) when it does not. Voice media signalling is
+ * not configured; trusted-node JSON exchange is managed by the separate Nodes app.
  */
 (function () {
   "use strict";
@@ -24,7 +25,8 @@
     meterTimer: null,
     stream: null,
     tab: "calls",
-    log: []
+    log: [],
+    p2pController: null
   };
 
   function initials(name) {
@@ -78,8 +80,8 @@
     results.push(["Microphone API", navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? "available" : "unavailable"]);
     results.push(["Audio output", typeof AudioContext !== "undefined" || typeof window.webkitAudioContext !== "undefined" ? "available" : "unavailable"]);
     results.push(["WebRTC", typeof RTCPeerConnection !== "undefined" ? "available" : "unavailable"]);
-    results.push(["Transport", "local broker + loopback probe"]);
-    results.push(["Signalling", "not configured in this image"]);
+    results.push(["Transport", "WebRTC peer connection + STUN-assisted ICE"]);
+    results.push(["Signalling", "manual SDP exchange; no rendezvous service"]);
     return results;
   }
 
@@ -98,17 +100,21 @@
       item.append(avatar, el("span", "", contact.name));
       item.addEventListener("click", () => {
         state.active = contact;
-        render(body, ctx);
+        if (state.tab !== "p2p") render(body, ctx);
       });
       aside.appendChild(item);
     });
 
     const tabs = el("div", "seg");
-    ["calls", "messages", "diagnostics"].forEach((tab) => {
+    ["calls", "messages", "diagnostics", "p2p"].forEach((tab) => {
       const button = el("button", "btn small", tab[0].toUpperCase() + tab.slice(1));
       button.type = "button";
       button.setAttribute("aria-pressed", String(state.tab === tab));
-      button.addEventListener("click", () => { state.tab = tab; render(body, ctx); });
+      button.addEventListener("click", () => {
+        if (state.tab === tab) return;
+        if (state.tab === "p2p" && state.p2pController) { state.p2pController.close(); state.p2pController = null; }
+        state.tab = tab; render(body, ctx);
+      });
       tabs.appendChild(button);
     });
     main.appendChild(tabs);
@@ -138,19 +144,8 @@
       controls.style.gap = "8px";
       controls.style.flexWrap = "wrap";
 
-      const callBtn = el("button", "btn " + (state.inCall ? "danger" : "primary"), state.inCall ? "◼ End call" : "☎ Call");
-      callBtn.addEventListener("click", () => {
-        state.inCall = !state.inCall;
-        state.held = false;
-        if (!state.inCall) {
-          state.log.unshift({ who: state.active.name, when: new Date().toLocaleTimeString(), kind: "outgoing", duration: Math.round((Date.now() - state.startedAt) / 1000) + "s" });
-          stopMeter();
-        } else {
-          state.startedAt = Date.now();
-          A.toast("Calling " + state.active.name + " (local demo transport)");
-        }
-        render(body, ctx);
-      });
+      const callBtn = el("button", "btn primary", "☎ Start peer-to-peer call");
+      callBtn.addEventListener("click", () => { state.tab = "p2p"; render(body, ctx); });
       const muteBtn = el("button", "btn", state.muted ? "🔇 Unmute" : "🎙 Mute");
       muteBtn.addEventListener("click", () => { state.muted = !state.muted; render(body, ctx); });
       const holdBtn = el("button", "btn", state.held ? "▶ Resume" : "⏸ Hold");
@@ -159,7 +154,9 @@
       videoBtn.addEventListener("click", () => A.toast("Video pipeline unavailable in this image (no camera device)"));
       const shareBtn = el("button", "btn", "🖥 Share");
       shareBtn.addEventListener("click", () => A.toast("Screen sharing requires a portal; not configured here"));
-      controls.append(callBtn, muteBtn, holdBtn, videoBtn, shareBtn);
+      const nodesBtn = el("button", "btn", "🕸 Trusted nodes / P2P data");
+      nodesBtn.addEventListener("click", () => A.openApp("nodes", { title: "Trusted Node Fabric" }));
+      controls.append(callBtn, muteBtn, holdBtn, videoBtn, shareBtn, nodesBtn);
       main.append(card, controls);
 
       const keypad = el("div", "keypad");
@@ -204,7 +201,7 @@
       });
       compose.append(input, send);
       main.appendChild(compose);
-    } else {
+    } else if (state.tab === "diagnostics") {
       main.appendChild(card);
       main.appendChild(el("h4", "", "Capability probe"));
       selfTest().forEach(([key, value]) => main.appendChild(row(key, value)));
@@ -222,11 +219,16 @@
       clear.addEventListener("click", () => { state.log = []; render(body, ctx); });
       buttons.append(probe, clear);
       main.appendChild(buttons);
+    } else {
+      const peerRoot = el("div", "voiceconnect-p2p-host");
+      main.appendChild(peerRoot);
+      if (window.VoiceConnectP2P) state.p2pController = window.VoiceConnectP2P.mount(peerRoot);
+      else main.appendChild(el("p", "", "VoiceConnect P2P module is not loaded."));
     }
 
     wrap.append(aside, main);
     body.replaceChildren(wrap);
-    body.appendChild(el("div", "status", "VoiceConnect 2.0 · local demo transport · no external signalling configured"));
+    body.appendChild(el("div", "status", "VoiceConnect 2.1 · WebRTC P2P · manual SDP exchange; TURN relay not bundled"));
   }
 
   A.registerApp({
@@ -235,7 +237,7 @@
     glyph: "🎙",
     render(body, ctx) {
       render(body, ctx);
-      const observer = () => stopMeter();
+      const observer = () => { stopMeter(); if (state.p2pController) { state.p2pController.close(); state.p2pController = null; } };
       body.closest(".window").addEventListener("aurora:closed", observer, { once: true });
     }
   });

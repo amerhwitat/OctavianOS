@@ -59,7 +59,7 @@ pid_t getpid(void) {
     return (pid_t)syscall0(KORONOS_SYSCALL_GETPID);
 }
 
-void exit(int status) {
+static __attribute__((noreturn)) void koronos_exit(int status) {
     syscall1(KORONOS_SYSCALL_EXIT, status);
     __builtin_unreachable();
 }
@@ -102,14 +102,14 @@ static int running_at_cpl3(void) {
 void emit_cpl3_acknowledgement(void) {
     if (!running_at_cpl3()) {
         fprintf(stderr, "[init] ERROR: init entered outside CPL3\\n");
-        exit(78);
+        koronos_exit(78);
     }
     pid_t init_pid = getpid();
     
     /* Must be called from ring-3 context with real PID */
     if (init_pid <= 0) {
         fprintf(stderr, "[init] ERROR: getpid() returned invalid PID %d\n", init_pid);
-        exit(1);
+        koronos_exit(1);
     }
     
     /* Emit proof to debugcon/stdout that we are in CPL3 */
@@ -177,7 +177,7 @@ int main(int argc, char *argv[], char *envp[]) {
     
     if (init_pid != 1) {
         fprintf(stderr, "[init] ERROR: init PID is %d, expected 1\n", init_pid);
-        exit(1);
+        koronos_exit(1);
     }
     
     /* Emit acknowledgement to kernel verifier (proof of CPL3 origin) */
@@ -210,7 +210,7 @@ int main(int argc, char *argv[], char *envp[]) {
     child_pid = fork();
     if (child_pid < 0) {
         fprintf(stderr, "[init] fork() failed: %s\n", strerror(errno));
-        exit(1);
+        koronos_exit(1);
     }
     
     if (child_pid == 0) {
@@ -227,7 +227,7 @@ int main(int argc, char *argv[], char *envp[]) {
         if (execve(boot_target, manager_argv, envp) < 0) {
             fprintf(stderr, "[init:child] execve(%s) failed: %s\n", 
                     boot_target, strerror(errno));
-            exit(1);
+            koronos_exit(1);
         }
         
         /* execve does not return on success */
@@ -240,7 +240,7 @@ int main(int argc, char *argv[], char *envp[]) {
     int manager_status = 0;
     if (waitpid(child_pid, &manager_status, 0) < 0) {
         fprintf(stderr, "[init] waitpid() failed: %s\n", strerror(errno));
-        exit(1);
+        koronos_exit(1);
     }
     
     if (WIFEXITED(manager_status)) {

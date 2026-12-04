@@ -5,17 +5,16 @@
       "id": "welcome",
       "name": "Welcome / Aurora",
       "actions": [
-        "show_license",
-        "select_language",
-        "select_keyboard",
-        "accessibility"
+        "show_welcome",
+        "show_license"
       ],
       "background": {
         "default": "/install/installer-background.png",
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 10
     },
     {
       "id": "hardware",
@@ -43,6 +42,59 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
+      },
+      "order": 20
+    },
+    {
+      "id": "network",
+      "order": 30,
+      "name": "Network and NIC Setup — first interactive configuration",
+      "actions": [
+        "enumerate_pci_usb_nics",
+        "show_vendor_device_subsystem_ids",
+        "select_physical_or_virtual_nic",
+        "enable_link",
+        "dhcp_ipv4",
+        "static_ipv4",
+        "ipv6_slaac_dhcpv6_static",
+        "dns_servers",
+        "default_route",
+        "proxy_optional",
+        "hostname",
+        "wifi_scan_and_association_when_supported",
+        "link_dhcp_dns_connectivity_test",
+        "offline_local_media_fallback",
+        "persist_installer_network_profile"
+      ],
+      "safety": {
+        "no_driver_replacement_without_confirmation": true,
+        "unavailable_nic_does_not_block_offline_install": true,
+        "network_profile_scoped_to_installer_until_install_commit": true
+      },
+      "background": {
+        "default": "/install/installer-background.png",
+        "fit": "cover",
+        "overlay": "aurora-glass",
+        "transition": "fade"
+      }
+    },
+    {
+      "id": "source",
+      "order": 40,
+      "name": "Installation Source and Repository",
+      "actions": [
+        "verify_local_iso_checksums",
+        "select_local_media",
+        "select_http_https_nfs_mirror",
+        "configure_proxy",
+        "verify_repository_metadata",
+        "select_enabled_repositories"
+      ],
+      "background": {
+        "default": "/install/installer-background.png",
+        "fit": "cover",
+        "overlay": "aurora-glass",
+        "transition": "fade"
       }
     },
     {
@@ -56,6 +108,54 @@
         "auto_native_nbit",
         "manual_nbit_selection",
         "compatibility_profile"
+      ],
+      "background": {
+        "default": "/usr/share/chimera/aurora/desktop-background.png",
+        "fit": "cover",
+        "overlay": "aurora-glass",
+        "transition": "fade"
+      },
+      "order": 50
+    },
+    {
+      "id": "locale",
+      "order": 60,
+      "name": "Language, Keyboard and Accessibility",
+      "actions": [
+        "select_language_en_or_ar",
+        "switch_language_at_any_step",
+        "persistent_language_toolbar",
+        "alt_shift_l_shortcut",
+        "select_keyboard",
+        "rtl_and_locale",
+        "arabic_font_fallback",
+        "accessibility_options"
+      ],
+      "background": {
+        "default": "/usr/share/chimera/aurora/desktop-background.png",
+        "fit": "cover",
+        "overlay": "aurora-glass",
+        "transition": "fade"
+      },
+      "language_support": {
+        "available": [
+          "en",
+          "ar"
+        ],
+        "default": "en",
+        "runtime_switch": true,
+        "persist_for_installed_system": true,
+        "arabic_direction": "rtl"
+      }
+    },
+    {
+      "id": "time",
+      "order": 70,
+      "name": "Date, Time and Timezone",
+      "actions": [
+        "select_timezone",
+        "configure_rtc_policy",
+        "optional_time_sync_after_network"
       ],
       "background": {
         "default": "/usr/share/chimera/aurora/desktop-background.png",
@@ -87,7 +187,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 80
     },
     {
       "id": "storage",
@@ -107,7 +208,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 90
     },
     {
       "id": "boot",
@@ -126,7 +228,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 100
     },
     {
       "id": "software",
@@ -149,7 +252,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 110
     },
     {
       "id": "security",
@@ -163,6 +267,27 @@
         "firewall_defaults",
         "audit_log"
       ],
+      "background": {
+        "default": "/boot/jasper/background.png",
+        "fit": "cover",
+        "overlay": "aurora-glass",
+        "transition": "fade"
+      },
+      "order": 120
+    },
+    {
+      "id": "identity-security",
+      "order": 125,
+      "name": "Identity and security",
+      "actions": [
+        "initialize /etc/passwd /etc/shadow /etc/group /etc/gshadow",
+        "create UID 0 root account",
+        "prompt for root password",
+        "install filesystem security policy",
+        "optionally stage SSSD/winbind/Kerberos AD configuration"
+      ],
+      "requires_root": true,
+      "reboot": false,
       "background": {
         "default": "/boot/jasper/background.png",
         "fit": "cover",
@@ -187,7 +312,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 130
     },
     {
       "id": "users",
@@ -205,7 +331,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 140
     },
     {
       "id": "install",
@@ -224,7 +351,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 150
     },
     {
       "id": "validate",
@@ -246,7 +374,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
+      },
+      "order": 160
     },
     {
       "id": "reboot",
@@ -264,27 +393,8 @@
         "fit": "cover",
         "overlay": "aurora-glass",
         "transition": "fade"
-      }
-    },
-    {
-      "id": "identity-security",
-      "order": 60,
-      "name": "Identity and security",
-      "actions": [
-        "initialize /etc/passwd /etc/shadow /etc/group /etc/gshadow",
-        "create UID 0 root account",
-        "prompt for root password",
-        "install filesystem security policy",
-        "optionally stage SSSD/winbind/Kerberos AD configuration"
-      ],
-      "requires_root": true,
-      "reboot": false,
-      "background": {
-        "default": "/boot/jasper/background.png",
-        "fit": "cover",
-        "overlay": "aurora-glass",
-        "transition": "fade"
-      }
+      },
+      "order": 170
     }
   ],
   "profiles": [
@@ -313,5 +423,16 @@
     "default": "/install/installer-background.png",
     "source": "desktop/aurora/assets and boot/splash",
     "fallback": "/install/installer-background.png"
+  },
+  "workflow": {
+    "invariants": [
+      "NIC configuration is the first interactive configuration after hardware discovery",
+      "network source selection follows successful NIC setup or explicit offline selection",
+      "storage discovery and partition planning precede any write",
+      "disk changes require explicit per-disk confirmation",
+      "install and post-install validation are separate transaction phases"
+    ],
+    "network_first": true,
+    "offline_install_supported": true
   }
 }

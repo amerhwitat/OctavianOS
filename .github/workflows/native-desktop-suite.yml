@@ -63,7 +63,7 @@ jobs:
       - name: Validate ELF, PE/COFF and Mach-O header inspection
         run: python3 -m unittest discover -s vendor/chimera-ii-os/source/tests/compat -p test_binary_headers.py -v
       - name: Install native build tools
-        run: sudo apt-get update && sudo apt-get install --yes build-essential cmake python3 libgtk-4-dev librsvg2-common xvfb libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config
+        run: sudo apt-get update && sudo apt-get install --yes build-essential cmake python3 libgtk-4-dev librsvg2-common xvfb xauth xdotool libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config imagemagick libgl1-mesa-dev libglfw3-dev libopencv-dev mesa-utils pkg-config
       - name: Validate Aurora and Marine session-selection contract
         run: |
           set -euo pipefail
@@ -195,6 +195,32 @@ jobs:
             echo "invalid desktop profile was accepted" >&2
             exit 1
           fi
+
+      - name: Capture actual GTK desktop preview snapshots
+        env:
+          OCTAVIAN_DESKTOP_BUILD_DIR: ${{ runner.temp }}/octavian-desktop
+          GTK_A11Y: none
+          GSK_RENDERER: cairo
+        run: |
+          set -euo pipefail
+          out="$OCTAVIAN_DESKTOP_BUILD_DIR"
+          mkdir -p "$out/screenshots"
+          for profile in aurora marine freexp freewin11; do
+            image="$out/screenshots/$profile.png"
+            xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
+              set -euo pipefail
+              bin="$1"; profile="$2"; image="$3"
+              "$bin" "--desktop=$profile" &
+              pid=$!
+              xdotool mousemove 5 5
+              cleanup() { kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
+              trap cleanup EXIT
+              sleep 3
+              import -window root "$image"
+              test -s "$image"
+            ' _ "$out/bin/octavian-desktop-shell" "$profile" "$image"
+          done
+          identify "$out"/screenshots/*.png
 
       - name: Publish compiled native component bundle
         uses: actions/upload-artifact@v4

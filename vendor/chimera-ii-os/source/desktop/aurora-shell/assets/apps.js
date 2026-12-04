@@ -124,8 +124,8 @@
       const wrap = el("div", "settings");
       const nav = el("div", "nav");
       const panel = el("div", "panel");
-      const sections = ["appearance", "display", "system", "shortcuts", "about"];
-      const labels = { appearance: "Appearance", display: "Display & icons", system: "System", shortcuts: "Keyboard shortcuts", about: "About" };
+      const sections = ["appearance", "display", "direction", "system", "shortcuts", "about"];
+      const labels = { appearance: "Appearance", display: "Display & icons", direction: "Language & direction", system: "System", shortcuts: "Keyboard shortcuts", about: "About" };
 
       const render = (section) => {
         panel.replaceChildren();
@@ -176,6 +176,28 @@
             ["Renderer", "WebKit2GTK (software rendering)"]].forEach(([k, v]) => info.appendChild(row(k, v)));
           panel.appendChild(el("h3", "", "Display"));
           panel.appendChild(info);
+        } else if (section === "direction") {
+          panel.appendChild(el("h3", "", "Language & text direction"));
+          panel.appendChild(el("p", "", "Select automatic direction or right-to-left layout for Arabic. UTF-8 text remains enabled; full application translations are staged separately."));
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", "Desktop text direction");
+          [["auto", "Automatic"], ["ltr", "Left to right"], ["rtl", "Right to left (Arabic)"]].forEach(([value, label]) => {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; select.appendChild(option);
+          });
+          select.value = localStorage.getItem("aurora.direction") || "auto";
+          select.addEventListener("change", () => {
+            localStorage.setItem("aurora.direction", select.value);
+            const browserLanguage = (navigator.language || "en").toLowerCase();
+            const resolvedDirection = select.value === "auto"
+              ? (browserLanguage.startsWith("ar") ? "rtl" : "ltr")
+              : select.value;
+            document.documentElement.dir = resolvedDirection;
+            document.documentElement.lang = resolvedDirection === "rtl"
+              ? (browserLanguage.startsWith("ar") ? browserLanguage : "ar")
+              : browserLanguage;
+            A.toast("Desktop text direction: " + resolvedDirection);
+          });
+          panel.appendChild(select);
         } else if (section === "system") {
           panel.appendChild(el("h3", "", "System"));
           Object.entries(SYSTEM_INFO).forEach(([k, v]) => panel.appendChild(row(k, v)));
@@ -239,6 +261,11 @@
       panel.appendChild(row("Bundled apps", A.state.apps.length));
       panel.appendChild(row("Network panels", A.state.panels.length));
       nav.appendChild(el("div", "entry active", "Overview"));
+      const actions=el("div","toolbar");
+      [["Trusted Node Fabric","nodes"],["Environment Variables","environment"],["Registry Settings","registry"]].forEach(([label,id])=>{
+        const button=el("button","btn",label);button.type="button";button.addEventListener("click",()=>A.openApp(id));actions.appendChild(button);
+      });
+      panel.appendChild(actions);
       wrap.append(nav, panel);
       body.appendChild(wrap);
     }
@@ -302,6 +329,44 @@
     }
   });
 
+
+  // ------------------------------------------------------------------ Environment profile editor
+  A.registerApp({
+    id:"environment",name:"Environment Variables",glyph:"⌘",
+    render(body){
+      const wrap=el("div","content");wrap.appendChild(el("h3","","User environment profile"));
+      wrap.appendChild(el("p","","Only allowlisted login-session variables are editable. Changes are persisted for future login sessions; they do not rewrite the current process environment."));
+      const status=el("div","status","Connecting to native System Manager…");wrap.appendChild(status);
+      const form=el("form","toolbar"),key=document.createElement("select"),value=document.createElement("input");
+      key.setAttribute("aria-label","Environment variable");value.placeholder="Value";value.maxLength=512;
+      const save=el("button","btn primary","Save variable");save.type="submit";form.append(key,value,save);
+      const rows=el("div","grid");wrap.append(form,rows);body.replaceChildren(wrap);
+      let allowed=[];
+      const apiBase=window.CHIMERA_SYSTEM_MANAGER_API||"/api/system";
+      const load=async()=>{try{const r=await fetch(apiBase+"/environment",{credentials:"include"});if(!r.ok)throw new Error("HTTP "+r.status);const d=await r.json();allowed=d.allowed_keys||[];key.replaceChildren();allowed.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;key.append(o);});rows.replaceChildren();Object.entries((d.profile||{}).variables||{}).forEach(([k,v])=>rows.appendChild(row(k,v)));status.textContent="Native environment profile · applies to new user sessions";}catch(e){status.textContent="Native System Manager unavailable: "+e.message;}};
+      form.addEventListener("submit",async e=>{e.preventDefault();try{const r=await fetch(apiBase+"/environment",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:key.value,value:value.value})});if(!r.ok)throw new Error("HTTP "+r.status);status.textContent="Saved for new sessions";await load();}catch(err){status.textContent="Not saved: "+err.message;}});
+      load();
+    }
+  });
+
+  // ------------------------------------------------------------------ Hive registry editor
+  A.registerApp({
+    id:"registry",name:"Registry Settings",glyph:"▤",
+    render(body){
+      const wrap=el("div","content");wrap.appendChild(el("h3","","Hive Registry"));
+      wrap.appendChild(el("p","","This is Chimera's native Hive key/value database, not a binary Windows regf hive editor. Only settings/ and user/ namespaces can be modified here."));
+      const status=el("div","status","Connecting to Hive…");wrap.appendChild(status);
+      const form=el("form","toolbar"),key=document.createElement("input"),value=document.createElement("input");
+      key.placeholder="settings/system.theme";value.placeholder="Value";key.required=true;value.required=true;
+      const save=el("button","btn primary","Save key");save.type="submit";form.append(key,value,save);
+      const rows=el("div","grid");wrap.append(form,rows);body.replaceChildren(wrap);
+      const apiBase=window.CHIMERA_SYSTEM_MANAGER_API||"/api/system";
+      const load=async()=>{try{const r=await fetch(apiBase+"/registry",{credentials:"include"});const d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));rows.replaceChildren();(d.entries||[]).forEach(x=>rows.appendChild(row(x.key,x.value)));status.textContent="Hive registry connected · "+(d.entries||[]).length+" entries";}catch(e){status.textContent="Hive backend unavailable or read-only: "+e.message;}};
+      form.addEventListener("submit",async e=>{e.preventDefault();try{const r=await fetch(apiBase+"/registry",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:key.value,value:value.value})});const d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));status.textContent="Registry key saved";await load();}catch(err){status.textContent="Registry update failed: "+err.message;}});
+      load();
+    }
+  });
+
   // ------------------------------------------------------------------ About / docs
   A.registerApp({
     id: "about",
@@ -330,4 +395,25 @@
       body.appendChild(wrap);
     }
   });
+
+  // ------------------------------------------------------------------ Kali tools catalogue
+  A.registerApp({
+    id: "kali-tools", name: "Kali Tools", glyph: "🛡",
+    render(body) {
+      const wrap = el("div", "content");
+      wrap.appendChild(el("h3", "", "Kali Linux tools catalogue"));
+      wrap.appendChild(el("p", "", "Official tool links and metapackage groups. This is discovery only: installation requires a compatible Linux package provider, signature/licence/architecture checks and explicit approval."));
+      [["All Kali tools","https://www.kali.org/tools/all-tools/"],["Kali tools index","https://www.kali.org/tools/"],["Metapackages","https://www.kali.org/docs/general-use/metapackages/"],["Source packages","https://gitlab.com/kalilinux/packages"]].forEach(([label,url]) => {
+        const b=el("button","btn",label); b.addEventListener("click",()=>window.open(url,"_blank","noopener,noreferrer")); wrap.appendChild(b);
+      });
+      const search=document.createElement("input"); search.type="search"; search.placeholder="Search Kali package groups…"; wrap.appendChild(search);
+      const groups=[
+        ["kali-linux-core","Core system"],["kali-linux-headless","Headless tools"],["kali-linux-default","Default desktop"],["kali-linux-large","Extended toolset"],["kali-linux-everything","Everything (very large)"],["kali-tools-top10","Top 10 tools"],["kali-tools-information-gathering","Information gathering / OSINT"],["kali-tools-vulnerability","Vulnerability assessment"],["kali-tools-web","Web testing"],["kali-tools-database","Database assessment"],["kali-tools-fuzzing","Protocol fuzzing"],["kali-tools-802-11","Wi-Fi / 802.11"],["kali-tools-bluetooth","Bluetooth"],["kali-tools-rfid","RFID"],["kali-tools-sdr","Software-defined radio"],["kali-tools-crypto-stego","Cryptography / steganography"],["kali-tools-reverse-engineering","Reverse engineering"],["kali-tools-forensics","Forensics"],["kali-tools-reporting","Reporting"],["kali-tools-hardware","Hardware"],["kali-tools-voip","VoIP"],["kali-tools-sniffing-spoofing","Traffic analysis"],["kali-tools-exploitation","Exploitation · lab only"],["kali-tools-post-exploitation","Post-exploitation · lab only"],["kali-tools-social-engineering","Social-engineering awareness"],["kali-tools-windows-resources","Windows resources"],["kali-linux-labs","Training labs"]
+      ];
+      const list=el("div","grid"); const draw=()=>{list.replaceChildren();const q=search.value.toLowerCase();groups.filter(x=>(x[0]+" "+x[1]).toLowerCase().includes(q)).forEach(([id,label])=>{const r=el("div","row");r.appendChild(el("strong","",label));r.appendChild(el("code","",id));const b=el("button","btn","Copy");b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(id);b.textContent="Copied";}catch(_){b.textContent=id;}});r.appendChild(b);list.appendChild(r);});};search.addEventListener("input",draw);draw();wrap.appendChild(list);
+      wrap.appendChild(el("p","status","Security tools are disabled by default. Use only on systems and networks you own or are explicitly authorized to assess. This catalogue does not install or execute tools."));
+      body.replaceChildren(wrap);
+    }
+  });
+
 })();

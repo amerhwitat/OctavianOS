@@ -1,0 +1,84 @@
+name: NIC inventory regression tests
+
+on:
+  push:
+    paths:
+      - 'drivers/nic_inventory.py'
+      - 'tools/pnp/pnp_manager.py'
+      - 'tools/pnp/install-pnp.sh'
+      - 'packaging/systemd/koronos-pnp-scan.service'
+      - 'tests/pnp/test_pnp_manager.py'
+      - 'tests/apache/test_apache_sync.py'
+      - 'rootfs/opt/chimera/apache/apache-sync.py'
+      - 'services/apache/**'
+      - 'vendor/chimera-ii-os/source/services/apache/**'
+      - 'drivers/catalog/nic-reference-catalog.json'
+      - 'tools/pnp/pnp_manager.py'
+      - 'tests/pnp/test_pnp_manager.py'
+      - 'drivers/catalog/nic-reference-catalog.json'
+      - 'drivers/python/catalog_research.py'
+      - 'tests/test_driver_catalog_research.py'
+      - 'tests/test_nic_inventory.py'
+      - '.github/workflows/nic-inventory-tests.yml'
+      - 'services/server-stack/**'
+      - 'tests/server-stack/**'
+      - 'drivers/driver_rollback.py'
+      - 'tests/driver_rollback/**'
+      - 'rootfs/usr/lib/chimera/server-stack/**'
+  pull_request:
+    paths:
+      - 'drivers/nic_inventory.py'
+      - 'drivers/python/catalog_research.py'
+      - 'tests/test_nic_inventory.py'
+      - 'tests/test_driver_catalog_research.py'
+      - '.github/workflows/nic-inventory-tests.yml'
+      - 'services/server-stack/**'
+      - 'tests/server-stack/**'
+      - 'drivers/driver_rollback.py'
+      - 'tests/driver_rollback/**'
+      - 'rootfs/usr/lib/chimera/server-stack/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nic-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Run PCI profile regression tests
+        run: python -m unittest discover -s tests -p 'test_nic_inventory.py' -v
+      - name: Run driver catalog research trust-boundary tests
+        run: python -m unittest discover -s tests -p 'test_driver_catalog_research.py' -v
+      - name: Compile driver research updater
+        run: python -m py_compile drivers/python/catalog_research.py
+      - name: Compile PnP scanner and validate installer/service
+        run: |
+          python -m py_compile tools/pnp/pnp_manager.py
+          bash -n tools/pnp/install-pnp.sh
+          systemd-analyze verify packaging/systemd/koronos-pnp-scan.service
+      - name: Run Plug-and-Play discovery tests
+        run: python -m unittest discover -s tests/pnp -p 'test_*.py' -v
+      - name: Validate optional web and mail service profiles
+        run: |
+          python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
+          bash -n services/server-stack/chimera-server-stack services/server-stack/install-server-stack.sh
+          python3 -m json.tool services/server-stack/server-profiles.json >/dev/null
+      - name: Run Apache release checksum regression tests
+        run: python -m unittest discover -s tests/apache -p 'test_*.py' -v
+      - name: Validate JSON output and read-only contract
+        run: |
+          python drivers/nic_inventory.py --json > nic-inventory.json
+          python - <<'PY'
+          import json
+          with open("nic-inventory.json", encoding="utf-8") as f:
+              data = json.load(f)
+          assert data["read_only"] is True
+          assert data["schema"] == "KORONOS-NIC-INVENTORY-2"
+          assert isinstance(data["adapters"], list)
+          PY

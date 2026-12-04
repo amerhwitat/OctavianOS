@@ -802,6 +802,117 @@
       "install": "external-store",
       "availability": "catalog-only",
       "note": "Not bundled or verified by this catalog entry; install only through the official project/provider after target compatibility and license checks."
+    },
+    {
+      "id": "evolution",
+      "name": "GNOME Evolution",
+      "version": "latest",
+      "category": "email",
+      "license": "GPL-2.0-or-later",
+      "provider": "package-manager",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "homepage": "https://gitlab.gnome.org/GNOME/evolution",
+      "sandbox": "desktop-policy",
+      "install": "user-approved-package",
+      "integration_status": "catalog-only",
+      "platform_targets": [
+        "ChimeraIIOS",
+        "OctavianOS"
+      ],
+      "host_platforms": [
+        "Linux"
+      ],
+      "compatibility_note": "Package reference only; verify installed state and native support before claiming launchability."
+    },
+    {
+      "id": "geary",
+      "name": "GNOME Geary",
+      "version": "latest",
+      "category": "email",
+      "license": "LGPL-2.1-or-later",
+      "provider": "package-manager",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "homepage": "https://gitlab.gnome.org/GNOME/geary",
+      "sandbox": "desktop-policy",
+      "install": "user-approved-package",
+      "integration_status": "catalog-only",
+      "platform_targets": [
+        "ChimeraIIOS",
+        "OctavianOS"
+      ],
+      "host_platforms": [
+        "Linux"
+      ],
+      "compatibility_note": "Package reference only; verify installed state and native support before claiming launchability."
+    },
+    {
+      "id": "claws-mail",
+      "name": "Claws Mail",
+      "version": "latest",
+      "category": "email",
+      "license": "GPL-3.0-or-later",
+      "provider": "package-manager",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "homepage": "https://www.claws-mail.org/",
+      "sandbox": "desktop-policy",
+      "install": "user-approved-package",
+      "integration_status": "catalog-only",
+      "platform_targets": [
+        "ChimeraIIOS",
+        "OctavianOS"
+      ],
+      "host_platforms": [
+        "Linux"
+      ],
+      "compatibility_note": "Package reference only; verify installed state and native support before claiming launchability."
+    },
+    {
+      "id": "kmail",
+      "name": "KMail (Kontact)",
+      "version": "latest",
+      "category": "email",
+      "license": "GPL-2.0-or-later",
+      "provider": "package-manager",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "homepage": "https://kontact.kde.org/components/kmail/",
+      "sandbox": "desktop-policy",
+      "install": "user-approved-package",
+      "integration_status": "catalog-only",
+      "platform_targets": [
+        "ChimeraIIOS",
+        "OctavianOS"
+      ],
+      "host_platforms": [
+        "Linux"
+      ],
+      "compatibility_note": "Package reference only; verify installed state and native support before claiming launchability."
+    },
+    {
+      "id": "outlook-express-compat",
+      "category": "email",
+      "upstream": "https://www.thunderbird.net/",
+      "spdx": "MPL-2.0",
+      "platforms": [
+        "linux"
+      ],
+      "languages": [
+        "C++"
+      ],
+      "integration": "reference",
+      "sandbox": "desktop-policy",
+      "compatibility_note": "POP3/IMAP/SMTP/NNTP launcher alias; not Microsoft Outlook or Outlook Express."
     }
   ]
 }

@@ -11,6 +11,21 @@ on:
       - "tools/iso/**"
       - "tools/ai/**"
       - "tests/migration/**"
+      - "services/server-stack/**"
+      - "tests/server-stack/**"
+      - "apps/mail-clients.json"
+      - "tools/mail/**"
+      - "desktop/applications/**"
+      - "tests/mail/**"
+      - "drivers/driver_rollback.py"
+      - "tests/driver_rollback/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/share/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
+      - "tests/server-stack/**"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
       - "boot/iso/build-iso.sh"
       - ".github/workflows/native-iso-candidate.yml"
   push:
@@ -23,6 +38,11 @@ on:
       - "tools/iso/**"
       - "tools/ai/**"
       - "tests/migration/**"
+      - "services/server-stack/**"
+      - "tests/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/share/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
       - "boot/iso/build-iso.sh"
       - ".github/workflows/native-iso-candidate.yml"
 
@@ -45,17 +65,29 @@ jobs:
       - name: Install native ISO and QEMU dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick qemu-system-x86
+          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick ffmpeg qemu-system-x86
 
       - name: Validate native ISO build inputs
         run: |
           set -euo pipefail
           test -s boot/iso/grub.cfg
+          grep -q "set gfxmode=800x600" boot/iso/grub.cfg
+          bash -n tools/artwork/extract-init-frames.sh
+          bash -n tools/artwork/verify-init-frames.sh
+          bash -n tools/boot/octavian-boot-visual.sh
           test -s vendor/chimera-ii-os/source/kernel/build-koronos.sh
           test -s vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
           test -s config/ai/knowledge-db.json
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
+          python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/mail -p 'test_*.py' -v
+          python3 -m json.tool apps/mail-clients.json >/dev/null
+          python3 -m json.tool desktop/applications/w2k-shell-icon-map.json >/dev/null
+          bash -n tools/mail/koronos-mail
+          python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
+          python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
+          bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
 
       - name: Build BIOS and UEFI ISO candidate
         run: |
@@ -78,7 +110,7 @@ jobs:
           xorriso -indev "$iso" -report_el_torito plain -report_system_area plain | tee build/native-iso/iso-boot-report.txt
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
+          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /boot/visual/Init.mp4 /boot/visual/visual-manifest.json /boot/visual/init-frames/manifest.json /boot/visual/init-frames/frame-00001.png /boot/visual/play-init-media.sh /boot/visual/backgrounds/live-image/wp01.jpg /boot/visual/backgrounds/aurora/octavian-octopus-aurora.svg /payload/MANIFEST.json; do
             out="$tmp/$(basename "$path")"
             xorriso -osirrox on -indev "$iso" -extract "$path" "$out" >/dev/null
             test -s "$out"

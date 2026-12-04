@@ -1,0 +1,79 @@
+name: Koronos desktop preview checks
+# Build and validate the authorized mobile GUI package on every matching change.
+on:
+  push:
+    paths:
+      - 'desktop/web-shell/**'
+      - 'tools/mobile-flash/**'
+      - '.github/workflows/koronos-desktop-preview.yml'
+  pull_request:
+    paths:
+      - 'desktop/web-shell/**'
+      - 'tools/mobile-flash/**'
+      - 'tools/aurora/**'
+      - 'tools/boot/**'
+      - 'iso/manifests/core-packages.txt'
+      - 'Dockerfile.comprehensive'
+      - '.github/workflows/koronos-desktop-preview.yml'
+  workflow_dispatch:
+jobs:
+  preview-source-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: node --check desktop/web-shell/shell.js
+      - name: Test desktop profiles and runtime selectors
+        run: node --test desktop/web-shell/test.mjs
+      - name: Check mobile flashing scripts, GUI package and manifest
+        run: |
+          bash -n tools/mobile-flash/build-mobile-image.sh
+          bash -n tools/mobile-flash/flash-mobile.sh
+          bash -n tools/mobile-flash/identify-device.sh
+          bash -n tools/mobile-flash/build-gui.sh
+          bash -n tools/mobile-flash/backup-user-data.sh
+          bash -n tools/mobile-flash/verify-user-backup.sh
+          bash -n tools/mobile-flash/restore-user-data.sh
+          bash -n tools/mobile-flash/flash-mobile.sh
+          python3 -m json.tool tools/mobile-flash/firmware-manifest.example.json >/dev/null
+          grep -qi 'type exactly FLASH' tools/mobile-flash/flash-mobile.sh
+          grep -q 'openssl dgst -sha256 -verify' tools/mobile-flash/build-mobile-image.sh
+          grep -q 'trusted_oem_key_sha256' tools/mobile-flash/firmware-manifest.example.json
+          grep -q 'identity_json' tools/mobile-flash/identify-device.sh
+          grep -q 'android_device' tools/mobile-flash/firmware-manifest.example.json
+          grep -q 'Exact device identity mismatch' tools/mobile-flash/flash-mobile.sh
+          grep -q 'Backup was not captured from the selected device serial' tools/mobile-flash/flash-mobile.sh
+          grep -q 'Signature verification uses openssl dgst -sha256 -verify' tools/mobile-flash/flash-mobile.sh
+          grep -q 'contacts.vcf' tools/mobile-flash/verify-user-backup.sh
+          grep -q 'contacts.vcf' tools/mobile-flash/restore-user-data.sh
+          grep -q 'installed-user-packages.txt' tools/mobile-flash/backup-user-data.sh
+          grep -q 'missing-app-packages.txt' tools/mobile-flash/restore-user-data.sh
+          grep -q 'SHA-256 mismatch' tools/mobile-flash/build-mobile-image.sh
+          grep -qi 'will not bypass OEM authorization' tools/mobile-flash/README.md
+          mkdir -p build
+          bash tools/mobile-flash/build-gui.sh build/mobile-flash-gui
+          unzip -t build/mobile-flash-gui/mobile-flash-gui.zip
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'mobile-flash.html'
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'identify-device.sh'
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'build-gui.sh'
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'desktop/web-shell/README.md'
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'backup-user-data.sh'
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'verify-user-backup.sh'
+          unzip -l build/mobile-flash-gui/mobile-flash-gui.zip | grep -q 'restore-user-data.sh'
+      - name: Upload mobile flash GUI package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-flash-gui
+          path: |
+            build/mobile-flash-gui/mobile-flash-gui.zip
+            build/mobile-flash-gui/mobile-flash-gui.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check preview asset references
+        run: |
+          grep -q 'href="shell.css"' desktop/web-shell/index.html
+          grep -q 'src="shell.js"' desktop/web-shell/index.html
+          test -s desktop/web-shell/shell.css
