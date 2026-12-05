@@ -23,6 +23,7 @@
     startedAt: 0,
     meterTimer: null,
     stream: null,
+    audioContext: null,
     tab: "calls",
     log: []
   };
@@ -37,11 +38,13 @@
   }
 
   function startMeter(bar, label) {
+    stopMeter();
     const paint = (value) => { bar.style.width = Math.round(value * 100) + "%"; };
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
         state.stream = stream;
         const context = new (window.AudioContext || window.webkitAudioContext)();
+        state.audioContext = context;
         const source = context.createMediaStreamSource(stream);
         const analyser = context.createAnalyser();
         analyser.fftSize = 512;
@@ -71,12 +74,16 @@
     clearInterval(state.meterTimer);
     state.meterTimer = null;
     if (state.stream) { state.stream.getTracks().forEach((track) => track.stop()); state.stream = null; }
+    if (state.audioContext) { state.audioContext.close().catch(() => {}); state.audioContext = null; }
   }
 
   function selfTest() {
     const results = [];
     results.push(["Microphone API", navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? "available" : "unavailable"]);
     results.push(["Audio output", typeof AudioContext !== "undefined" || typeof window.webkitAudioContext !== "undefined" ? "available" : "unavailable"]);
+    results.push(["Camera API", navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? "available (permission required)" : "unavailable"]);
+    results.push(["Screen capture API", navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? "available (user gesture required)" : "unavailable"]);
+    results.push(["Speech synthesis", window.speechSynthesis ? "available" : "unavailable"]);
     results.push(["WebRTC", typeof RTCPeerConnection !== "undefined" ? "available" : "unavailable"]);
     results.push(["Transport", "local broker + loopback probe"]);
     results.push(["Signalling", "not configured in this image"]);
@@ -213,14 +220,41 @@
       buttons.style.gap = "8px";
       const probe = el("button", "btn", "Probe microphone");
       probe.addEventListener("click", () => {
-        startMeter(el("i"), el("span", "sub", "probing"));
-        navigator.mediaDevices && navigator.mediaDevices.getUserMedia({ audio: true })
-          .then(() => A.toast("Microphone permission granted"))
-          .catch(() => A.toast("No microphone available — simulated meter in use"));
+        const probeBar = el("i");
+        const probeLabel = el("span", "sub", "probing");
+        startMeter(probeBar, probeLabel);
+        A.toast("Microphone probe started; check the meter status.");
       });
       const clear = el("button", "btn", "Clear call log");
       clear.addEventListener("click", () => { state.log = []; render(body, ctx); });
       buttons.append(probe, clear);
+      const camera = el("button", "btn", "Probe camera");
+      camera.addEventListener("click", () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { A.toast("Camera API unavailable"); return; }
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then((stream) => {
+          const video = document.createElement("video");
+          video.autoplay = true; video.muted = true; video.playsInline = true; video.srcObject = stream;
+          video.style.cssText = "width:100%;max-height:180px;object-fit:cover;border-radius:10px";
+          const stop = el("button", "btn", "Stop camera preview");
+          stop.addEventListener("click", () => { stream.getTracks().forEach((track) => track.stop()); video.remove(); stop.remove(); });
+          main.append(video, stop);
+          A.toast("Camera preview is local only; no remote transmission");
+        }).catch((error) => A.toast("Camera unavailable: " + error.message));
+      });
+      const share = el("button", "btn", "Preview screen share");
+      share.addEventListener("click", () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { A.toast("Screen capture API unavailable"); return; }
+        navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then((stream) => {
+          const video = document.createElement("video");
+          video.autoplay = true; video.muted = true; video.playsInline = true; video.srcObject = stream;
+          video.style.cssText = "width:100%;max-height:180px;object-fit:cover;border-radius:10px";
+          const stop = el("button", "btn", "Stop screen preview");
+          stop.addEventListener("click", () => { stream.getTracks().forEach((track) => track.stop()); video.remove(); stop.remove(); });
+          main.append(video, stop);
+          A.toast("Screen preview is local only; no remote transmission");
+        }).catch((error) => A.toast("Screen capture unavailable: " + error.message));
+      });
+      buttons.append(camera, share);
       main.appendChild(buttons);
     }
 
