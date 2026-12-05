@@ -751,6 +751,20 @@ prepare_branding(){
            "$ISO_DIR/boot/visual" \
            "$ISO_DIR/boot/grub"
 
+  # Keep the successor distribution's offline font payload aligned with the
+  # pinned, license-reviewed Arabic/English font set used by ChimeraIIOS.
+  local font_stage="$BUILD_DIR/fonts/ar-en"
+  CHIMERA_FONT_OUT="$font_stage" bash "$SCRIPT_DIR/tools/build-arabic-font-pack.sh"
+  mkdir -p "$ROOTFS_DIR/usr/local/share/fonts/chimera-ar-en" \
+           "$ROOTFS_DIR/usr/share/chimera/fonts/ar-en" \
+           "$ISO_DIR/system/fonts/ar-en" \
+           "$ISO_DIR/desktop/fonts/ar-en"
+  cp -a "$font_stage/fonts/." "$ROOTFS_DIR/usr/local/share/fonts/chimera-ar-en/"
+  cp -a "$font_stage/." "$ROOTFS_DIR/usr/share/chimera/fonts/ar-en/"
+  cp -a "$font_stage/." "$ISO_DIR/system/fonts/ar-en/"
+  cp -a "$font_stage/." "$ISO_DIR/desktop/fonts/ar-en/"
+  log_success "Pinned Arabic/English fonts staged into OctavianOS live rootfs and ISO payload."
+
   # Discover and stage repository artwork recursively. Do not assume that
   # user-supplied artwork lives in one hard-coded directory: repositories often
   # contain artwork under desktop, assets, docs, mobile, themes, and app folders.

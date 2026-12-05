@@ -205,7 +205,14 @@ build_rootfs() {
     log_info "Building ${target} rootfs for ${arch}..."
     
     mkdir -p "${rootfs}"/{dev,proc,sys,tmp,etc,sbin,bin,lib64,usr/lib,var/run}
-    
+
+    # Stage the real optional VoiceConnect P2P desktop launcher. The client
+    # source and npm dependencies are fetched only on first user launch.
+    local shared_source="${REPO_ROOT}/vendor/chimera-ii-os/source"
+    if [[ -x "${shared_source}/tools/voiceconnect/install-desktop-integration.sh" ]]; then
+        DESTDIR="${rootfs}" bash "${shared_source}/tools/voiceconnect/install-desktop-integration.sh"
+    fi
+
     # Copy init
     cp "${BUILD_DIR}/${arch}/rootfs/sbin/octavian-init" "${rootfs}/sbin/init"
     chmod 755 "${rootfs}/sbin/init"
