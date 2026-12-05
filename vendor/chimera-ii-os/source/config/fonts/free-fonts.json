@@ -1,0 +1,53 @@
+{
+  "schema": "CHIMERA-FREE-FONTS-1",
+  "purpose": "Free/open font recommendations for Arabic and multilingual UI; package only from verified upstream releases.",
+  "visual_reference": "VoiceConnect P2P reference: compact technical panels, legible labels, mixed Latin/Arabic content, dark UI.",
+  "policy": {
+    "redistribute_only_with_license_review": true,
+    "verify_sha256": true,
+    "prefer_variable_fonts": true,
+    "include_fallbacks": true
+  },
+  "fonts": [
+    {
+      "family": "Noto Sans Arabic",
+      "role": "Arabic UI sans-serif",
+      "license": "SIL Open Font License 1.1",
+      "upstream": "https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notosansarabic",
+      "included_in_build": true
+    },
+    {
+      "family": "Noto Naskh Arabic",
+      "role": "Arabic text and long-form UI",
+      "license": "SIL Open Font License 1.1",
+      "upstream": "https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notonaskharabic",
+      "included_in_build": true
+    },
+    {
+      "family": "Amiri",
+      "role": "Arabic editorial and traditional UI",
+      "license": "SIL Open Font License 1.1",
+      "upstream": "https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amiri",
+      "included_in_build": true
+    },
+    {
+      "family": "Scheherazade New",
+      "role": "Arabic extended script coverage",
+      "license": "SIL Open Font License 1.1",
+      "upstream": "https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/scheherazadenew",
+      "included_in_build": true
+    },
+    {
+      "family": "Noto Sans",
+      "role": "Latin and multilingual fallback",
+      "license": "SIL Open Font License 1.1",
+      "upstream": "https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notosans",
+      "included_in_build": true
+    }
+  ],
+  "source_revision": {
+    "repository": "https://github.com/google/fonts",
+    "commit": "4662aa00aa3cbe69de11428b65ead922c2ab9683",
+    "immutable": true
+  }
+}
