@@ -1,6 +1,6 @@
 # VoiceConnect desktop integration
 
-Launches the real Electron/WebRTC client from amerhwitat/test at pinned commit `476a846c24bd18084cc92b008035d1e03670b1ef`.
+Launches the real Electron/WebRTC client from amerhwitat/test at pinned commit `6aacd40dbb2182d5b818b95ecf5717f611cbe2a1`.
 The first launch fetches only the VoiceConnect application directory and installs its
 lockfile dependencies. Requires Git, npm, Node.js 24+, and network access on first run.
 No fake contacts or simulated calls are shown in the Aurora panel.
