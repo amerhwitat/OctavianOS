@@ -9,6 +9,7 @@ and per-file digests so the media can be verified from inside the image.
 Usage: stage_payload.py --root <repo> --iso <iso-tree> [--limit-mb 200]
 """
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -49,7 +50,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
     ap.add_argument("--iso", required=True)
-    ap.add_argument("--limit-mb", type=float, default=200.0)
+    ap.add_argument("--limit-mb", type=float, default=300.0)
+    ap.add_argument("--font-pack", help="built Arabic/English font pack directory")
+    ap.add_argument("--voiceconnect-source", help="vendored source root containing packaging/voiceconnect")
     args = ap.parse_args()
 
     budget = int(args.limit_mb * 1024 * 1024)
@@ -81,6 +84,59 @@ def main():
             entries.append({"kind": kind, "path": rel, "bytes": size, "sha256": sha256(path)})
             used += size
             copied += 1
+
+    def add_external(kind, source, relative):
+        nonlocal used, copied, skipped
+        if not os.path.isfile(source):
+            raise SystemExit(f"required ISO payload source is missing: {source}")
+        size = os.path.getsize(source)
+        if used + size > budget:
+            skipped += 1
+            raise SystemExit(f"required {kind} payload exceeds ISO budget: {relative}")
+        out = os.path.join(dest_root, kind, relative)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        shutil.copyfile(source, out)
+        os.chmod(out, os.stat(source).st_mode & 0o777)
+        entries.append({"kind": kind, "path": relative, "bytes": size, "sha256": sha256(source)})
+        used += size
+        copied += 1
+
+    if args.voiceconnect_source:
+        source_root = os.path.abspath(args.voiceconnect_source)
+        voiceconnect_files = [
+            ("packaging/voiceconnect/voiceconnect-p2p", "voiceconnect-p2p"),
+            ("packaging/voiceconnect/voiceconnect-p2p.desktop", "voiceconnect-p2p.desktop"),
+            ("packaging/voiceconnect/README.md", "README.md"),
+            ("tools/voiceconnect/install-desktop-integration.sh", "install-desktop-integration.sh"),
+        ]
+        for source_rel, dest_name in voiceconnect_files:
+            add_external("apps", os.path.join(source_root, source_rel), os.path.join("voiceconnect", dest_name))
+        font_catalog = os.path.join(source_root, "config/fonts/free-fonts.json")
+        if os.path.isfile(font_catalog):
+            add_external("fonts", font_catalog, "free-fonts.json")
+
+    if args.font_pack:
+        font_root = os.path.abspath(args.font_pack)
+        manifest_path = os.path.join(font_root, "font-manifest.tsv")
+        sums_path = os.path.join(font_root, "SHA256SUMS")
+        if not os.path.isfile(manifest_path) or not os.path.isfile(sums_path):
+            raise SystemExit("font pack is missing font-manifest.tsv or SHA256SUMS")
+        with open(manifest_path, newline="", encoding="utf-8") as fh:
+            families = {row[0] for row in csv.reader(fh, delimiter="\\t") if row and row[0] != "family"}
+        if len(families) != 39:
+            raise SystemExit(f"expected 39 curated font families, found {len(families)}")
+        with open(sums_path, encoding="utf-8") as fh:
+            for line in fh:
+                digest, rel = line.strip().split(None, 1)
+                rel = rel.lstrip("*")
+                candidate = os.path.join(font_root, rel)
+                if not os.path.isfile(candidate) or sha256(candidate) != digest:
+                    raise SystemExit(f"font pack checksum mismatch: {rel}")
+        for dirpath, _dirs, filenames in os.walk(font_root):
+            for filename in sorted(filenames):
+                source = os.path.join(dirpath, filename)
+                relative = os.path.relpath(source, font_root)
+                add_external("fonts", source, os.path.join("ar-en", relative))
 
     manifest = {
         "schema": 1,
