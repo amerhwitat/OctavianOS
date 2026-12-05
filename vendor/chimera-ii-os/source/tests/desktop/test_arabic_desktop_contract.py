@@ -20,3 +20,10 @@ def test_upstream_catalog_is_metadata_only():
     data = json.loads((ROOT / 'desktop/upstream_desktop_catalog.json').read_text(encoding='utf-8'))
     assert data['policy'].startswith('Compatibility metadata only')
     assert {x['family'] for x in data['desktops']} >= {'linux','windows','macos'}
+
+
+def test_octavian_vendor_iso_stages_arabic_english_font_pack():
+    script = (ROOT / 'build-chimera-iso.sh').read_text(encoding='utf-8')
+    assert 'tools/build-arabic-font-pack.sh' in script
+    assert '/usr/local/share/fonts/chimera-ar-en' in script
+    assert 'ISO_DIR/system/fonts/ar-en' in script
