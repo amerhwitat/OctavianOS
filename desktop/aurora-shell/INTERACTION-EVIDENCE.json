@@ -3,7 +3,7 @@
  "scope": "browser checkout served over http://127.0.0.1 — not native GUI or Koronos acceptance",
  "harness": {
   "chrome": "chrome Chrome/158.0.8127.89",
-  "driver": "Headless Chrome DevTools Protocol Input.dispatchMouseEvent (real pointer events)",
+  "driver": "Headless Chrome DevTools Protocol (real mouse, wheel and key events)",
   "script": "verify_click_semantics.cjs",
   "viewport_default": [
    1280,
@@ -16,18 +16,35 @@
  },
  "source_files": {
   "assets/shell.js": {
-   "bytes": 40064,
-   "sha256": "e739ac0fe660845d7ef6939a37c2e83b547517f22c1eee197fa6aea892e78630"
+   "bytes": 43223,
+   "sha256": "46fd9a3255e603b222bcbbd2003faee0a9afecab5f7acf3ef553698ca62b8c08"
   },
   "assets/shell.css": {
-   "bytes": 31684,
-   "sha256": "9958a42ecde733cafc2c0ee68388a67d74902ea6bf390c4db57a90f25641df08"
+   "bytes": 32815,
+   "sha256": "9b3dc1feb178b65e30a808eb57411cd175c58662ab16dd549a1c99ee16e73d08"
+  },
+  "assets/apps.js": {
+   "bytes": 16316,
+   "sha256": "e730da2bcf1e99cdec466327ed83baa55db8d90bbf60b5515e551917b356aada"
   },
   "index.html": {
    "bytes": 2741,
    "sha256": "a4501dfbc0c52afbbc01a654a518b880627c19f66dd67f8cd27314fb7b067223"
   }
  },
+ "checks": {
+  "single_click_selects_without_opening": true,
+  "double_click_opens_window": true,
+  "triple_click_shows_properties": true,
+  "ctrl_wheel_scales_icons": true,
+  "icon_size_clamps_at_24": true,
+  "named_view_large_is_96": true,
+  "named_view_small_is_32": true,
+  "opacity_control_is_live": true,
+  "launcher_scrolls_vertically": true,
+  "icon_surface_scrolls_horizontally": true
+ },
+ "all_checks_passed": true,
  "observations": {
   "single_click": {
    "windows": [],
@@ -57,6 +74,42 @@
    ],
    "dialog": "“Files” Properties✕NameFilesTypeApplication shortcutTargetfilesIdentifierfilesIcon glyph🗂Location/opt/aurora/desktop/aurora-shellPermissionsread-only image · w",
    "iconCount": 18
+  },
+  "ctrl_wheel": {
+   "start": {
+    "css": "56px",
+    "state": 56
+   },
+   "up": {
+    "css": "60px",
+    "state": 60
+   },
+   "clamped": {
+    "css": "24px",
+    "state": 24
+   },
+   "changed": true,
+   "clampOk": true
+  },
+  "named_icon_views": {
+   "large": {
+    "view": "large",
+    "css": "96px",
+    "stored": "\"large\""
+   },
+   "small": {
+    "view": "small",
+    "css": "32px",
+    "stored": "\"small\""
+   }
+  },
+  "opacity": {
+   "path": "settings",
+   "ranges": 2,
+   "before": "0.96",
+   "after": "0.5",
+   "stored": "50",
+   "label": "Window opacity50%"
   },
   "icon_surface_scroll_compact_520x420": {
    "overflowX": 442,
@@ -98,14 +151,14 @@
   "desktop": {
    "path": "evidence/clicks-octavian.png",
    "filename": "clicks-octavian.png",
-   "bytes": 510009,
-   "sha256": "5bdfeec2882b9f242c0baaaa73f2cb309f4321214248b7e7be27af0c8de68369"
+   "bytes": 641744,
+   "sha256": "72aa66b219bf476dbddc5174e0cae212c340e0eac3dfa0628152accc754e69e9"
   },
   "compact_scrollbars": {
    "path": "evidence/clicks-octavian-compact.png",
    "filename": "clicks-octavian-compact.png",
-   "bytes": 195104,
-   "sha256": "0ab719639e0e6fd60221b62a3dcd46d7e8f3e840c7cfdb239d8456d487cacf68"
+   "bytes": 196814,
+   "sha256": "c6007e84fa2f1b547363dbe38455e21f45b2984ba5b9e9de4ad468bd98531ca0"
   }
  }
 }

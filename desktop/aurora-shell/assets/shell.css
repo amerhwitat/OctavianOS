@@ -637,3 +637,26 @@ img.glyph.art {
 .sm-app .glyph.art { width: 40px; height: 40px; }
 .settings .profile-card .glyph.art { width: 40px; height: 40px; }
 .icon .glyph.art { width: var(--icon-size); height: var(--icon-size); }
+
+/* ---------------- translucency and visibility ----------------
+   Window and chrome opacity are user preferences, persisted as
+   --window-opacity / --menu-opacity and clamped to 35-100% by the shell.
+   Ctrl+Alt+W and Ctrl+Alt+M hide/show the two layers entirely. */
+:root { --window-opacity: .96; --menu-opacity: .96; }
+.window { opacity: var(--window-opacity); }
+#menubar, #taskbar, #dock, #startMenu, #ctxMenu { opacity: var(--menu-opacity); }
+html[data-windows-hidden="true"] #windows { visibility: hidden; }
+html[data-menus-hidden="true"] #menubar,
+html[data-menus-hidden="true"] #taskbar,
+html[data-menus-hidden="true"] #dock,
+html[data-menus-hidden="true"] #startMenu,
+html[data-menus-hidden="true"] #ctxMenu { visibility: hidden; }
+
+/* Appearance → translucency rows */
+.settings .setting-row {
+  display: flex; align-items: center; gap: 10px; margin: 6px 0;
+  font-size: 12.5px;
+}
+.settings .setting-row span { flex: 1 1 auto; color: var(--text-dim); }
+.settings .setting-row input[type="range"] { flex: 0 0 150px; accent-color: var(--accent-2); }
+.settings .setting-row strong { min-width: 42px; text-align: end; }

@@ -38,3 +38,43 @@ def test_overflowing_desktop_and_windows_have_both_scrollbars():
     assert "height: 12px;" in css
     assert "scrollbar-width: thin" in css
     assert "overflow: auto;" in css
+
+
+def test_ctrl_wheel_and_named_views_share_one_clamp():
+    source = SHELL.read_text(encoding="utf-8")
+    assert 'document.addEventListener("wheel"' in source
+    assert "!event.ctrlKey" in source
+    assert "applyIconSize(state.iconSize +" in source
+    assert "Math.max(24, Math.min(112" in source
+    assert "function setIconView(mode)" in source
+    assert "large: 96, medium: 56, small: 32" in source
+    assert 'key === "1" ? "large"' in source
+    assert 'save("iconView", mode)' in source
+    assert 'load("iconView", null)' in source
+
+
+def test_opacity_is_user_controlled_and_persisted():
+    source = SHELL.read_text(encoding="utf-8")
+    css = STYLE.read_text(encoding="utf-8")
+    apps = (ROOT / "desktop/aurora-shell/assets/apps.js").read_text(encoding="utf-8")
+    assert "function applyVisualPreferences()" in source
+    assert "function setVisualOpacity(kind, value)" in source
+    assert "--window-opacity" in source and "--menu-opacity" in source
+    assert "Math.max(35, Math.min(100" in source
+    assert ".window { opacity: var(--window-opacity); }" in css
+    assert "#menubar, #taskbar, #dock, #startMenu, #ctxMenu { opacity: var(--menu-opacity); }" in css
+    assert "Window opacity" in apps
+    assert "A.setVisualOpacity(kind, range.value)" in apps
+
+
+def test_interaction_evidence_is_bound_to_shipped_files():
+    import hashlib
+    import json
+
+    record = json.loads((ROOT / "desktop/aurora-shell/INTERACTION-EVIDENCE.json").read_text(encoding="utf-8"))
+    assert record["all_checks_passed"] is True, record.get("checks")
+    assert record["scope"].startswith("browser checkout")
+    for rel, meta in record["source_files"].items():
+        actual = hashlib.sha256((ROOT / "desktop/aurora-shell" / rel).read_bytes()).hexdigest()
+        assert actual == meta["sha256"], f"evidence is stale for {rel}; regenerate it"
+

@@ -169,6 +169,21 @@
             swatches.appendChild(swatch);
           });
           panel.appendChild(swatches);
+          panel.appendChild(el("h3", "", "Translucency"));
+          [["window", "Window opacity"], ["menu", "Menus, taskbars and launchers"]].forEach(([kind, label]) => {
+            const wrap = el("label", "setting-row");
+            const text = el("span", "", label);
+            const range = document.createElement("input");
+            range.type = "range"; range.min = "35"; range.max = "100"; range.step = "1";
+            range.value = String(A.load(kind === "window" ? "windowOpacity" : "menuOpacity", 96));
+            const val = el("strong", "", range.value + "%");
+            range.addEventListener("input", () => {
+              val.textContent = range.value + "%";
+              A.setVisualOpacity(kind, range.value);
+            });
+            wrap.append(text, range, val);
+            panel.appendChild(wrap);
+          });
         } else if (section === "display") {
           panel.appendChild(el("h3", "", "Icon size"));
           const seg = el("div", "seg");

@@ -151,9 +151,46 @@
   }
 
   function applyIconSize(size, persist) {
-    state.iconSize = size;
-    document.documentElement.style.setProperty("--icon-size", size + "px");
-    if (persist !== false) save("iconSize", size);
+    // One clamp shared by the picker, Ctrl+wheel and the named views.
+    const bounded = Math.max(24, Math.min(112, Number(size) || 56));
+    state.iconSize = bounded;
+    document.documentElement.style.setProperty("--icon-size", bounded + "px");
+    if (persist !== false) save("iconSize", bounded);
+  }
+
+  // Named views map onto the same 24-112 px clamp used by Ctrl+wheel.
+  function setIconView(mode) {
+    const sizes = { large: 96, medium: 56, small: 32 };
+    const size = sizes[mode] || sizes.medium;
+    applyIconSize(size);
+    document.documentElement.dataset.iconView = mode;
+    save("iconView", mode);
+    toast("Icon view: " + mode + " (" + size + " px)");
+  }
+
+  // Window and menu translucency, persisted and applied before first paint of
+  // the shell chrome. Values stay inside 35-100% so the UI never disappears.
+  function applyVisualPreferences() {
+    const winOpacity = Math.max(35, Math.min(100, Number(load("windowOpacity", 96)) || 96));
+    const menuOpacity = Math.max(35, Math.min(100, Number(load("menuOpacity", 96)) || 96));
+    document.documentElement.style.setProperty("--window-opacity", String(winOpacity / 100));
+    document.documentElement.style.setProperty("--menu-opacity", String(menuOpacity / 100));
+    document.documentElement.dataset.windowsHidden = load("windowsHidden", false) ? "true" : "false";
+    document.documentElement.dataset.menusHidden = load("menusHidden", false) ? "true" : "false";
+  }
+
+  function setVisualOpacity(kind, value) {
+    const bounded = Math.max(35, Math.min(100, Number(value) || 100));
+    document.documentElement.style.setProperty(kind === "window" ? "--window-opacity" : "--menu-opacity", String(bounded / 100));
+    save(kind === "window" ? "windowOpacity" : "menuOpacity", bounded);
+  }
+
+  function toggleVisualVisibility(kind) {
+    const attribute = kind === "window" ? "data-windows-hidden" : "data-menus-hidden";
+    const next = document.documentElement.getAttribute(attribute) !== "true";
+    document.documentElement.setAttribute(attribute, next ? "true" : "false");
+    save(kind === "window" ? "windowsHidden" : "menusHidden", next);
+    toast((kind === "window" ? "Windows " : "Desktop menus ") + (next ? "hidden" : "visible"));
   }
 
   async function loadWallpapers() {
@@ -765,6 +802,17 @@
     const ctrl = event.ctrlKey || event.metaKey;
     const family = PROFILES[state.profile].family;
 
+    if (event.ctrlKey && event.shiftKey && (key === "1" || key === "2" || key === "3")) {
+      event.preventDefault();
+      setIconView(key === "1" ? "large" : key === "2" ? "medium" : "small");
+      return;
+    }
+    if (event.ctrlKey && event.altKey && (key === "w" || key === "W")) {
+      event.preventDefault(); toggleVisualVisibility("window"); return;
+    }
+    if (event.ctrlKey && event.altKey && (key === "m" || key === "M")) {
+      event.preventDefault(); toggleVisualVisibility("menu"); return;
+    }
     if (event.ctrlKey && event.altKey && (key === "t" || key === "T")) {
       event.preventDefault(); openApp("terminal"); return;
     }
@@ -856,6 +904,11 @@
       if (event.target.closest("#desktop")) select(null);
     });
     document.addEventListener("keydown", shortcutHandler);
+    document.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey || !event.target.closest("#desktop")) return;
+      event.preventDefault();
+      applyIconSize(state.iconSize + (event.deltaY < 0 ? 4 : -4));
+    }, { passive: false });
 
     const start = $("#tbStart");
     if (start) start.addEventListener("click", (event) => { event.stopPropagation(); toggleStart(); });
@@ -925,6 +978,10 @@
     applyProfile: applyProfile,
     applyWallpaper: applyWallpaper,
     applyIconSize: applyIconSize,
+    setIconView: setIconView,
+    applyVisualPreferences: applyVisualPreferences,
+    setVisualOpacity: setVisualOpacity,
+    toggleVisualVisibility: toggleVisualVisibility,
     desktopIcons: desktopIcons,
     setDesktopIcons: setDesktopIcons,
     renderIcons: renderIcons,
@@ -951,6 +1008,9 @@
     const requested = params.get("profile") || load("profile", "aurora");
     applyProfile(requested, false);
     applyIconSize(load("iconSize", 56), false);
+    applyVisualPreferences();
+    const savedView = load("iconView", null);
+    if (savedView) document.documentElement.dataset.iconView = savedView;
     applyWallpaper(load("wallpaper", ""), false);
     wire();
     startClock();
