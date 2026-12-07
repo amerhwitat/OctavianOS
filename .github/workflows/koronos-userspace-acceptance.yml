@@ -9,6 +9,8 @@ on:
       - 'vendor/chimera-ii-os/source/boot/jasper/**'
       - 'vendor/chimera-ii-os/source/kernel/targets/**'
       - 'vendor/chimera-ii-os/source/tests/boot/**'
+      - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
+      - 'vendor/chimera-ii-os/source/tools/chimera-stage-installer-media.sh'
       - '.github/workflows/koronos-userspace-acceptance.yml'
   push:
     branches: [main]
@@ -35,7 +37,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
@@ -46,6 +48,15 @@ jobs:
             kernel/tests/multiboot_modules_test.cpp kernel/core/multiboot_modules.cpp \
             -o /tmp/koronos-multiboot-modules-test
           /tmp/koronos-multiboot-modules-test
+      - name: Build live, installer and recovery initramfs payloads
+        run: |
+          cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
+          set -euo pipefail
+          bash tools/build-live-boot-binaries.sh
+          bash tools/chimera-stage-installer-media.sh "$PWD/build/installer-media"
+          test -s build/live-boot/boot/live/chimera-live-initramfs.cpio
+          test -s build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio
+          test -s build/installer-media/install/installer/installation.cpio
       - name: Build target-specific BIOS/UEFI ISO
         env:
           TARGET: ${{ matrix.target }}
@@ -58,6 +69,18 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp "build/koronos/x86_64/target-init-$TARGET.elf" "$ISO_ROOT/boot/target-init-$TARGET.elf"
+          case "$TARGET" in
+            live)
+              cp "$ROOT/build/live-boot/boot/live/chimera-live-initramfs.cpio" "$ISO_ROOT/boot/root.cpio"
+              ROOT_MODULE=chimera-live-initramfs ;;
+            recovery)
+              cp "$ROOT/build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio" "$ISO_ROOT/boot/root.cpio"
+              ROOT_MODULE=chimera-recovery-initramfs ;;
+            installer)
+              cp "$ROOT/build/installer-media/install/installer/installation.cpio" "$ISO_ROOT/boot/root.cpio"
+              ROOT_MODULE=chimera-installation-image ;;
+          esac
+          test -s "$ISO_ROOT/boot/root.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<EOF
           set timeout=0
           set default=0
@@ -65,6 +88,7 @@ jobs:
           menuentry "Koronos $TARGET userspace acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/target-init-$TARGET.elf chimera-user-init-elf target=$TARGET
+            module2 /boot/root.cpio $ROOT_MODULE
             boot
           }
           EOF
@@ -111,6 +135,8 @@ jobs:
           # The target ELF must itself originate the syscall and readiness markers.
           python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
+          grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
+          grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
           echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'

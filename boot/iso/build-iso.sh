@@ -54,11 +54,13 @@ done
 if [ -d "$LB/boot/live" ]; then cp -f "$LB/boot/live/"* "$ISO_ROOT/boot/live/" 2>/dev/null || true; fi
 if [ -d "$LB/boot/recovery" ]; then cp -f "$LB/boot/recovery/"* "$ISO_ROOT/boot/recovery/" 2>/dev/null || true; fi
 [ -f "$ROOT/boot/live/desktop-sessions.json" ] && cp -f "$ROOT/boot/live/desktop-sessions.json" "$ISO_ROOT/boot/live/"
-for f in installation.img installation-manifest.json installer-contract.json installation_phases.json installer_profiles.json; do
-  src="$ROOT/build/live-boot/boot/install/$f"
-  [ -f "$src" ] || src="$LB/boot/install/$f"
-  [ -f "$src" ] && cp -f "$src" "$ISO_ROOT/install/installer/$f"
-done
+# The installer entry in boot/iso/grub.cfg requires the *uncompressed* newc
+# archive plus its contracts. Stage the complete installer media tree instead
+# of copying only installation.img, which left the Installer entry unbootable.
+bash "$VENDOR/tools/chimera-stage-installer-media.sh" "$ISO_ROOT" >"$WORK/installer-media.log" 2>&1 || {
+  echo "ERROR: installer media staging failed; see $WORK/installer-media.log" >&2; exit 2; }
+test -s "$ISO_ROOT/install/installer/installation.cpio" || {
+  echo "ERROR: uncompressed installer initramfs missing after staging" >&2; exit 2; }
 
 log "3b/6 staging the AI knowledge database"
 KB="$ROOT/config/ai/knowledge-db.json"
@@ -117,6 +119,7 @@ for t in live installer recovery; do
 done
 test -s "$ISO_ROOT/boot/live/chimera-live-initramfs.img" || { echo "ERROR: live initramfs missing" >&2; exit 2; }
 test -s "$ISO_ROOT/boot/recovery/chimera-recovery-initramfs.img" || { echo "ERROR: recovery initramfs missing" >&2; exit 2; }
+test -s "$ISO_ROOT/install/installer/installation.cpio" || { echo "ERROR: installer initramfs missing" >&2; exit 2; }
 
 log "6/6 building hybrid BIOS+UEFI ISO"
 mkdir -p "$(dirname "$OUT_ISO")"
