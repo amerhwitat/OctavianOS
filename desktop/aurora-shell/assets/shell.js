@@ -15,9 +15,9 @@
 
   const PROFILES = {
     jasper: { name: "Jasper", skin: "Windows 12", glyph: "⊞", family: "windows" },
-    gates: { name: "Gates", skin: "macOS", glyph: "", family: "mac" },
-    aurora: { name: "Aurora", skin: "Linux 7.x", glyph: "◉", family: "linux" },
-    marine: { name: "Marine", skin: "Windows 10", glyph: "≋", family: "windows" }
+    gates: { name: "Gates", skin: "macOS", glyph: "", family: "mac", image: "assets/icons/sliced/s2-gates-desktop-r3c1.png" },
+    aurora: { name: "Aurora", skin: "Linux 7.x", glyph: "◉", family: "linux", image: "assets/icons/sliced/s1-aurora-desktop-r1c1.png" },
+    marine: { name: "Marine", skin: "Windows 10", glyph: "≋", family: "windows", image: "assets/icons/sliced/s1-marine-desktop-r1c2.png" }
   };
 
   const SHORTCUTS = {
@@ -67,16 +67,16 @@
   }
 
   const DEFAULT_DESKTOP = [
-    { id: "files", name: "Files", glyph: "🗂", tile: ["#4ea3ff", "#1558b0"], app: "files" },
-    { id: "terminal", name: "Terminal", glyph: "⌨", tile: ["#3a3f4b", "#12151c"], app: "terminal" },
+    { id: "files", name: "Files", glyph: "🗂", tile: ["#4ea3ff", "#1558b0"], app: "files", image: "assets/icons/sliced/s1-file-manager-r1c4.png" },
+    { id: "terminal", name: "Terminal", glyph: "⌨", tile: ["#3a3f4b", "#12151c"], app: "terminal", image: "assets/icons/sliced/s1-terminal-r1c5.png" },
     { id: "voiceconnect", name: "VoiceConnect", glyph: "🎙", tile: ["#31d17c", "#0b7a45"], app: "voiceconnect" },
-    { id: "network", name: "Network Applications", glyph: "🌐", tile: ["#54b6ff", "#0b5aa8"], app: "network" },
-    { id: "settings", name: "Settings", glyph: "⚙", tile: ["#8b93a5", "#3b4250"], app: "settings" },
-    { id: "system", name: "System Panel", glyph: "📊", tile: ["#ff9f43", "#b45c00"], app: "system" },
-    { id: "media", name: "Media Deck", glyph: "🎬", tile: ["#ff6b8b", "#8c1030"], app: "media" },
-    { id: "store", name: "App Center", glyph: "🛍", tile: ["#a06bff", "#4d1ba3"], app: "store" },
-    { id: "about", name: "About", glyph: "ℹ", tile: ["#5bc0de", "#12627d"], app: "about" },
-    { id: "docs", name: "Documentation", glyph: "📘", tile: ["#6c8cff", "#22318f"], app: "docs" }
+    { id: "network", name: "Network Applications", glyph: "🌐", tile: ["#54b6ff", "#0b5aa8"], app: "network", image: "assets/icons/sliced/s1-network-manager-r3c3.png" },
+    { id: "settings", name: "Settings", glyph: "⚙", tile: ["#8b93a5", "#3b4250"], app: "settings", image: "assets/icons/sliced/s1-settings-r1c3.png" },
+    { id: "system", name: "System Panel", glyph: "📊", tile: ["#ff9f43", "#b45c00"], app: "system", image: "assets/icons/sliced/s1-system-monitor-r2c7.png" },
+    { id: "media", name: "Media Deck", glyph: "🎬", tile: ["#ff6b8b", "#8c1030"], app: "media", image: "assets/icons/sliced/s1-media-player-r1c9.png" },
+    { id: "store", name: "App Center", glyph: "🛍", tile: ["#a06bff", "#4d1ba3"], app: "store", image: "assets/icons/sliced/s1-package-manager-r2c9.png" },
+    { id: "about", name: "About", glyph: "ℹ", tile: ["#5bc0de", "#12627d"], app: "about", image: "assets/icons/sliced/s1-help-r4c1.png" },
+    { id: "docs", name: "Documentation", glyph: "📘", tile: ["#6c8cff", "#22318f"], app: "docs", image: "assets/icons/sliced/s1-user-manual-r4c2.png" }
   ];
 
   const ICON_SYMBOLS = Object.freeze({
@@ -104,6 +104,20 @@
     svg.appendChild(use);
     node.replaceChildren(svg);
     return node;
+  }
+
+  // Sliced icon art from desktop-icon-sources.json. `image` is optional: every
+  // desktop icon works with its glyph when a themed slice is not mapped.
+  function artNode(icon, className) {
+    if (!icon.image) return appGlyphNode(icon.glyph, ICON_SYMBOLS[icon.id]);
+    const img = document.createElement("img");
+    img.className = (className || "glyph") + " art";
+    img.src = icon.image;
+    img.alt = "";
+    img.draggable = false;
+    img.loading = "lazy";
+    img.decoding = "async";
+    return img;
   }
 
   // ------------------------------------------------------------------ helpers
@@ -162,7 +176,20 @@
 
   // ------------------------------------------------------------------ icons
   function desktopIcons() {
-    return load("icons", DEFAULT_DESKTOP);
+    const stored = load("icons", DEFAULT_DESKTOP);
+    // Existing profiles keep their order and labels, but gain the sliced art
+    // when a matching default icon exists. This is additive: no icon is renamed.
+    const defaultsById = new Map(DEFAULT_DESKTOP.map((item) => [item.id, item]));
+    let artChanged = false;
+    for (const item of stored) {
+      const def = defaultsById.get(item.id);
+      if (def && def.image && item.image !== def.image) {
+        item.image = def.image;
+        artChanged = true;
+      }
+    }
+    if (artChanged) save("icons", stored);
+    return stored;
   }
   function setDesktopIcons(list) {
     save("icons", list);
@@ -182,9 +209,11 @@
     const node = el("div", "icon");
     node.dataset.iconId = icon.id;
     node.tabIndex = 0;
-    const glyph = appGlyphNode(icon.glyph, ICON_SYMBOLS[icon.id]);
-    glyph.style.setProperty("--tile-a", (icon.tile && icon.tile[0]) || "#2f7cf6");
-    glyph.style.setProperty("--tile-b", (icon.tile && icon.tile[1]) || "#134a9e");
+    const glyph = artNode(icon, "glyph");
+    if (!icon.image) {
+      glyph.style.setProperty("--tile-a", (icon.tile && icon.tile[0]) || "#2f7cf6");
+      glyph.style.setProperty("--tile-b", (icon.tile && icon.tile[1]) || "#134a9e");
+    }
     const label = el("div", "label", icon.name);
     node.append(glyph, label);
 
@@ -616,9 +645,10 @@
     dock.replaceChildren();
     const pinned = desktopIcons().slice(0, 8);
     for (const icon of pinned) {
-      const button = el("button", "dock-btn" + (state.windows.some((win) => win.app === icon.app) ? " running" : ""), icon.glyph);
+      const button = el("button", "dock-btn" + (state.windows.some((win) => win.app === icon.app) ? " running" : ""));
       button.type = "button";
       button.title = icon.name;
+      button.appendChild(artNode(icon, "dock-art"));
       button.addEventListener("click", () => openApp(icon.app, { title: icon.name }));
       button.addEventListener("contextmenu", (event) => {
         event.preventDefault();
@@ -642,7 +672,7 @@
     panelsHost.replaceChildren();
     const icons = desktopIcons();
     for (const icon of icons) {
-      appsHost.appendChild(launcherButton(icon.glyph, icon.name, () => { hideStart(); openApp(icon.app, { title: icon.name }); }, ICON_SYMBOLS[icon.id]));
+      appsHost.appendChild(launcherButton(icon.glyph, icon.name, () => { hideStart(); openApp(icon.app, { title: icon.name }); }, ICON_SYMBOLS[icon.id], icon.image));
     }
     for (const panel of state.panels) {
       panelsHost.appendChild(launcherButton(panel.glyph || "▤", panel.name, () => {
@@ -652,10 +682,21 @@
     }
   }
 
-  function launcherButton(glyph, name, onClick, symbolId) {
+  function launcherButton(glyph, name, onClick, symbolId, image) {
     const button = el("button", "sm-app");
     button.type = "button";
-    const icon = appGlyphNode(glyph, symbolId);
+    let icon;
+    if (image) {
+      icon = document.createElement("img");
+      icon.className = "glyph art";
+      icon.src = image;
+      icon.alt = "";
+      icon.draggable = false;
+      icon.loading = "lazy";
+      icon.decoding = "async";
+    } else {
+      icon = appGlyphNode(glyph, symbolId);
+    }
     button.append(icon, el("span", "", name));
     button.addEventListener("click", onClick);
     return button;
