@@ -154,7 +154,10 @@
     const bounded = Math.max(24, Math.min(112, Number(size) || 56));
     state.iconSize = bounded;
     document.documentElement.style.setProperty("--icon-size", bounded + "px");
-    if (persist !== false) save("iconSize", bounded);
+    if (persist !== false) {
+      save("iconSize", bounded);
+      save("iconView", null);
+    }
   }
 
   function setIconView(mode, persist) {
