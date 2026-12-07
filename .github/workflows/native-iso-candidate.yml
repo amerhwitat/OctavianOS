@@ -56,6 +56,7 @@ jobs:
           test -s config/ai/knowledge-db.json
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
+          python3 -m unittest discover -s tests/boot -p test_svga_intro_contract.py -v
 
       - name: Build BIOS and UEFI ISO candidate
         run: |
