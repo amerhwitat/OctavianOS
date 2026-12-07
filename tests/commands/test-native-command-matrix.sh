@@ -2,23 +2,35 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="$(realpath -m "${1:-$ROOT/build/native-command-isa}")"
-declare -A EMULATORS=(
+# Prefer static QEMU user binaries when a distro provides them, but accept
+# the regular qemu-user names used by Ubuntu 26.04. The target command
+# binaries are linked with -static, so no foreign sysroot is required.
+declare -A EMULATOR_CANDIDATES=(
   [x86_64]=""
-  [i686]="qemu-i386-static"
-  [armel]="qemu-arm-static"
-  [aarch64]="qemu-aarch64-static"
-  [armv7]="qemu-arm-static"
-  [riscv64]="qemu-riscv64-static"
-  [ppc64le]="qemu-ppc64le-static"
-  [s390x]="qemu-s390x-static"
+  [i686]="qemu-i386-static qemu-i386"
+  [armel]="qemu-arm-static qemu-arm"
+  [aarch64]="qemu-aarch64-static qemu-aarch64"
+  [armv7]="qemu-arm-static qemu-arm"
+  [riscv64]="qemu-riscv64-static qemu-riscv64"
+  [ppc64le]="qemu-ppc64le-static qemu-ppc64le"
+  [s390x]="qemu-s390x-static qemu-s390x"
 )
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 for arch in x86_64 i686 armel aarch64 armv7 riscv64 ppc64le s390x; do
   bin="$OUT/$arch/chimera-cmd"
   [[ -s "$bin" ]] || { echo "missing binary for $arch" >&2; exit 2; }
-  emulator="${EMULATORS[$arch]}"
-  if [[ -n "$emulator" ]]; then command -v "$emulator" >/dev/null || { echo "missing $emulator" >&2; exit 2; }; fi
+  emulator=""
+  for candidate in ${EMULATOR_CANDIDATES[$arch]}; do
+    if resolved="$(command -v "$candidate" 2>/dev/null)"; then
+      emulator="$resolved"
+      break
+    fi
+  done
+  if [[ -n "${EMULATOR_CANDIDATES[$arch]}" && -z "$emulator" ]]; then
+    echo "missing QEMU user emulator for $arch (tried: ${EMULATOR_CANDIDATES[$arch]})" >&2
+    exit 2
+  fi
   run() { if [[ -n "$emulator" ]]; then "$emulator" "$@"; else "$@"; fi; }
   alias="$tmp/echo"
   ln -sf "$bin" "$alias"
