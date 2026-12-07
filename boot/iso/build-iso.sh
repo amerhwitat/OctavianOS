@@ -22,7 +22,7 @@ log() { printf '[native-iso] %s\n' "$*"; }
 
 mkdir -p "$WORK"
 
-for tool in grub-mkrescue xorriso nasm gcc ld cpio; do
+for tool in grub-mkrescue xorriso nasm gcc ld cpio ffmpeg; do
   command -v "$tool" >/dev/null || { echo "ERROR: missing build tool: $tool" >&2; exit 2; }
 done
 
@@ -100,6 +100,22 @@ if [ ! -f "$ISO_ROOT/boot/grub/octavian-octopus-background.png" ]; then
       "$ISO_ROOT/boot/grub/octavian-octopus-background.png" 2>/dev/null || true
   fi
 fi
+
+# Stage Init.mp4 plus a firmware-safe SVGA frame sequence. GRUB cannot
+# decode MP4 directly, so the same source video is sampled into 12 PNG frames.
+INIT_VIDEO="$ROOT/desktop/aurora/assets/Init.mp4"
+FRAME_DIR="$ISO_ROOT/boot/visual/init-frames"
+test -s "$INIT_VIDEO" || { echo "ERROR: Init.mp4 source missing: $INIT_VIDEO" >&2; exit 2; }
+mkdir -p "$FRAME_DIR"
+cp -f "$INIT_VIDEO" "$ISO_ROOT/boot/grub/Init.mp4"
+ffmpeg -hide_banner -loglevel error -y -i "$INIT_VIDEO" \
+  -vf "fps=2,scale=800:600:force_original_aspect_ratio=decrease,pad=800:600:(ow-iw)/2:(oh-ih)/2" \
+  -frames:v 12 "$FRAME_DIR/frame-%02d.png"
+for frame in $(seq -w 1 12); do
+  test -s "$FRAME_DIR/frame-$frame.png" || {
+    echo "ERROR: Init.mp4 frame extraction incomplete: frame-$frame.png" >&2; exit 2; }
+done
+log "Init.mp4 extracted to 12 800x600 SVGA fallback frames"
 
 cp -f "$ROOT/boot/iso/grub.cfg" "$ISO_ROOT/boot/grub/grub.cfg"
 for cfg in boot/jasper/live.cfg boot/jasper/install.cfg boot/jasper/recovery.cfg boot/jasper/diagnostics.cfg \

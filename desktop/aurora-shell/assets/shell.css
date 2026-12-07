@@ -592,3 +592,43 @@ img.glyph.art {
 .sm-app .glyph.art { width: 40px; height: 40px; }
 .settings .profile-card .glyph.art { width: 40px; height: 40px; }
 .icon .glyph.art { width: var(--icon-size); height: var(--icon-size); }
+
+
+/* Accessible overflow handling and consistent icon view sizing. */
+#desktopIcons {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  grid-auto-columns: calc(var(--icon-size) + 40px);
+  grid-template-rows: repeat(auto-fill, minmax(calc(var(--icon-size) + 38px), auto));
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-2) rgba(0, 0, 0, .22);
+}
+#desktopIcons::-webkit-scrollbar,
+.window .body::-webkit-scrollbar,
+#startMenu::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+#desktopIcons::-webkit-scrollbar-track,
+.window .body::-webkit-scrollbar-track,
+#startMenu::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, .22);
+  border-radius: 8px;
+}
+#desktopIcons::-webkit-scrollbar-thumb,
+.window .body::-webkit-scrollbar-thumb,
+#startMenu::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+#desktopIcons::-webkit-scrollbar-thumb:hover,
+.window .body::-webkit-scrollbar-thumb:hover,
+#startMenu::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-2);
+  background-clip: padding-box;
+}
+#desktopIcons::-webkit-scrollbar-corner,
+.window .body::-webkit-scrollbar-corner { background: transparent; }

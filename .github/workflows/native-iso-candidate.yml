@@ -45,7 +45,7 @@ jobs:
       - name: Install native ISO and QEMU dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick qemu-system-x86
+          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick ffmpeg qemu-system-x86
 
       - name: Validate native ISO build inputs
         run: |
@@ -56,6 +56,7 @@ jobs:
           test -s config/ai/knowledge-db.json
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
+          python3 -m unittest discover -s tests/boot -p test_svga_intro_contract.py -v
 
       - name: Build BIOS and UEFI ISO candidate
         run: |
@@ -97,7 +98,7 @@ jobs:
           set -euo pipefail
           monitor="$RUNNER_TEMP/octavian-qemu-monitor.sock"
           rm -f "$monitor" build/native-iso/qemu-debugcon.log
-          timeout 35s qemu-system-x86_64 \
+          timeout 60s qemu-system-x86_64 \
             -machine pc -m 1024 -smp 1 -accel tcg -boot order=d,menu=on \
             -display none -serial file:build/native-iso/qemu-serial.log -monitor "unix:$monitor,server,nowait" \
             -no-reboot -no-shutdown -cdrom build/native-iso/octavian-os-native-amd64.iso \
