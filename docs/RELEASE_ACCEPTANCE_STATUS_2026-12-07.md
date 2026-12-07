@@ -9,6 +9,7 @@ This ledger separates OctavianOS host/desktop CI from native Koronos production 
 - Desktop artwork/layout contracts passed on the inspected commit.
 - Open PR #278 contains SVGA intro fallback and desktop icon controls; it remains unmerged and must pass its own full checks before integration.
 - Open source-sync PRs must be reconciled against their exact source snapshots; do not treat a vendored snapshot as proof of runtime parity.
+- The documentation-only acceptance update does not change kernel, init, driver or installer implementation.
 
 ## Acceptance blockers — not accepted
 
