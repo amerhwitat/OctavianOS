@@ -217,15 +217,30 @@
     const label = el("div", "label", icon.name);
     node.append(glyph, label);
 
+    // OCTAVIAN_TRIPLE_CLICK: one click selects (a second click renames), two
+    // clicks open, three clicks open Properties. A short timer disambiguates
+    // the count so the native dblclick event cannot fire an extra action.
+    let clickTimer = null;
+    let clickCount = 0;
     node.addEventListener("click", (event) => {
       event.stopPropagation();
-      const wasSelected = state.selected === icon.id;
-      select(icon.id);
-      if (wasSelected) startRename(node, icon);
-    });
-    node.addEventListener("dblclick", (event) => {
-      event.stopPropagation();
-      openApp(icon.app, { title: icon.name });
+      clickCount += 1;
+      const count = clickCount;
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        clickCount = 0;
+        if (count === 1) {
+          const wasSelected = state.selected === icon.id;
+          select(icon.id);
+          if (wasSelected) startRename(node, icon);
+        } else if (count === 2) {
+          select(icon.id);
+          openApp(icon.app, { title: icon.name });
+        } else {
+          select(icon.id);
+          iconProperties(icon);
+        }
+      }, 280);
     });
     node.addEventListener("contextmenu", (event) => {
       event.preventDefault();
