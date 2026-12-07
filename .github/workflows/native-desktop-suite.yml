@@ -56,6 +56,8 @@ jobs:
         run: bash userspace/tests/test_wsl_drive_aliases.sh
       - name: Test user-selectable desktop default
         run: bash tests/desktop/test_default_desktop_selector.sh
+      - name: Test icon click, view sizing and overflow controls
+        run: python3 -m unittest discover -s tests/desktop -p test_desktop_interaction_contract.py -v
       - name: Validate default desktop launcher syntax
         run: bash -n vendor/chimera-ii-os/source/desktop/x11/start-session.sh vendor/chimera-ii-os/source/tools/desktop/set-default-desktop.sh
       - name: Test VSCodium installer plans without installing packages
