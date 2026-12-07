@@ -151,9 +151,18 @@
   }
 
   function applyIconSize(size, persist) {
-    state.iconSize = size;
-    document.documentElement.style.setProperty("--icon-size", size + "px");
-    if (persist !== false) save("iconSize", size);
+    const bounded = Math.max(24, Math.min(112, Number(size) || 56));
+    state.iconSize = bounded;
+    document.documentElement.style.setProperty("--icon-size", bounded + "px");
+    if (persist !== false) save("iconSize", bounded);
+  }
+
+  function setIconView(mode, persist) {
+    const sizes = { large: 96, medium: 56, small: 32 };
+    if (!Object.prototype.hasOwnProperty.call(sizes, mode)) return;
+    state.iconView = mode;
+    applyIconSize(sizes[mode], persist);
+    if (persist !== false) save("iconView", mode);
   }
 
   async function loadWallpapers() {
@@ -217,15 +226,29 @@
     const label = el("div", "label", icon.name);
     node.append(glyph, label);
 
+    let clickCount = 0;
+    let clickTimer = null;
     node.addEventListener("click", (event) => {
       event.stopPropagation();
-      const wasSelected = state.selected === icon.id;
-      select(icon.id);
-      if (wasSelected) startRename(node, icon);
-    });
-    node.addEventListener("dblclick", (event) => {
-      event.stopPropagation();
-      openApp(icon.app, { title: icon.name });
+      clickCount += 1;
+      if (clickTimer) clearTimeout(clickTimer);
+      if (clickCount >= 3) {
+        clickCount = 0;
+        clickTimer = null;
+        select(icon.id);
+        iconProperties(icon);
+        return;
+      }
+      clickTimer = setTimeout(() => {
+        if (clickCount === 1) {
+          select(icon.id);
+        } else if (clickCount === 2) {
+          select(icon.id);
+          openApp(icon.app, { title: icon.name });
+        }
+        clickCount = 0;
+        clickTimer = null;
+      }, 280);
     });
     node.addEventListener("contextmenu", (event) => {
       event.preventDefault();
@@ -841,6 +864,21 @@
       if (event.target.closest("#desktop")) select(null);
     });
     document.addEventListener("keydown", shortcutHandler);
+    document.addEventListener("keydown", (event) => {
+      if (!event.ctrlKey || !event.shiftKey || !["1", "2", "3"].includes(event.key)) return;
+      if (event.target && event.target.matches("input,textarea,select,[contenteditable=true]")) return;
+      event.preventDefault();
+      const mode = event.key === "1" ? "large" : event.key === "2" ? "medium" : "small";
+      setIconView(mode);
+      toast("Icon view: " + mode);
+    });
+    const iconSurface = $("#desktopIcons");
+    if (iconSurface) iconSurface.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const next = state.iconSize + (event.deltaY < 0 ? 8 : -8);
+      applyIconSize(next);
+    }, { passive: false });
 
     const start = $("#tbStart");
     if (start) start.addEventListener("click", (event) => { event.stopPropagation(); toggleStart(); });
@@ -935,7 +973,9 @@
     const params = new URLSearchParams(location.search);
     const requested = params.get("profile") || load("profile", "aurora");
     applyProfile(requested, false);
-    applyIconSize(load("iconSize", 56), false);
+    const savedIconView = load("iconView", null);
+    if (["large", "medium", "small"].includes(savedIconView)) setIconView(savedIconView, false);
+    else applyIconSize(load("iconSize", 56), false);
     applyWallpaper(load("wallpaper", ""), false);
     wire();
     startClock();
