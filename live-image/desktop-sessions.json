@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "contract": "octavianos.live.desktop-sessions",
+  "default": "aurora",
+  "sessions": [
+    {
+      "id": "aurora",
+      "name": "Aurora Wayland Glass Desktop",
+      "entrypoint": "aurora-wayland-glass/index.html",
+      "runtime": "linux-webkit-session",
+      "architecture": ["x86_64"],
+      "capability": "webkit-kiosk-x86_64",
+      "status": "prototype"
+    },
+    {
+      "id": "marine",
+      "name": "Marine Desktop",
+      "entrypoint": "marine/index.html",
+      "runtime": "linux-webkit-session",
+      "architecture": ["x86_64"],
+      "capability": "webkit-kiosk-x86_64",
+      "status": "prototype"
+    },
+    {
+      "id": "seelen-ui",
+      "name": "Seelen UI Desktop",
+      "entrypoint": "seelen-ui/index.html",
+      "runtime": "linux-webkit-session",
+      "architecture": ["x86_64"],
+      "capability": "webkit-kiosk-x86_64",
+      "status": "prototype"
+    },
+    {
+      "id": "koronos-workbench",
+      "name": "Koronos Workbench Desktop",
+      "entrypoint": "koronos-workbench/index.html",
+      "runtime": "linux-webkit-session",
+      "architecture": ["x86_64"],
+      "capability": "webkit-kiosk-x86_64",
+      "status": "prototype"
+    },
+    {
+      "id": "nova",
+      "name": "Nova Desktop",
+      "entrypoint": "nova/index.html",
+      "runtime": "linux-webkit-session",
+      "architecture": ["x86_64"],
+      "capability": "webkit-kiosk-x86_64",
+      "status": "prototype"
+    },
+    {
+      "id": "mobile-edition",
+      "name": "Mobile Edition",
+      "entrypoint": "mobile-edition/index.html",
+      "runtime": "linux-webkit-session",
+      "architecture": ["x86_64"],
+      "capability": "responsive-x86_64",
+      "status": "prototype"
+    }
+  ]
+}
+
