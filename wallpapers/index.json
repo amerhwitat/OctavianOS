@@ -1,0 +1,292 @@
+[
+ {
+  "id": "octopus-aurora",
+  "name": "Octavian Octopus Aurora",
+  "file": "../desktop/aurora/assets/octavian-octopus-aurora.svg",
+  "url": "../desktop/aurora/assets/octavian-octopus-aurora.svg",
+  "source": "desktop/aurora/assets/octavian-octopus-aurora.svg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp01",
+  "name": "Chimera II Futuristic Desktop",
+  "file": "../live-image/artwork/wp01.jpg",
+  "url": "../live-image/artwork/wp01.jpg",
+  "source": "Chimera II Meets Octavian OS.png",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp02",
+  "name": "Chimera Meets Octavian",
+  "file": "../live-image/artwork/wp02.jpg",
+  "url": "../live-image/artwork/wp02.jpg",
+  "source": "Chimera II OS Futuristic Desktop Showcase.png",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp03",
+  "name": "Futuristic OS Ecosystem",
+  "file": "../live-image/artwork/wp03.jpg",
+  "url": "../live-image/artwork/wp03.jpg",
+  "source": "Futuristic OS Ecosystem Showcase.png",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp04",
+  "name": "Meridian Command Deck",
+  "file": "../live-image/artwork/wp04.jpg",
+  "url": "../live-image/artwork/wp04.jpg",
+  "source": "5lsrcOiqUArxkKUo92kzxE9fm5pfx3SH2V6xO1LCS_EAJEWLDIigOUF3Qey9V9rdFT4Kk7LBRH4hUpbLbbNRVJxhdfuj64i_OyH273nBtQfjeTmX_uv5V5JjIo9-un3ZGJDCpS4fEVO5T1Jh0oDiOrdvYf1t3w2EXHo7LNSVywpcmfoPqsmhnUfFumH74Lmm.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp05",
+  "name": "Aurora Gateway",
+  "file": "../live-image/artwork/wp05.jpg",
+  "url": "../live-image/artwork/wp05.jpg",
+  "source": "Duck-ai-image-2026-10-18-06-36 (1).jpeg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp06",
+  "name": "Glass Citadel",
+  "file": "../live-image/artwork/wp06.jpg",
+  "url": "../live-image/artwork/wp06.jpg",
+  "source": "Duck-ai-image-2026-10-18-07-06(1).jpeg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp07",
+  "name": "Octavian Deep Field",
+  "file": "../live-image/artwork/wp07.jpg",
+  "url": "../live-image/artwork/wp07.jpg",
+  "source": "Gemini_Generated_Image_p9xi95p9xi95p9xi.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp08",
+  "name": "Ring Station Nine",
+  "file": "../live-image/artwork/wp08.jpg",
+  "url": "../live-image/artwork/wp08.jpg",
+  "source": "IMgni4e3N6oSKrprGnKXqp5W-8_5Cn33nbcl1pD0-UUBFZGk_PANdD02c4Rmg3LmSnoJPMFcphfIi2jeTPnGEY-1oHsS4sft90n8mCxQL4-Ftm59Go7q3LJejSRWVTlimRhXh54yILdEyE8JJBFWsjf4Rr64xeUIr-Qql2Q7vBQNvWdpHSC_SHhq0MvB7lds.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp09",
+  "name": "Aurora Terminal Bloom",
+  "file": "../live-image/artwork/wp09.jpg",
+  "url": "../live-image/artwork/wp09.jpg",
+  "source": "MPGYuVs8n6OM3Z1nf4Jh50UWcq10hvV_lu9O7CNetE6sG_Cpf1oyKFUhSAvz1frbDGoqJPGoKjCqB3pEofb9B3vKfH0DGfXLRVOazcjFDgNAL0nnUvaq6sqwwrqQd8djXa1Rp7OgdQhPKkwIqOEVOTkQR9U59JsTmHZTmoL6qSTTpb4dfhkriVl3CFpTrYBD.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp10",
+  "name": "Nebula Harbour",
+  "file": "../live-image/artwork/wp10.jpg",
+  "url": "../live-image/artwork/wp10.jpg",
+  "source": "Mg1iL7Xn0bv1n20vz_MGqqE_TLule-AianWmId75SMGhovhnIVmqDOUIS4CEG7IUYIAyZUaJAjcGPoSQdxrGoh3dDDTlrrNMdD-3vraCI2YTsAHeaZdeW4tgRzAcGI7OPixvEdlbkkDnWo_frOs4rvzjJGnlaHndPh2aq_GUp0cY3jmyB5pYTy2lVN4tCjAe.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp11",
+  "name": "Quantum Atrium",
+  "file": "../live-image/artwork/wp11.jpg",
+  "url": "../live-image/artwork/wp11.jpg",
+  "source": "NUkzg0xhNRUyRKBJENyjCAQ9pqF7ce3w3VtYQKrFOGPVlsa6bbY-BO1J2BDAKPlfrroIRo26Mig76MBJSzJf4EkdUKIkob0C-d_fOdxexEqqpgw8VAlmAWRiLNiw2EEXuTy4vjx7f8-MtPdR4dU7Anshe8dVdmqwyTmPkeIIXUaQ6ayi03FMNa8B5W791OEE.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp12",
+  "name": "Orbital Skyline",
+  "file": "../live-image/artwork/wp12.jpg",
+  "url": "../live-image/artwork/wp12.jpg",
+  "source": "XShnXvRDnpRbbDtY26pvDiDyGYoJcOb_0dzgL91187urixazIGROd7ohKlllmOKxwVDqUi3Kw_0bAv0WEg9j_0W_g75om7vVlRXwBwyfr6GSkNUufe9LFAxUJnKNsw1Uhr-3TIUHW_BI3DIUpf47E6VEj2bfKasH_zBCp69TJtNuTby7Je53kICLT0SbAa4v.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp13",
+  "name": "Aurora Glass Vista",
+  "file": "../live-image/artwork/wp13.jpg",
+  "url": "../live-image/artwork/wp13.jpg",
+  "source": "Zr_UoGk7HJxNAFspGE17raknMcXosu6wLt62Hb7saoyAOftykOG1CoK5_Q4dQjt3R7xZ6Dl-8VUL7ZvbRkqOzRD6DVJSs2AF3vrGNQqh-bCwwpekJlDEGpIx6kYfyIEuDLQ6dUaBGIW0WM9e3-kWYReD4Gt1S82_Ft4nUWzfjyoK1gi0yogvag6mrHRu4KmW.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp14",
+  "name": "Chimera Foundry",
+  "file": "../live-image/artwork/wp14.jpg",
+  "url": "../live-image/artwork/wp14.jpg",
+  "source": "adaf5737-f02c-4d2a-a194-f7f0812741b1.png",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp15",
+  "name": "Octavian Observatory",
+  "file": "../live-image/artwork/wp15.jpg",
+  "url": "../live-image/artwork/wp15.jpg",
+  "source": "hKwzhvcz4NI3NgLdc10pQvVfAiFijDi6uqUFe9fTvGFU7waLWnKQzb2ULqRlqlsFNoDeR9ag6U-uEa-JgjbQ3X0rMjQvvAIdOztEfwu6SSrXCgzK_P-GZLIyQ3V6UEGxgrfJ10T0zPZfYbADsYQYksinUFD_2lBurpZRQU9JBSgmR1X-dGhahn3N8OptntUG.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp16",
+  "name": "Starlit Concourse",
+  "file": "../live-image/artwork/wp16.jpg",
+  "url": "../live-image/artwork/wp16.jpg",
+  "source": "iCxnzMqcxpp_8grfmIk8jtlcTn64-hljk2iSMjGWUk2L_0HDBFNXA2OYQVcpXmeFfNdpjutp_WRdv2VvqGhebpE_JGGCzO95UPv5wBP5bfBGbq6nEtMy3fceuKbvCjqQvy-98J7v60075gNTv0A2V-GbsWUHG3IxgcttbysKOAJ6Q0Q4uFeLAexYAX4KXMhz.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp17",
+  "name": "Neural Lattice",
+  "file": "../live-image/artwork/wp17.jpg",
+  "url": "../live-image/artwork/wp17.jpg",
+  "source": "qNqWmY0zFvQyzojFWIEMGwzp5wFV52uqYh6c5QNKQvval7lAVG-9LwYfNHxuCoCd7uzVeD10cQgaunqNIHuziXt-C07uPwdvDKFGofZm7gRWJSSSnIvFvsdertImy5yRIkzZ1qSbs7ZEQyyON8WkW34bvN1DiifdweRdmJFEIulg8XPEW9M5g8R_pMJt7duh.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp18",
+  "name": "Horizon Array",
+  "file": "../live-image/artwork/wp18.jpg",
+  "url": "../live-image/artwork/wp18.jpg",
+  "source": "rrszJSG5imAX3AvaPI0OYNx61kqhuA2lJx7lNskc7ntB-t1EJNPRcNN7Nx8bGE31l6666-G-R5MuKZs8fUNKVVvdBzFeVMF0gzyHt-LISRNRULW1fqd4h0Cl8_tlit8bOnI4Npyze6Mtd4DUbtBxaO6kPy7SoEL6tflCT8pmxUSHq8idpvqMGZDh5mRP1Qxi.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp19",
+  "name": "Solaris Dock",
+  "file": "../live-image/artwork/wp19.jpg",
+  "url": "../live-image/artwork/wp19.jpg",
+  "source": "sAXUzl9RbmshAWj0TVbHWCyxssQy7ttM8kqjvERHSEsjeTBJU6CvsPfc_sBKRauv1xCLaBzo3rIXx9WP2IQR6yp47FYCfhvBXI7QQiDm2hYSllfLJAvB-REDZbGWajncDL45mbIjUsn6jSYlWj2nyE98Tu5NuLzLGACF_zoUktTnkBJoXA95S4sT_9CEj7zk.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp20",
+  "name": "Crystal Reactor",
+  "file": "../live-image/artwork/wp20.jpg",
+  "url": "../live-image/artwork/wp20.jpg",
+  "source": "skc8j2Uc_WzGDWnsYqZllw_L9BaPsdbOBwI5mBGUYa06yvxVmHqIZ73SzzE3vtVzmB_vd-ZU5DkDraNou70Fn5pW37pRiOzBbXVN_0n9IxaodueZ4FokZZyGpnwqHzmIlXcXnCD4xdLZF0Lr0rBKrOV1peUbyUEI815UL1PXADNaCGoEyzZeTcdNfPNrY3CM.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp21",
+  "name": "Aurora Drift",
+  "file": "../live-image/artwork/wp21.jpg",
+  "url": "../live-image/artwork/wp21.jpg",
+  "source": "sw_2Yde_uLEg3WmpkXuupWyE-WDzSIX5VmPDA_RaxXDAzPm1JCUZ4DN7o0GE2AZC2HzV719tw2zt--hF43ytZ2YfJx5vXseFUHFnm8WTRaY0mJxSE06CoINcFpCGEXZti3Gm91U2i3NFhM5TGkknyv_LMYyeJsij5Kiih4nqH7SkaU5e0_UxOJ_2YsCKowjp.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp22",
+  "name": "Deep Space Atelier",
+  "file": "../live-image/artwork/wp22.jpg",
+  "url": "../live-image/artwork/wp22.jpg",
+  "source": "tyyE-47aksrgXxHzQ_YHKiJZqgpnwlgO0Nv_R6H2bjOrU5OLy8nWEkxmQ1tc4VxZnQIfxA7pK7cSFj_pZwBTxgcGosP8hUNBmJNxXk4eUCcYY3pFWHtles0cQYHqb1PQL469In46b5pmGtSgYOtCcUTF0EiKzn9YavyqmKG76D3naUfVPwuLbczDKSwZ30yA.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp23",
+  "name": "Chimera Skyline",
+  "file": "../live-image/artwork/wp23.jpg",
+  "url": "../live-image/artwork/wp23.jpg",
+  "source": "wsDp8tCaue_sxg3Rvh9HZ19FEU_mUc7BwacBP33CZJrirvdImRPsF6Eys3TU5U-PjrPLoU6fmoEmPTUcakaJUVas4OQPf_vfg2R9JcDE1JoE5rVG5qw89X-q2Q1mW7ONtwCisIVYoq4f6R6ot2uNG8dARbiuFySUije6lLeG0oaRFvu6R9VnPMu9nSU8KxN7.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp24",
+  "name": "Octavian Skyline",
+  "file": "../live-image/artwork/wp24.jpg",
+  "url": "../live-image/artwork/wp24.jpg",
+  "source": "yIMqOTiPEYbX8aoCqWW2Z0YRd6XJbmIA-fxt49D2eEUSndK7ODVaw9OGS-KByDKkaoQeun62UeMU7eVlMfHih5OMdFV61mNMcSgoWYiZf4e8XmtG0TGzgKXvm6_osgRBKnWKPvHFpiv6uqp_7m82cVuZkKLY2tw6uXR4pNWVPyEK0tBvWHYTUXmhH23oezCA.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp25",
+  "name": "Aurora Study",
+  "file": "../live-image/artwork/wp25.jpg",
+  "url": "../live-image/artwork/wp25.jpg",
+  "source": "z0Jt7YmVL4JUoXOJPr0grN-DxdoCfyQcRXkgstPHoW9t8GvvIYX67b6--O_6HvegZ5bYUZ7I2NAJhAIPRlMrTr0yWKsIVBvmjPxmX1W8yGtpt6f-RKr7mIr9hsMvpFzVBjTmABAv2W0G47l_hLGk08VIqbooXSnT8uOxUQvmav7O-yKE4wD4yDcTmvCFLR-A.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp26",
+  "name": "Aurora Study 26",
+  "file": "../live-image/artwork/wp26.jpg",
+  "url": "../live-image/artwork/wp26.jpg",
+  "source": "zzy5BpdEC_QiA3y5RakCcR1RbBhUpJGbwkoPD0mu16eiC8etvg4RuAd7SY6SWaXTNZTEnnRtHSl6OV-xOIjlKznFgxdxb8_hmui_-6jrI9rMmksIdeBvJLaX0ap4gG9OPMWeM6dV8CrJw2xkOlXyFLm0LYpXINnweFOYhsOO-QzXJlGa8sHR-vlOFDr_hQKj.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp27",
+  "name": "Desktop reference 1",
+  "file": "../live-image/artwork/wp27.jpg",
+  "url": "../live-image/artwork/wp27.jpg",
+  "source": "sAXUzl9RbmshAWj0TVbHWCyxssQy7ttM8kqjvERHSEsjeTBJU6CvsPfc_sBKRauv1xCLaBzo3rIXx9WP2IQR6yp47FYCfhvBXI7QQiDm2hYSllfLJAvB-REDZbGWajncDL45mbIjUsn6jSYlWj2nyE98Tu5NuLzLGACF_zoUktTnkBJoXA95S4sT_9CEj7zk.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ },
+ {
+  "id": "wp28",
+  "name": "Desktop reference 2",
+  "file": "../live-image/artwork/wp28.jpg",
+  "url": "../live-image/artwork/wp28.jpg",
+  "source": "z0Jt7YmVL4JUoXOJPr0grN-DxdoCfyQcRXkgstPHoW9t8GvvIYX67b6--O_6HvegZ5bYUZ7I2NAJhAIPRlMrTr0yWKsIVBvmjPxmX1W8yGtpt6f-RKr7mIr9hsMvpFzVBjTmABAv2W0G47l_hLGk08VIqbooXSnT8uOxUQvmav7O-yKE4wD4yDcTmvCFLR-A.jpg",
+  "default_profiles": [
+   "aurora"
+  ]
+ }
+]

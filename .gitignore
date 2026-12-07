@@ -1,4 +1,8 @@
 
+# python bytecode
+__pycache__/
+*.pyc
+
 # kernel/build output
 kernel/.config
 kernel/.config.json
