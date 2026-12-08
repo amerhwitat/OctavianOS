@@ -7,7 +7,7 @@ assert.match(css,/#desktopIcons\s*\{[^}]*overflow:\s*auto/s);
 assert.match(css,/scrollbar-width:\s*thin/);
 assert.match(js,/const sizes = \{ large: 96, medium: 56, small: 32 \}/);
 assert.match(js,/event\.ctrlKey[\s\S]{0,180}applyIconSize/);
-assert.match(js,/clickCount === 2[\s\S]{0,120}openApp/);
+assert.match(js,/count === 2[\s\S]{0,120}openApp/);
 assert.match(js,/iconProperties\(icon\)/);
 assert.match(js,/application\/x-octavian-icon/);
 assert.match(js,/application\/x-octavian-shortcut/);
