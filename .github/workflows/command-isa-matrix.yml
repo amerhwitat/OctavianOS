@@ -51,7 +51,7 @@ jobs:
             --output build/native-command-isa \
             --require-all
       - name: Execute command behavior smoke tests natively and under QEMU user mode
-        run: bash tests/commands/test-native-command-matrix.sh build/native-command-isa
+        run: bash -x tests/commands/test-native-command-matrix.sh build/native-command-isa
       - name: Upload ELF binaries, hashes and runtime-scope manifest
         uses: actions/upload-artifact@v4
         with:
