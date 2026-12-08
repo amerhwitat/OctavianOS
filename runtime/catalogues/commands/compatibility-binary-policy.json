@@ -63,6 +63,7 @@
       "basename",
       "cat",
       "clear",
+      "cmp",
       "cp",
       "cut",
       "date",
@@ -71,6 +72,7 @@
       "env",
       "expr",
       "false",
+      "fold",
       "head",
       "hostname",
       "id",
@@ -106,6 +108,7 @@
       "unlink",
       "uptime",
       "wc",
+      "which",
       "whoami",
       "yes"
     ],
