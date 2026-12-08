@@ -271,7 +271,7 @@ jobs:
           require_file build/live-boot/initramfs/root/usr/share/koronos/isa/architecture-provider-ledger.json
           require_file build/live-boot/initramfs/root/etc/profile.d/koronos-arabic-aliases.sh
           require_file build/live-boot/initramfs/recovery/usr/share/koronos/koronos-userspace-integration.json
-          require_file vendor/chimera-ii-os/source/rootfs/usr/share/koronos/koronos-userspace-integration.json
+          require_file rootfs/usr/share/koronos/koronos-userspace-integration.json
           require_file build/live-boot/initramfs/root/usr/share/octavian/commands/command_candidate_router.py
           require_file build/live-boot/initramfs/root/usr/share/octavian/commands/local_llm.py
           require_file build/live-boot/initramfs/root/usr/share/octavian/cognition/trained-command-isa-rnn.json
