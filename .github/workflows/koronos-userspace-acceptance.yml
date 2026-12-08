@@ -108,7 +108,7 @@ jobs:
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
           # AP startup/overlap acceptance requires two virtual CPUs.
-          QEMU=(qemu-system-x86_64 -machine q35 -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          QEMU=(qemu-system-x86_64 -machine q35 -cpu max -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -128,7 +128,7 @@ jobs:
                    -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
           fi
           set +e
-          timeout 18s "${QEMU[@]}"
+          timeout 300s "${QEMU[@]}"
           qemu_rc=$?
           set -e
           # A healthy test init exits to the kernel, which then idles. Timeout
@@ -142,6 +142,7 @@ jobs:
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
           grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
+          grep -Fq "[SMP ] Native x86_64 AP startup/two-CPU overlap gate passed" "$LOG"
           echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
