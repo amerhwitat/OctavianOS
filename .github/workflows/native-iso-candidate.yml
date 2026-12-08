@@ -99,6 +99,7 @@ jobs:
           rm -f "$monitor" build/native-iso/qemu-debugcon.log
           timeout 35s qemu-system-x86_64 \
             -machine pc -m 1024 -smp 1 -accel tcg -boot order=d,menu=on \
+            -netdev user,id=net0 -device e1000,netdev=net0 \
             -display none -serial file:build/native-iso/qemu-serial.log -monitor "unix:$monitor,server,nowait" \
             -no-reboot -no-shutdown -cdrom build/native-iso/octavian-os-native-amd64.iso \
             -debugcon file:build/native-iso/qemu-debugcon.log \
@@ -163,7 +164,8 @@ jobs:
           s.sendall(b"quit\n")
           s.close()
           PY
-          echo "QEMU reached KORONOS READY; this is a kernel boot smoke only, not target userspace acceptance."
+          grep -Fq "[NET ] driver=e1000" build/native-iso/qemu-debugcon.log || { cat build/native-iso/qemu-debugcon.log; echo "E1000 native driver was not detected by the Koronos kernel" >&2; exit 1; }
+          echo "QEMU reached KORONOS READY and detected native E1000; this is a kernel/driver discovery smoke only, not DHCP/DNS or target userspace acceptance."
 
       - name: Preserve fail-closed production release status
         if: always()
