@@ -128,6 +128,11 @@ for arch in x86_64 i686 armel aarch64 armv7 riscv64 ppc64le s390x; do
   output="$(run "$alias" "$tmp/fold-input-$arch")"
   expected="$(printf '     1\tabcdefghij')"
   [[ "$output" == "$expected" ]] || { echo "$arch nl failed: $output" >&2; exit 1; }
+  printf 'same\nsame\nother\n' > "$tmp/uniq-input-$arch"
+  alias="$tmp/uniq"; ln -sf "$bin" "$alias"
+  output="$(run "$alias" "$tmp/uniq-input-$arch")"
+  expected="$(printf 'same\nother')"
+  [[ "$output" == "$expected" ]] || { echo "$arch uniq failed: $output" >&2; exit 1; }
   alias="$tmp/tr"; ln -sf "$bin" "$alias"
   output="$(printf 'abc\n' | run "$alias" abc xyz)"
   [[ "$output" == "xyz" ]] || { echo "$arch tr failed: $output" >&2; exit 1; }
