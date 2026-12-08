@@ -16,12 +16,12 @@
  },
  "source_files": {
   "assets/shell.js": {
-   "bytes": 43223,
-   "sha256": "46fd9a3255e603b222bcbbd2003faee0a9afecab5f7acf3ef553698ca62b8c08"
+   "bytes": 46240,
+   "sha256": "b5adc6dad3b83cbd4e53495403ebd390478114cc9909624aa8a787d3b2e73621"
   },
   "assets/shell.css": {
-   "bytes": 33907,
-   "sha256": "c1c5a4715af741108d3a36343a1624581a2b2ce8f8acd5279920ab6a94436c79"
+   "bytes": 34067,
+   "sha256": "3cb52f546244e0e3827200cba0df8655620a412ad91bf016330cf1f6c5aef9e5"
   },
   "assets/apps.js": {
    "bytes": 16316,
@@ -238,5 +238,8 @@
    "bytes": 198483,
    "sha256": "f3275d9e03f7b7571ce73c3fd89bc147a1f14416c67f62011d095558455abdb0"
   }
- }
+ },
+ "pending_checks": [
+  "Window-title drag-to-desktop shortcut and desktop icon reordering were added after the prior browser screenshot capture; they require a fresh interactive browser run before being marked accepted."
+ ]
 }
