@@ -80,6 +80,13 @@ class DesktopInteractionTests(unittest.TestCase):
         record = json.loads((ROOT / "desktop/aurora-shell/INTERACTION-EVIDENCE.json").read_text(encoding="utf-8"))
         self.assertIs(record["all_checks_passed"], True, record.get("checks"))
         self.assertTrue(record["scope"].startswith("browser checkout"))
+        checks = record.get("checks", {})
+        for name in ["single_click_selects_without_opening", "double_click_opens_window", "triple_click_shows_properties",
+                     "ctrl_wheel_scales_icons", "icon_size_clamps_at_24", "named_view_large_is_96", "named_view_small_is_32",
+                     "opacity_control_is_live", "gadget_rail_mounts", "gadget_clock_ticks",
+                     "weather_never_auto_requests_location", "weather_click_requests_location", "geolocation_request_is_bounded",
+                     "gadget_arabic_labels", "gadget_rtl_applied", "gadget_language_restored"]:
+            self.assertIs(checks.get(name), True, name)
         for rel, meta in record["source_files"].items():
             actual = hashlib.sha256((ROOT / "desktop/aurora-shell" / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, meta["sha256"], f"evidence is stale for {rel}; regenerate it")

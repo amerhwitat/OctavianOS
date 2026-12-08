@@ -660,3 +660,24 @@ html[data-menus-hidden="true"] #ctxMenu { visibility: hidden; }
 .settings .setting-row span { flex: 1 1 auto; color: var(--text-dim); }
 .settings .setting-row input[type="range"] { flex: 0 0 150px; accent-color: var(--accent-2); }
 .settings .setting-row strong { min-width: 42px; text-align: end; }
+
+/* ---------------- desktop gadget rail ----------------
+   Read-only clock/session cards plus an explicitly-consented weather card.
+   The rail uses logical inset so it stays on the inline-end side in RTL. */
+#desktopGadgets {
+  position: absolute; z-index: 3; inset-block-start: 16px; inset-inline-end: 18px;
+  width: min(272px, 32vw); display: grid; gap: 8px; pointer-events: auto;
+}
+#desktopGadgets .card {
+  padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 12px;
+  background: rgba(13, 22, 38, .68); color: #fff; backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+#desktopGadgets .name { display: block; font-size: 12px; opacity: .78; margin-bottom: 4px; }
+#desktopGadgets .meta { font-size: 13px; line-height: 1.35; }
+#desktopGadgets button { width: 100%; font-size: 12px; }
+html[dir="rtl"] #desktopGadgets .meta { direction: ltr; text-align: end; unicode-bidi: plaintext; }
+@media (max-width: 700px) {
+  #desktopGadgets { width: 190px; inset-inline-end: 8px; inset-block-start: 8px; }
+  #desktopGadgets .card { padding: 7px; }
+}

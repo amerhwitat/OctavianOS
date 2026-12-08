@@ -20,16 +20,20 @@
    "sha256": "46fd9a3255e603b222bcbbd2003faee0a9afecab5f7acf3ef553698ca62b8c08"
   },
   "assets/shell.css": {
-   "bytes": 32815,
-   "sha256": "9b3dc1feb178b65e30a808eb57411cd175c58662ab16dd549a1c99ee16e73d08"
+   "bytes": 33907,
+   "sha256": "c1c5a4715af741108d3a36343a1624581a2b2ce8f8acd5279920ab6a94436c79"
   },
   "assets/apps.js": {
    "bytes": 16316,
    "sha256": "e730da2bcf1e99cdec466327ed83baa55db8d90bbf60b5515e551917b356aada"
   },
+  "assets/apps-gadgets.js": {
+   "bytes": 7807,
+   "sha256": "b213e3e2ecb6658bcd0a46e422d73b7217a31f8361246e51b94d0afc40b8fd53"
+  },
   "index.html": {
-   "bytes": 2741,
-   "sha256": "a4501dfbc0c52afbbc01a654a518b880627c19f66dd67f8cd27314fb7b067223"
+   "bytes": 2788,
+   "sha256": "b45d10484d958ff06b94b2c08c17e7d1e458d77c2d6f656f0f796005049fba79"
   }
  },
  "checks": {
@@ -42,7 +46,15 @@
   "named_view_small_is_32": true,
   "opacity_control_is_live": true,
   "launcher_scrolls_vertically": true,
-  "icon_surface_scrolls_horizontally": true
+  "icon_surface_scrolls_horizontally": true,
+  "gadget_rail_mounts": true,
+  "gadget_clock_ticks": true,
+  "weather_never_auto_requests_location": true,
+  "weather_click_requests_location": true,
+  "geolocation_request_is_bounded": true,
+  "gadget_arabic_labels": true,
+  "gadget_rtl_applied": true,
+  "gadget_language_restored": true
  },
  "all_checks_passed": true,
  "observations": {
@@ -145,20 +157,86 @@
    "overflowY": 356,
    "overflowYStyle": "auto",
    "scrollTop": 356
+  },
+  "desktop_gadgets": {
+   "first": {
+    "cards": 4,
+    "clock": "Dec 7, 2026, 8:24:08 PM",
+    "session": "12 cores · 16 GB memory class · 1280×900 viewport · LTR",
+    "weather": "Press the button to request browser location permission",
+    "place": "Not shared — requested only when you press the button",
+    "button": "Use my location for weather",
+    "geo": 0,
+    "dir": "ltr"
+   },
+   "later": {
+    "clock": "Dec 7, 2026, 8:24:09 PM",
+    "geo": 0
+   },
+   "clicked": {
+    "geo": 1,
+    "options": {
+     "maximumAge": 300000,
+     "timeout": 10000
+    },
+    "weather": "Waiting for permission…"
+   },
+   "at": {
+    "x": 1126,
+    "y": 383,
+    "rect": {
+     "left": 990,
+     "top": 368.828125,
+     "width": 272,
+     "height": 28
+    },
+    "hit": "BUTTON.btn small",
+    "isButton": true
+   },
+   "clockChanged": true,
+   "noAutoGeo": true,
+   "clickRequestsGeo": true,
+   "optionsHaveTimeout": true
+  },
+  "gadget_language": {
+   "before": {
+    "dir": "ltr",
+    "lang": "en",
+    "aria": "Desktop Gadgets",
+    "name": "Local time",
+    "button": "Use my location for weather"
+   },
+   "arabic": {
+    "dir": "rtl",
+    "lang": "ar",
+    "aria": "أدوات سطح المكتب",
+    "name": "الوقت المحلي",
+    "button": "استخدم موقعي للطقس"
+   },
+   "back": {
+    "dir": "ltr",
+    "lang": "en",
+    "aria": "Desktop Gadgets",
+    "name": "Local time",
+    "button": "Use my location for weather"
+   },
+   "arabicLocalized": true,
+   "rtlApplied": true,
+   "restored": true
   }
  },
  "screenshots": {
   "desktop": {
    "path": "evidence/clicks-octavian.png",
    "filename": "clicks-octavian.png",
-   "bytes": 641744,
-   "sha256": "72aa66b219bf476dbddc5174e0cae212c340e0eac3dfa0628152accc754e69e9"
+   "bytes": 619571,
+   "sha256": "edded372626b000ba4fb65ec5e3f0bada872ed5acf93027ae11c0b1ee96ed72b"
   },
   "compact_scrollbars": {
    "path": "evidence/clicks-octavian-compact.png",
    "filename": "clicks-octavian-compact.png",
-   "bytes": 196814,
-   "sha256": "c6007e84fa2f1b547363dbe38455e21f45b2984ba5b9e9de4ad468bd98531ca0"
+   "bytes": 198483,
+   "sha256": "f3275d9e03f7b7571ce73c3fd89bc147a1f14416c67f62011d095558455abdb0"
   }
  }
 }
