@@ -9,9 +9,9 @@
   "policy": "This is a catalogue and gap inventory. It does not claim that a command binary, ISA encoder/decoder, emulator, native kernel, or runtime exists. Never substitute placeholder binaries. Build real target binaries with an architecture-specific toolchain, validate the ELF/format and run target tests before changing binary_status.",
   "counts": {
     "architectures": 104,
-    "command_platform_entries": 1021,
+    "command_platform_entries": 1024,
     "unique_commands": 860,
-    "native_source_commands": 50
+    "native_source_commands": 53
   },
   "native_source_commands": [
     "[",
@@ -19,6 +19,7 @@
     "basename",
     "cat",
     "clear",
+    "cmp",
     "cp",
     "cut",
     "date",
@@ -27,6 +28,7 @@
     "env",
     "expr",
     "false",
+    "fold",
     "head",
     "hostname",
     "id",
@@ -62,6 +64,7 @@
     "unlink",
     "uptime",
     "wc",
+    "which",
     "whoami",
     "yes"
   ],
@@ -2963,7 +2966,8 @@
       "name": "cmp",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -4343,7 +4347,8 @@
     {
       "name": "fold",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8716,7 +8721,8 @@
       "name": "which",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
