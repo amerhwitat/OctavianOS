@@ -47,6 +47,8 @@ on:
       - 'runtime/isa/**'
       - 'tools/runtime/**'
       - 'tests/runtime/**'
+      - 'tools/koronos/**'
+      - 'tests/koronos/**'
       - '.github/workflows/native-koronos-build.yml'
   pull_request:
     paths:
@@ -230,11 +232,29 @@ jobs:
         run: |
           set -euo pipefail
           bash tools/build-live-boot-binaries.sh
+          # Overlay the shared command/ISA/Arabic-alias/desktop contract into
+          # the persistent install rootfs and both native initramfs trees.
+          python3 "$GITHUB_WORKSPACE/tools/koronos/build_userspace_bundle.py" --source-root "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" --rootfs "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source/rootfs"
+          python3 "$GITHUB_WORKSPACE/tools/koronos/build_userspace_bundle.py" --source-root "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" --rootfs build/live-boot/initramfs/root
+          python3 "$GITHUB_WORKSPACE/tools/koronos/build_userspace_bundle.py" --source-root "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" --rootfs build/live-boot/initramfs/recovery
+          (cd build/live-boot/initramfs/root && find . -print0 | cpio --null -o -H newc) > build/live-boot/boot/live/chimera-live-initramfs.cpio
+          sha256sum build/live-boot/boot/live/chimera-live-initramfs.cpio > build/live-boot/boot/live/chimera-live-initramfs.cpio.sha256
+          gzip -n -9 -c build/live-boot/boot/live/chimera-live-initramfs.cpio > build/live-boot/boot/live/chimera-live-initramfs.img
+          sha256sum build/live-boot/boot/live/chimera-live-initramfs.img > build/live-boot/boot/live/chimera-live-initramfs.img.sha256
+          (cd build/live-boot/initramfs/recovery && find . -print0 | cpio --null -o -H newc) > build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio
+          sha256sum build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio > build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio.sha256
+          gzip -n -9 -c build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio > build/live-boot/boot/recovery/chimera-recovery-initramfs.img
+          sha256sum build/live-boot/boot/recovery/chimera-recovery-initramfs.img > build/live-boot/boot/recovery/chimera-recovery-initramfs.img.sha256
           live=build/live-boot/boot/live/chimera-live-initramfs.img
           recovery=build/live-boot/boot/recovery/chimera-recovery-initramfs.img
           test -s "$live"
           test -s build/live-boot/boot/live/live-manifest.json
           test -s "$recovery"
+          test -s build/live-boot/initramfs/root/usr/share/koronos/koronos-userspace-integration.json
+          test -s build/live-boot/initramfs/root/usr/share/koronos/isa/architecture-provider-ledger.json
+          test -s build/live-boot/initramfs/root/etc/profile.d/koronos-arabic-aliases.sh
+          test -s build/live-boot/initramfs/recovery/usr/share/koronos/koronos-userspace-integration.json
+          test -s vendor/chimera-ii-os/source/rootfs/usr/share/koronos/koronos-userspace-integration.json
           test -s build/live-boot/initramfs/root/usr/share/octavian/commands/command_candidate_router.py
           test -s build/live-boot/initramfs/root/usr/share/octavian/commands/local_llm.py
           test -s build/live-boot/initramfs/root/usr/share/octavian/cognition/trained-command-isa-rnn.json
