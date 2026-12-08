@@ -9,46 +9,59 @@
   "policy": "This is a catalogue and gap inventory. It does not claim that a command binary, ISA encoder/decoder, emulator, native kernel, or runtime exists. Never substitute placeholder binaries. Build real target binaries with an architecture-specific toolchain, validate the ELF/format and run target tests before changing binary_status.",
   "counts": {
     "architectures": 104,
-    "command_platform_entries": 971,
-    "unique_commands": 855,
-    "native_source_commands": 37
+    "command_platform_entries": 1021,
+    "unique_commands": 860,
+    "native_source_commands": 50
   },
   "native_source_commands": [
+    "[",
+    "arch",
     "basename",
     "cat",
     "clear",
-    "cmp",
     "cp",
+    "cut",
     "date",
     "dirname",
     "echo",
     "env",
+    "expr",
     "false",
-    "fold",
     "head",
     "hostname",
     "id",
     "ln",
+    "logname",
     "ls",
     "mkdir",
+    "mktemp",
     "mv",
     "nl",
+    "nproc",
     "printenv",
+    "printf",
     "pwd",
     "readlink",
+    "realpath",
     "rm",
     "rmdir",
     "seq",
     "sleep",
+    "sort",
+    "stat",
+    "sync",
     "tail",
     "tee",
+    "test",
     "touch",
     "tr",
     "true",
     "tty",
     "uname",
+    "uniq",
+    "unlink",
+    "uptime",
     "wc",
-    "which",
     "whoami",
     "yes"
   ],
@@ -1105,6 +1118,15 @@
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
     {
+      "name": "&",
+      "platforms": [
+        "linux_bash"
+      ],
+      "implementation": "provider-required-or-unavailable",
+      "binary_status": "not-verified-in-repository",
+      "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
+    },
+    {
       "name": ".",
       "platforms": [
         "linux_bash"
@@ -1114,13 +1136,13 @@
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
     {
-      "name": "&",
+      "name": "[",
       "platforms": [
-        "linux_bash"
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
-      "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
+      "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately"
     },
     {
       "name": "Abs",
@@ -1395,6 +1417,15 @@
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
     {
+      "name": "arch",
+      "platforms": [
+        "native_chimera"
+      ],
+      "implementation": "native-source-implemented",
+      "binary_status": "not-verified-in-repository",
+      "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately"
+    },
+    {
       "name": "arp",
       "platforms": [
         "macos_core",
@@ -1590,7 +1621,8 @@
       "name": "basename",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -1816,7 +1848,8 @@
       "name": "cat",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -2847,20 +2880,12 @@
       "name": "clear",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately"
-    },
-    {
-      "name": "clear_console",
-      "platforms": [
-        "linux_bash"
-      ],
-      "implementation": "provider-required-or-unavailable",
-      "binary_status": "not-verified-in-repository",
-      "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
     {
       "name": "Clear-Content",
@@ -2875,6 +2900,15 @@
       "name": "Clear-Host",
       "platforms": [
         "powershell_core"
+      ],
+      "implementation": "provider-required-or-unavailable",
+      "binary_status": "not-verified-in-repository",
+      "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
+    },
+    {
+      "name": "clear_console",
+      "platforms": [
+        "linux_bash"
       ],
       "implementation": "provider-required-or-unavailable",
       "binary_status": "not-verified-in-repository",
@@ -3101,7 +3135,8 @@
       "name": "cp",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -3355,9 +3390,10 @@
       "name": "cut",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -3366,6 +3402,7 @@
       "platforms": [
         "linux_bash",
         "macos_core",
+        "native_chimera",
         "vbscript_core",
         "windows_cmd_core"
       ],
@@ -3624,7 +3661,8 @@
     {
       "name": "dirname",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -3977,7 +4015,8 @@
       "name": "echo",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -4068,7 +4107,8 @@
       "name": "env",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -4189,16 +4229,18 @@
     {
       "name": "expr",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
     {
       "name": "false",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -5015,7 +5057,8 @@
     {
       "name": "head",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -5073,6 +5116,7 @@
       "platforms": [
         "linux_bash",
         "macos_core",
+        "native_chimera",
         "windows_cmd_core"
       ],
       "implementation": "native-source-implemented",
@@ -5118,7 +5162,8 @@
     {
       "name": "id",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -5549,7 +5594,8 @@
       "name": "ln",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -5612,9 +5658,10 @@
     {
       "name": "logname",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -5703,7 +5750,8 @@
       "name": "ls",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -5886,6 +5934,7 @@
       "platforms": [
         "linux_bash",
         "macos_core",
+        "native_chimera",
         "windows_cmd_core"
       ],
       "implementation": "native-source-implemented",
@@ -5941,9 +5990,10 @@
     {
       "name": "mktemp",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -6106,7 +6156,8 @@
       "name": "mv",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -6278,7 +6329,8 @@
     {
       "name": "nl",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -6328,6 +6380,15 @@
       "implementation": "provider-required-or-unavailable",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
+    },
+    {
+      "name": "nproc",
+      "platforms": [
+        "native_chimera"
+      ],
+      "implementation": "native-source-implemented",
+      "binary_status": "not-verified-in-repository",
+      "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately"
     },
     {
       "name": "nslookup",
@@ -6634,7 +6695,8 @@
     {
       "name": "printenv",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA",
@@ -6643,9 +6705,10 @@
     {
       "name": "printf",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -6691,7 +6754,8 @@
       "name": "pwd",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -6792,7 +6856,8 @@
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented"
     },
@@ -6804,6 +6869,15 @@
       "implementation": "provider-required-or-unavailable",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
+    },
+    {
+      "name": "realpath",
+      "platforms": [
+        "native_chimera"
+      ],
+      "implementation": "native-source-implemented",
+      "binary_status": "not-verified-in-repository",
+      "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately"
     },
     {
       "name": "reboot",
@@ -7135,7 +7209,8 @@
       "name": "rm",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -7145,7 +7220,8 @@
       "name": "rmdir",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -7337,7 +7413,8 @@
     {
       "name": "seq",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -7551,7 +7628,8 @@
       "name": "sleep",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -7589,9 +7667,10 @@
       "platforms": [
         "linux_bash",
         "macos_core",
+        "native_chimera",
         "windows_cmd_core"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -7745,9 +7824,10 @@
       "name": "stat",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -7863,9 +7943,10 @@
     {
       "name": "sync",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -7917,7 +7998,8 @@
     {
       "name": "tail",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -7964,7 +8046,8 @@
       "name": "tee",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -7982,9 +8065,10 @@
     {
       "name": "test",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -8086,7 +8170,8 @@
       "name": "touch",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8105,7 +8190,8 @@
       "name": "tr",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8168,7 +8254,8 @@
     {
       "name": "true",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8204,7 +8291,8 @@
     {
       "name": "tty",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8278,7 +8366,8 @@
       "name": "uname",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8296,9 +8385,10 @@
     {
       "name": "uniq",
       "platforms": [
-        "linux_bash"
+        "linux_bash",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -8319,6 +8409,15 @@
       "implementation": "provider-required-or-unavailable",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
+    },
+    {
+      "name": "unlink",
+      "platforms": [
+        "native_chimera"
+      ],
+      "implementation": "native-source-implemented",
+      "binary_status": "not-verified-in-repository",
+      "target_build": "must-be-built-and-ELF-machine-validated; runtime evidence is tracked separately"
     },
     {
       "name": "unrar",
@@ -8378,9 +8477,10 @@
       "name": "uptime",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
-      "implementation": "provider-required-or-unavailable",
+      "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
       "target_build": "must-be-built-and-ELF-validated-for-each-target-ISA"
     },
@@ -8559,7 +8659,8 @@
       "name": "wc",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
@@ -8646,6 +8747,7 @@
       "platforms": [
         "linux_bash",
         "macos_core",
+        "native_chimera",
         "windows_cmd_core"
       ],
       "implementation": "native-source-implemented",
@@ -8890,7 +8992,8 @@
       "name": "yes",
       "platforms": [
         "linux_bash",
-        "macos_core"
+        "macos_core",
+        "native_chimera"
       ],
       "implementation": "native-source-implemented",
       "binary_status": "not-verified-in-repository",
