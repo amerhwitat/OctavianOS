@@ -6,12 +6,11 @@ from pathlib import Path
 
 def main() -> int:
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--registry",type=Path,default=Path(__file__).resolve().parents[1]/"i18n/arabic-command-aliases.json")
+    p.add_argument("--registry",type=Path,default=Path(__file__).resolve().parents[2]/"catalogs/i18n/arabic-command-aliases.json")
     p.add_argument("--output",type=Path,default=Path("chimera-arabic-aliases.sh"))
     a=p.parse_args()
     doc=json.loads(a.registry.read_text(encoding="utf-8"))
-    lines=["# Generated from reviewed UTF-8 aliases; source this file only when desired.",
-           "# Enable explicitly: source ./chimera-arabic-aliases.sh"]
+    lines=["# Generated from reviewed UTF-8 aliases; source this file only when desired."]
     for row in doc.get("aliases",[]):
         name=row.get("name",""); command=row.get("command","")
         if not name or not command or any(c in name for c in " \t\n"):
