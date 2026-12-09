@@ -11,5 +11,12 @@ class DesktopScrollbarTests(unittest.TestCase):
         self.assertIn("::-webkit-scrollbar-thumb", css)
         self.assertIn("scrollbar-width: thin", css)
 
+    def test_scrollbar_track_and_corner_are_styled(self):
+        css = CSS.read_text(encoding="utf-8")
+        self.assertIn("::-webkit-scrollbar-track", css)
+        self.assertIn("::-webkit-scrollbar-corner", css)
+        self.assertIn("height: 12px", css)
+        self.assertIn("width: 12px", css)
+
 if __name__ == "__main__":
     unittest.main()
