@@ -1,0 +1,30 @@
+name: Command catalogue tools
+on:
+  push:
+    paths:
+      - 'catalogs/commands/**'
+      - 'catalogs/i18n/**'
+      - 'tools/command-catalog/**'
+      - 'tests/test_command_catalog_tools.py'
+      - '.github/workflows/command-catalog.yml'
+  pull_request:
+    paths:
+      - 'catalogs/commands/**'
+      - 'catalogs/i18n/**'
+      - 'tools/command-catalog/**'
+      - 'tests/test_command_catalog_tools.py'
+      - '.github/workflows/command-catalog.yml'
+jobs:
+  command-catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate command catalogue and Arabic aliases
+        run: python -m unittest discover -s tests -p 'test_command_catalog_tools.py' -v
+      - name: Generate host provider report
+        run: python tools/command-catalog/audit-host-commands.py --output build/command-provider-report.json
+      - name: Generate optional Arabic aliases
+        run: python tools/command-catalog/generate-arabic-aliases.py --output build/chimera-arabic-aliases.sh
