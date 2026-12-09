@@ -7,9 +7,11 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -23,8 +25,10 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView output, status;
+    private EditText searchQuery;
     private NsdManager nsd;
     private NsdManager.DiscoveryListener discovery;
+    private WifiManager.MulticastLock multicastLock;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -34,6 +38,7 @@ public final class MainActivity extends Activity {
         TextView title = new TextView(this); title.setText("Chimera II OS Mobile"); title.setTextSize(25); page.addView(title);
         status = new TextView(this); status.setText("Ready • Network diagnostics are user initiated"); page.addView(status);
         add(page,"Check internet + public IP / ISP",this::checkInternet);
+        searchQuery=new EditText(this); searchQuery.setSingleLine(true); searchQuery.setHint("Search the internet"); page.addView(searchQuery);
         add(page,"Search the web",this::searchWeb);
         add(page,"Open browser",()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.google.com/"))));
         add(page,"Discover local Chimera nodes",this::discover);
@@ -50,8 +55,11 @@ public final class MainActivity extends Activity {
     }
     private void settings(String action) { try { startActivity(new Intent(action)); } catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); } }
     private void searchWeb() {
-        Intent i=new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY,"internet connectivity diagnostics");
-        try { startActivity(i); } catch(Exception e) { startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.google.com/search?q=internet+connectivity+diagnostics"))); }
+        String query=searchQuery.getText().toString().trim();
+        if(query.isEmpty()) { output.setText("Enter a search phrase first."); searchQuery.requestFocus(); return; }
+        String url="https://www.google.com/search?q="+java.net.URLEncoder.encode(query,java.nio.charset.StandardCharsets.UTF_8);
+        try { startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))); }
+        catch(Exception e) { output.setText("No browser is available to open the search: "+e.getMessage()); }
     }
     private void checkInternet() {
         status.setText("Checking network, public IP and ISP…");
@@ -107,9 +115,15 @@ public final class MainActivity extends Activity {
             @Override public void onStartDiscoveryFailed(String type,int code) { runOnUiThread(()->status.setText("LAN discovery failed: "+code)); stopDiscovery(); }
             @Override public void onStopDiscoveryFailed(String type,int code) { runOnUiThread(()->status.setText("Stop discovery failed: "+code)); }
         };
-        try { nsd.discoverServices("_chimera-node._tcp.",NsdManager.PROTOCOL_DNS_SD,discovery); }
+        try {
+            WifiManager wifi=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
+            multicastLock=wifi.createMulticastLock("chimera-node-discovery");
+            multicastLock.setReferenceCounted(false);
+            multicastLock.acquire();
+            nsd.discoverServices("_chimera-node._tcp.",NsdManager.PROTOCOL_DNS_SD,discovery);
+        }
         catch(Exception e) { output.setText("LAN discovery unavailable: "+e.getMessage()); }
     }
-    private void stopDiscovery() { if(discovery!=null) { try { nsd.stopServiceDiscovery(discovery); } catch(Exception ignored) {} discovery=null; } }
+    private void stopDiscovery() { if(discovery!=null) { try { nsd.stopServiceDiscovery(discovery); } catch(Exception ignored) {} discovery=null; } if(multicastLock!=null) { try { if(multicastLock.isHeld()) multicastLock.release(); } catch(Exception ignored) {} multicastLock=null; } }
     @Override protected void onDestroy() { stopDiscovery(); worker.shutdownNow(); super.onDestroy(); }
 }
