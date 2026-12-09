@@ -108,6 +108,13 @@ jobs:
           set -euo pipefail
           bash kernel/build-koronos.sh
           test -s build/koronos/x86_64/koronos.elf
+      - name: Verify real AP startup and two-CPU overlap (x2APIC and xAPIC)
+        working-directory: vendor/chimera-ii-os/source
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          CHIMERA_SMP_CPU=max bash tools/runtime/check-koronos-smp.sh
+          CHIMERA_SMP_CPU=qemu64 bash tools/runtime/check-koronos-smp.sh
       - name: Validate ELF and Multiboot2 entry contract
         working-directory: vendor/chimera-ii-os/source
         run: |
@@ -142,7 +149,7 @@ jobs:
           GRUB
           grub-mkrescue -o "$smoke/koronos-smoke.iso" "$smoke/iso"
           set +e
-          timeout 20s qemu-system-x86_64 -machine q35 -m 512M -cdrom "$smoke/koronos-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/debugcon.log" -global isa-debugcon.iobase=0xe9
+          timeout 45s qemu-system-x86_64 -machine q35 -cpu max -smp 2 -m 512M -cdrom "$smoke/koronos-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/debugcon.log" -global isa-debugcon.iobase=0xe9
           qemu_status=$?
           set -e
           # A running idle kernel is intentionally stopped by timeout (124).
@@ -364,7 +371,7 @@ jobs:
           GRUB
           grub-mkrescue -o "$smoke/recovery-smoke.iso" "$smoke/recovery-tree"
           set +e
-          timeout 30s qemu-system-x86_64 -machine q35 -m 1024 -cdrom "$smoke/recovery-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/recovery-debugcon.log" -global isa-debugcon.iobase=0xe9
+          timeout 45s qemu-system-x86_64 -machine q35 -cpu max -smp 2 -m 1024 -cdrom "$smoke/recovery-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/recovery-debugcon.log" -global isa-debugcon.iobase=0xe9
           qemu_status=$?
           set -e
           test -s "$smoke/recovery-debugcon.log" || { echo "::error::Recovery QEMU trace missing (exit $qemu_status)"; exit 1; }
@@ -394,7 +401,7 @@ jobs:
           GRUB
           grub-mkrescue -o "$smoke/installer-smoke.iso" "$smoke/installer-tree"
           set +e
-          timeout 30s qemu-system-x86_64 -machine q35 -m 1024 -cdrom "$smoke/installer-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/installer-debugcon.log" -global isa-debugcon.iobase=0xe9
+          timeout 45s qemu-system-x86_64 -machine q35 -cpu max -smp 2 -m 1024 -cdrom "$smoke/installer-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/installer-debugcon.log" -global isa-debugcon.iobase=0xe9
           qemu_status=$?
           set -e
           test -s "$smoke/installer-debugcon.log" || { echo "::error::Installer QEMU trace missing (exit $qemu_status)"; exit 1; }
