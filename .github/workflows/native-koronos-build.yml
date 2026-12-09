@@ -108,6 +108,13 @@ jobs:
           set -euo pipefail
           bash kernel/build-koronos.sh
           test -s build/koronos/x86_64/koronos.elf
+      - name: Verify real AP startup and two-CPU overlap (x2APIC and xAPIC)
+        working-directory: vendor/chimera-ii-os/source
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          CHIMERA_SMP_CPU=max bash tools/runtime/check-koronos-smp.sh
+          CHIMERA_SMP_CPU=qemu64 bash tools/runtime/check-koronos-smp.sh
       - name: Validate ELF and Multiboot2 entry contract
         working-directory: vendor/chimera-ii-os/source
         run: |
