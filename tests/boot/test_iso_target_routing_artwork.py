@@ -12,6 +12,10 @@ LIVE_BUILDER = (ROOT / "iso/chimera-live-iso.sh").read_text()
 
 
 class IsoTargetRoutingTests(unittest.TestCase):
+    def test_svga_is_the_first_boot_display_mode(self):
+        self.assertIn("set gfxmode=800x600,", GRUB)
+        self.assertNotIn("set gfxmode=1024x768,800x600", GRUB)
+
     def test_installer_menu_passes_installer_modules_to_koronos(self):
         start = GRUB.index('--id install {')
         end = GRUB.index('\n}', start)
