@@ -6,12 +6,14 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -29,9 +31,11 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private lateinit var output: TextView
+    private lateinit var searchQuery: EditText
     private lateinit var status: TextView
     private var nsd: NsdManager? = null
     private var discovery: NsdManager.DiscoveryListener? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
     private val peers = linkedSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +66,12 @@ class MainActivity : Activity() {
         page.addView(heading)
         page.addView(status)
         addButton(page, "Check internet + public IP / ISP", ::checkInternet)
+        searchQuery = EditText(this).apply {
+            hint = "Search the internet"
+            singleLine = true
+            setTextSize(16f)
+        }
+        page.addView(searchQuery)
         addButton(page, "Search the web", ::webSearch)
         addButton(page, "Open browser", ::openBrowser)
         addButton(page, "Discover nearby Chimera nodes (LAN)", ::startDiscovery)
@@ -103,9 +113,15 @@ class MainActivity : Activity() {
     }
 
     private fun webSearch() {
-        val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, "internet connectivity diagnostics")
-        try { startActivity(intent) }
-        catch (_: Exception) { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=internet+connectivity+diagnostics"))) }
+        val query = searchQuery.text.toString().trim()
+        if (query.isBlank()) {
+            show("Enter a search phrase first.")
+            searchQuery.requestFocus()
+            return
+        }
+        val url = "https://www.google.com/search?q=" + android.net.Uri.encode(query)
+        try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+        catch (e: Exception) { show("No browser is available to open the search: ${e.message}") }
     }
 
     private fun openBrowser() {
@@ -191,7 +207,14 @@ class MainActivity : Activity() {
             override fun onStopDiscoveryFailed(type: String, errorCode: Int) { show("LAN discovery stop failed (code $errorCode).") }
         }
         discovery = listener
-        try { manager.discoverServices("_chimera-node._tcp.", NsdManager.PROTOCOL_DNS_SD, listener) }
+        try {
+            val wifi = getSystemService(WIFI_SERVICE) as WifiManager
+            multicastLock = wifi.createMulticastLock("chimera-node-discovery").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+            manager.discoverServices("_chimera-node._tcp.", NsdManager.PROTOCOL_DNS_SD, listener)
+        }
         catch (e: Exception) { show("LAN discovery unavailable: ${e.message}") }
     }
 
