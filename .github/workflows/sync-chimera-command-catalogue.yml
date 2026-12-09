@@ -8,7 +8,6 @@ on:
     - cron: '23 4 * * 1'
 permissions:
   contents: write
-  pull-requests: write
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -42,20 +41,19 @@ jobs:
               "canonical_repository": "amerhwitat/ChimeraIIOS",
               "canonical_branch": "main",
               "files": {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
-              "note": "Vendored snapshot; this manifest is refreshed by scheduled/manual sync, not live runtime synchronization."
+              "note": "Vendored snapshot; refreshed by scheduled/manual sync, not live runtime synchronization."
           }
           (root / "catalogs/catalogue-snapshot.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
           PY
-      - name: Create catalogue update pull request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          path: target
-          branch: automation/sync-chimera-command-catalogue
-          delete-branch: true
-          commit-message: "chore(catalogue): sync canonical Chimera command registries"
-          title: "chore(catalogue): sync canonical Chimera command registries"
-          body: |
-            Automated snapshot of the canonical ChimeraIIOS command catalogue and reviewed UTF-8 Arabic alias registry.
-            Review the diff and run local command-catalogue tests before merging.
-          labels: automation,catalogue
+      - name: Push updated snapshot branch
+        run: |
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogs/commands/chimera-command-list.json catalogs/i18n/arabic-command-aliases.json catalogs/catalogue-snapshot.json
+          if git diff --cached --quiet; then
+            echo "Catalogue snapshot is already current."
+            exit 0
+          fi
+          git commit -m "chore(catalogue): sync canonical Chimera command registries"
+          git push --force origin HEAD:automation/sync-chimera-command-catalogue
