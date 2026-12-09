@@ -1,6 +1,9 @@
 name: Sync canonical Chimera command catalogues
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-chimera-command-catalogue.yml'
   schedule:
     - cron: '23 4 * * 1'
 permissions:
@@ -53,6 +56,6 @@ jobs:
           commit-message: "chore(catalogue): sync canonical Chimera command registries"
           title: "chore(catalogue): sync canonical Chimera command registries"
           body: |
-            Automated weekly/manual snapshot of the canonical ChimeraIIOS command catalogue and reviewed UTF-8 Arabic alias registry.
+            Automated snapshot of the canonical ChimeraIIOS command catalogue and reviewed UTF-8 Arabic alias registry.
             Review the diff and run local command-catalogue tests before merging.
           labels: automation,catalogue
