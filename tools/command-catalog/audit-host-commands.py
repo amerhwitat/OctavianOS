@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Report which Linux/Bash catalogue commands are actually available on this host."""
 from __future__ import annotations
-import argparse, json, os, re, shutil, sys
+import argparse, json, re, shutil
 from pathlib import Path
 
 def main() -> int:
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--catalog", type=Path, default=Path(__file__).resolve().parents[1]/"commands/chimera-command-list.json")
+    p.add_argument("--catalog", type=Path, default=Path(__file__).resolve().parents[2]/"catalogs/commands/chimera-command-list.json")
     p.add_argument("--output", type=Path, default=Path("command-provider-report.json"))
     a=p.parse_args()
     doc=json.loads(a.catalog.read_text(encoding="utf-8"))
