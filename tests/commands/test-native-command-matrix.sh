@@ -4,13 +4,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="$(realpath -m "${1:-$ROOT/build/native-command-isa}")"
 declare -A EMULATORS=(
   [x86_64]=""
-  [i686]="qemu-i386-static"
-  [armel]="qemu-arm-static"
-  [aarch64]="qemu-aarch64-static"
-  [armv7]="qemu-arm-static"
-  [riscv64]="qemu-riscv64-static"
-  [ppc64le]="qemu-ppc64le-static"
-  [s390x]="qemu-s390x-static"
+  [i686]="qemu-i386"
+  [armel]="qemu-arm"
+  [aarch64]="qemu-aarch64"
+  [armv7]="qemu-arm"
+  [riscv64]="qemu-riscv64"
+  [ppc64le]="qemu-ppc64le"
+  [s390x]="qemu-s390x"
 )
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -128,6 +128,11 @@ for arch in x86_64 i686 armel aarch64 armv7 riscv64 ppc64le s390x; do
   output="$(run "$alias" "$tmp/fold-input-$arch")"
   expected="$(printf '     1\tabcdefghij')"
   [[ "$output" == "$expected" ]] || { echo "$arch nl failed: $output" >&2; exit 1; }
+  printf 'same\nsame\nother\n' > "$tmp/uniq-input-$arch"
+  alias="$tmp/uniq"; ln -sf "$bin" "$alias"
+  output="$(run "$alias" "$tmp/uniq-input-$arch")"
+  expected="$(printf 'same\nother')"
+  [[ "$output" == "$expected" ]] || { echo "$arch uniq failed: $output" >&2; exit 1; }
   alias="$tmp/tr"; ln -sf "$bin" "$alias"
   output="$(printf 'abc\n' | run "$alias" abc xyz)"
   [[ "$output" == "xyz" ]] || { echo "$arch tr failed: $output" >&2; exit 1; }
