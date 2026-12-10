@@ -12,6 +12,8 @@ assert.match(js,/event\.ctrlKey[\s\S]{0,180}applyIconSize/);
 assert.match(js,/count === 2[\s\S]{0,120}openApp/);
 assert.match(js,/count === 3[\s\S]{0,120}iconProperties\(icon\)/);
 assert.match(js,/function desktopClickInterval\(\)[\s\S]{0,320}aurora\.doubleClickMs[\s\S]{0,240}150[\s\S]{0,120}1000/);
+assert.match(js,/function desktopClickDistance\(\)[\s\S]{0,260}aurora\.doubleClickDistancePx[\s\S]{0,200}2[\s\S]{0,100}16/);
+assert.match(js,/lastClickPoint[\s\S]{0,260}desktopClickDistance\(\)/);
 assert.match(js,/}, desktopClickInterval\(\)\);/);
 assert.match(js,/iconProperties\(icon\)/);
 assert.match(js,/application\/x-octavian-icon/);
