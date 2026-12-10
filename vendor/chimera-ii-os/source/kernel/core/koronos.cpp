@@ -15,6 +15,8 @@
 #include "chimera/service.h"
 #include "chimera/platform_features.h"
 #include "chimera/process.h"
+#include "chimera/console_input.h"
+#include "chimera/native_net.h"
 
 extern "C" void koronos_outb(uint16_t port, uint8_t value);
 extern "C" void koronos_target_log(const char *message);
@@ -93,34 +95,46 @@ static void vga_scroll(volatile uint16_t *v) {
     for (uint32_t c = 0; c < 80; ++c) v[24 * 80 + c] = 0x0720;
 }
 
-static void vga_write(const char *s) {
+static uint32_t vga_row = 0, vga_col = 0;
+static bool vga_cleared = false;
+
+static void vga_putc(char c) {
     volatile uint16_t *v = (volatile uint16_t *)0xB8000;
-    static uint32_t row = 0, col = 0;
-    if (row == 0 && col == 0) vga_clear();
-    if (!s) return;
-    while (*s) {
-        char c = *s++;
-        if (c == '\r') {
-            col = 0;
-            continue;
-        }
-        if (c == '\n') {
-            col = 0;
-            if (++row >= 25) {
-                vga_scroll(v);
-                row = 24;
-            }
-            continue;
-        }
-        if (col >= 80) {
-            col = 0;
-            if (++row >= 25) {
-                vga_scroll(v);
-                row = 24;
-            }
-        }
-        v[row * 80 + col++] = (uint16_t)(0x0F00u | (uint8_t)c);
+    if (!vga_cleared) {
+        vga_clear();
+        vga_cleared = true;
     }
+    if (c == '\r') {
+        vga_col = 0;
+        return;
+    }
+    if (c == '\n') {
+        vga_col = 0;
+        if (++vga_row >= 25) {
+            vga_scroll(v);
+            vga_row = 24;
+        }
+        return;
+    }
+    if (c == '\t') {
+        const uint32_t stop = (vga_col + 8u) & ~7u;
+        while (vga_col < stop && vga_col < 80u) vga_putc(' ');
+        return;
+    }
+    if (c < 0x20 || c == 0x7F) return;
+    if (vga_col >= 80) {
+        vga_col = 0;
+        if (++vga_row >= 25) {
+            vga_scroll(v);
+            vga_row = 24;
+        }
+    }
+    v[vga_row * 80 + vga_col++] = (uint16_t)(0x0F00u | (uint8_t)c);
+}
+
+static void vga_write(const char *s) {
+    if (!s) return;
+    while (*s) vga_putc(*s++);
 }
 
 static void console_write(const char *s) {
@@ -456,10 +470,25 @@ static void koronos_submit_bootstrap_tasks() {
 extern "C" void chimera_register_virtio_drivers(void);
 extern "C" void chimera_register_display_drivers(void);
 extern "C" void chimera_register_pci_generic_drivers(void);
+extern "C" int koronos_preemptive_selftest(void);
+extern "C" int koronos_smp_selftest(void);
+extern "C" int koronos_native_stack_selftest(void);
+extern "C" int koronos_install_recovery_selftest(void);
 
 extern "C" void koronos_syscall_trace(const char *message) {
     /* Syscall-context diagnostics must not touch VGA or UART console paths. */
     debugcon_write(message);
+}
+
+extern "C" void koronos_console_write_bytes(const uint8_t *bytes, uint64_t length) {
+    if (!bytes) return;
+    /* User console output must reach the real console devices, not only the
+     * QEMU debugcon trace port. serial_write8 also mirrors to debugcon. */
+    for (uint64_t i = 0; i < length; ++i) {
+        const char c = static_cast<char>(bytes[i]);
+        vga_putc(c);
+        serial_write8(static_cast<uint8_t>(c));
+    }
 }
 
 extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length) {
@@ -477,8 +506,7 @@ extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length)
     }
     koronos_syscall_trace("[SYSC] WRITE user range validated");
     const auto *bytes = reinterpret_cast<const uint8_t *>(static_cast<uintptr_t>(address));
-    koronos_syscall_trace("[SYSC] WRITE copying bytes to debug console");
-    for (uint64_t i = 0; i < length; ++i) debugcon_write8(bytes[i]);
+    koronos_console_write_bytes(bytes, length);
     /* Preserve trace causality: user readiness bytes precede kernel PID1 ACTIVE. */
     if (koronos_target_note_user_write(reinterpret_cast<const char *>(bytes), length))
         koronos_syscall_trace("[USER] target-specific readiness marker accepted");
@@ -637,6 +665,40 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
     console_write("[IO  ] Console: VGA text + COM1");
     koronos_submit_bootstrap_tasks();
     console_progress(90, "Bootstrap services registered");
+    const int preempt_rc = koronos_preemptive_selftest();
+    console_write(preempt_rc == 0
+        ? "[PMT ] Native x86_64 context-save/timer-preemption gate passed"
+        : "[PMT ] Native x86_64 context-save/timer-preemption gate FAILED");
+    int smp_rc = -1;
+    if (preempt_rc == 0) {
+        smp_rc = koronos_smp_selftest();
+        console_write(smp_rc == 0
+            ? "[SMP ] Native x86_64 AP startup/two-CPU overlap gate passed"
+            : "[SMP ] Native x86_64 AP startup/two-CPU overlap gate FAILED");
+    } else {
+        console_write("[SMP ] gate not started: preemption gate failed");
+    }
+    int native_rc = -1;
+    if (preempt_rc == 0 && smp_rc == 0) {
+        native_rc = koronos_native_stack_selftest();
+        console_write(native_rc == 0
+            ? "[NST ] Native block/VFS/PID1 gate passed"
+            : "[NST ] Native block/VFS/PID1 gate FAILED");
+    } else {
+        console_write("[NST ] gate not started: CPU gates did not pass");
+    }
+    if (preempt_rc == 0 && smp_rc == 0 && native_rc == 0) {
+        const int install_rc = koronos_install_recovery_selftest();
+        console_write(install_rc == 0
+            ? "[INS ] Native installer/installed-root/recovery gate passed"
+            : "[INS ] Native installer/installed-root/recovery gate FAILED");
+    } else {
+        console_write("[INS ] gate not started: earlier native gates did not pass");
+    }
+    const int net_rc = koronos_native_net_selftest();
+    console_write(net_rc == 0
+        ? "[NET ] native NIC gate complete"
+        : "[NET ] native NIC gate FAILED");
     console_write("[RUN ] Starting cooperative scheduler runtime...");
     console_write("[RUN ] Scheduler now has runnable bootstrap tasks");
     console_write("[RUN ] Entering Koronos scheduler loop");
