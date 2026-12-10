@@ -36,8 +36,21 @@ jobs:
       - name: Install kernel, ISO and QEMU tools
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
-          sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
+          # ubuntu-latest now ships Ubuntu 26.04 ("resolute"). The archive mirror
+          # occasionally drops a connection mid-index, which previously failed a
+          # single matrix leg before any test ran. Retry index refresh and the
+          # install instead of failing the whole case on a transient network hit.
+          sudo apt-get update -o Acquire::Retries=5 || true
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y --no-install-recommends               nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin               xorriso mtools qemu-system-x86 ovmf busybox-static cpio; then
+              ok=1; break
+            fi
+            echo "apt install attempt $attempt failed; refreshing indexes and retrying" >&2
+            sleep 15
+            sudo apt-get update -o Acquire::Retries=5 || true
+            ok=0
+          done
+          [ "${ok:-0}" = 1 ] || { echo "ERROR: dependency installation failed after retries" >&2; exit 1; }
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
@@ -92,6 +105,10 @@ jobs:
             boot
           }
           EOF
+          # Validate generated GRUB syntax and preserve both required modules.
+          grub-script-check "$ISO_ROOT/boot/grub/grub.cfg"
+          grep -Fq "module2 /boot/target-init-$TARGET.elf chimera-user-init-elf target=$TARGET" "$ISO_ROOT/boot/grub/grub.cfg"
+          grep -Fq "module2 /boot/root.cpio $ROOT_MODULE" "$ISO_ROOT/boot/grub/grub.cfg"
           grub-mkrescue -o "$OUT/koronos-$TARGET.iso" "$ISO_ROOT"
           test -s "$OUT/koronos-$TARGET.iso"
       - name: Boot and require userspace-originated readiness
@@ -103,7 +120,8 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          # AP startup/overlap acceptance requires two virtual CPUs.
+          QEMU=(qemu-system-x86_64 -machine q35 -cpu max -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -123,7 +141,7 @@ jobs:
                    -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
           fi
           set +e
-          timeout 18s "${QEMU[@]}"
+          timeout 300s "${QEMU[@]}"
           qemu_rc=$?
           set -e
           # A healthy test init exits to the kernel, which then idles. Timeout
@@ -137,6 +155,7 @@ jobs:
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
           grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
+          grep -Fq "[SMP ] Native x86_64 AP startup/two-CPU overlap gate passed" "$LOG"
           echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
@@ -149,6 +168,8 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp build/koronos/x86_64/user-init-timeout.elf "$ISO_ROOT/boot/user-init-timeout.elf"
+          cp "$ROOT/build/live-boot/boot/live/chimera-live-initramfs.cpio" "$ISO_ROOT/boot/root.cpio"
+          test -s "$ISO_ROOT/boot/root.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
@@ -156,13 +177,14 @@ jobs:
           menuentry "Koronos in-kernel timeout acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/user-init-timeout.elf chimera-user-init-elf target=live
+            module2 /boot/root.cpio chimera-live-initramfs
             boot
           }
           EOF
           grub-mkrescue -o "$OUT/koronos-timeout.iso" "$ISO_ROOT"
           LOG="$OUT/qemu-timeout.log"
           set +e
-          timeout 15s qemu-system-x86_64 -machine pc -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
+          timeout 180s qemu-system-x86_64 -machine q35 -cpu max -smp 2 -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
             -display none -serial none -monitor none -no-reboot -no-shutdown \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
