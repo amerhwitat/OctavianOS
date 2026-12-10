@@ -208,11 +208,11 @@ static void xapic_init() {
 
 static void xapic_send_all_except_self(uint32_t icr_low) {
     uint64_t wait = 0;
-    while ((lapic_read(0x300u) & (1u << 12u)) && wait++ < 200000000ull) pause_cpu();
+    while ((lapic_read(0x300u) & (1u << 12u)) && wait++ < 2000000ull) pause_cpu();
     lapic_write(0x310u, 0u); /* destination ignored under shorthand */
     lapic_write(0x300u, icr_low);
     wait = 0;
-    while ((lapic_read(0x300u) & (1u << 12u)) && wait++ < 200000000ull) pause_cpu();
+    while ((lapic_read(0x300u) & (1u << 12u)) && wait++ < 2000000ull) pause_cpu();
 }
 
 static void x2apic_init() {
@@ -250,14 +250,16 @@ extern "C" int koronos_smp_selftest(void) {
     bool tsc_overlap = false;
     bool pass = false;
 
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        if (attempt == 1) {
-            /* A vCPU that advertises x2APIC can still fail to accept the MSR
-             * interface under TCG. Fall back to the legacy MMIO path once
-             * before declaring the AP unreachable. */
-            if (!has_xapic || !use_x2apic) break;
-            debug_write("[SMP ] x2APIC AP not online; retrying with xAPIC MMIO fallback");
-            use_x2apic = false;
+    /* A vCPU that advertises x2APIC can still miss an INIT/SIPI pair under
+     * TCG, especially when the host is loaded. Retry the same x2APIC MSR
+     * sequence a few times. Do NOT downgrade an already-enabled x2APIC back
+     * to the legacy MMIO window: switching modes at runtime is not supported
+     * on this path and faults with #GP, so the CPU immediately drops into
+     * the AP-online wait. CPUs without x2APIC keep the single MMIO attempt. */
+    const int max_attempts = use_x2apic ? 4 : 1;
+    for (int attempt = 0; attempt < max_attempts; ++attempt) {
+        if (attempt > 0) {
+            debug_write("[SMP ] AP not online; retrying x2APIC INIT/SIPI bring-up");
         }
         state.ap_online = 0;
         state.start_round = 0;
