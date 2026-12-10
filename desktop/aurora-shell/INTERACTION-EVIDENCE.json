@@ -17,23 +17,23 @@
  "source_files": {
   "assets/shell.js": {
    "bytes": 47131,
-   "sha256": "6c193527e3f67af9893babe6a29629744527c5118590ca891ad09f742699e0c6"
+   "sha256": "299f28feec89959d442c23ca80393b0d74b24523d41d21eeba6c469e6c784c2a"
   },
   "assets/shell.css": {
    "bytes": 34067,
-   "sha256": "fe6376cbe1f8c2451b422e0fa63e22fd9580fb14a5588ea5f5e353e787143ebf"
+   "sha256": "226c6340fd5d694b3351f3f7a0ec3166dce6a884d5c4ecf64f065d19d8a2111c"
   },
   "assets/apps.js": {
    "bytes": 16316,
-   "sha256": "38bd22cc3493b499e02cfce8b1d89fdc3fd0e9c285899e6d6a81d6349a4c3122"
+   "sha256": "e730da2bcf1e99cdec466327ed83baa55db8d90bbf60b5515e551917b356aada"
   },
   "assets/apps-gadgets.js": {
    "bytes": 7807,
-   "sha256": "fe5b2955dc89f4d4479a9a50261229ae698ec9354dc576c16f84390a45005cbc"
+   "sha256": "b213e3e2ecb6658bcd0a46e422d73b7217a31f8361246e51b94d0afc40b8fd53"
   },
   "index.html": {
    "bytes": 2788,
-   "sha256": "217dad3cebe3dffcfade0997b549b3502317a71fa3b6c4fef15f1940c53e21aa"
+   "sha256": "b45d10484d958ff06b94b2c08c17e7d1e458d77c2d6f656f0f796005049fba79"
   }
  },
  "checks": {
