@@ -54,6 +54,25 @@
   };
 
   // ------------------------------------------------------------------ storage
+  // W2K-inspired per-user click sensitivity, bounded to a usable range.
+  function desktopClickInterval() {
+    try {
+      const value = Number(localStorage.getItem("aurora.doubleClickMs"));
+      return Number.isFinite(value) && value >= 150 && value <= 1000 ? value : 280;
+    } catch (error) {
+      return 280;
+    }
+  }
+
+  function desktopClickDistance() {
+    try {
+      const value = Number(localStorage.getItem("aurora.doubleClickDistancePx"));
+      return Number.isFinite(value) && value >= 2 && value <= 16 ? value : 6;
+    } catch (error) {
+      return 6;
+    }
+  }
+
   function load(key, fallback) {
     try {
       const raw = localStorage.getItem("aurora." + key);
@@ -233,6 +252,33 @@
     renderIcons();
   }
 
+  function moveDesktopIcon(sourceId, targetId) {
+    if (!sourceId || sourceId === targetId) return;
+    const list = desktopIcons().slice();
+    const from = list.findIndex((item) => item.id === sourceId);
+    if (from < 0) return;
+    const [item] = list.splice(from, 1);
+    const to = targetId ? list.findIndex((entry) => entry.id === targetId) : -1;
+    list.splice(to < 0 ? list.length : to, 0, item);
+    setDesktopIcons(list);
+    select(sourceId);
+  }
+
+  function addDesktopShortcut(appId, titleText) {
+    if (!appId) return;
+    const list = desktopIcons().slice();
+    if (list.some((item) => item.app === appId)) {
+      toast("Shortcut already exists on the desktop");
+      return;
+    }
+    const app = state.apps.find((item) => item.id === appId);
+    const id = "shortcut-" + appId.replace(/[^a-z0-9_-]/gi, "-") + "-" + Date.now();
+    list.push({ id, name: titleText || (app && app.name) || appId,
+      app: appId, glyph: (app && app.glyph) || "▣", shortcut: true });
+    setDesktopIcons(list);
+    toast("Application shortcut added to desktop");
+  }
+
   function renderIcons() {
     const host = $("#desktopIcons");
     if (!host) return;
@@ -246,6 +292,22 @@
     const node = el("div", "icon");
     node.dataset.iconId = icon.id;
     node.tabIndex = 0;
+    node.draggable = true;
+    node.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("application/x-octavian-icon", icon.id);
+      event.dataTransfer.effectAllowed = "move";
+      node.classList.add("dragging");
+    });
+    node.addEventListener("dragend", () => node.classList.remove("dragging"));
+    node.addEventListener("dragover", (event) => {
+      if (event.dataTransfer.types.includes("application/x-octavian-icon")) event.preventDefault();
+    });
+    node.addEventListener("drop", (event) => {
+      const sourceId = event.dataTransfer.getData("application/x-octavian-icon");
+      if (!sourceId) return;
+      event.preventDefault(); event.stopPropagation();
+      moveDesktopIcon(sourceId, icon.id);
+    });
     const glyph = artNode(icon, "glyph");
     if (!icon.image) {
       glyph.style.setProperty("--tile-a", (icon.tile && icon.tile[0]) || "#2f7cf6");
@@ -259,13 +321,18 @@
     // the count so the native dblclick event cannot fire an extra action.
     let clickTimer = null;
     let clickCount = 0;
+    let lastClickPoint = null;
     node.addEventListener("click", (event) => {
       event.stopPropagation();
+      const point = { x: event.clientX, y: event.clientY };
+      if (lastClickPoint && Math.hypot(point.x - lastClickPoint.x, point.y - lastClickPoint.y) > desktopClickDistance()) clickCount = 0;
+      lastClickPoint = point;
       clickCount += 1;
       const count = clickCount;
       if (clickTimer) clearTimeout(clickTimer);
       clickTimer = setTimeout(() => {
         clickCount = 0;
+        lastClickPoint = null;
         if (count === 1) {
           const wasSelected = state.selected === icon.id;
           select(icon.id);
@@ -277,7 +344,7 @@
           select(icon.id);
           iconProperties(icon);
         }
-      }, 280);
+      }, desktopClickInterval());
     });
     node.addEventListener("contextmenu", (event) => {
       event.preventDefault();
@@ -501,6 +568,13 @@
     const maxBtn = el("button", "max", ""); maxBtn.title = "Maximise";
     lights.append(closeBtn, minBtn, maxBtn);
     const title = el("div", "title", opts.title || opts.app);
+    title.draggable = true;
+    title.title = "Drag this title to the desktop to create an application shortcut";
+    title.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("application/x-octavian-shortcut", opts.app);
+      event.dataTransfer.setData("text/plain", opts.title || opts.app);
+      event.dataTransfer.effectAllowed = "copy";
+    });
     const ctl = el("div", "winctl");
     const cMin = el("button", "", "—"); cMin.title = "Minimise";
     const cMax = el("button", "", "□"); cMax.title = "Maximise";
@@ -904,6 +978,23 @@
       if (event.target.closest("#desktop")) select(null);
     });
     document.addEventListener("keydown", shortcutHandler);
+    const desktopIconHost = $("#desktopIcons");
+    if (desktopIconHost) {
+      desktopIconHost.addEventListener("dragover", (event) => {
+        if (event.dataTransfer.types.includes("application/x-octavian-shortcut") ||
+            event.dataTransfer.types.includes("application/x-octavian-icon")) event.preventDefault();
+      });
+      desktopIconHost.addEventListener("drop", (event) => {
+        const appId = event.dataTransfer.getData("application/x-octavian-shortcut");
+        if (appId) {
+          event.preventDefault();
+          addDesktopShortcut(appId, event.dataTransfer.getData("text/plain"));
+          return;
+        }
+        const iconId = event.dataTransfer.getData("application/x-octavian-icon");
+        if (iconId) { event.preventDefault(); moveDesktopIcon(iconId, null); }
+      });
+    }
     document.addEventListener("wheel", (event) => {
       if (!event.ctrlKey || !event.target.closest("#desktop")) return;
       event.preventDefault();

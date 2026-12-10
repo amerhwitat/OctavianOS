@@ -88,6 +88,8 @@ jobs:
               assert Path(path).is_file(), f"missing desktop source: {path}"
           print("Desktop contracts valid; native session launch is not claimed.")
           PY
+      - name: Test desktop interaction, scrollbars, icon views and drag/drop
+        run: node tests/desktop/test-interaction-contract.mjs
       - name: Validate all four desktop session manifests
         run: |
           set -euo pipefail
