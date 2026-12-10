@@ -36,8 +36,21 @@ jobs:
       - name: Install kernel, ISO and QEMU tools
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
-          sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
+          # ubuntu-latest now ships Ubuntu 26.04 ("resolute"). The archive mirror
+          # occasionally drops a connection mid-index, which previously failed a
+          # single matrix leg before any test ran. Retry index refresh and the
+          # install instead of failing the whole case on a transient network hit.
+          sudo apt-get update -o Acquire::Retries=5 || true
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y --no-install-recommends               nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin               xorriso mtools qemu-system-x86 ovmf busybox-static cpio; then
+              ok=1; break
+            fi
+            echo "apt install attempt $attempt failed; refreshing indexes and retrying" >&2
+            sleep 15
+            sudo apt-get update -o Acquire::Retries=5 || true
+            ok=0
+          done
+          [ "${ok:-0}" = 1 ] || { echo "ERROR: dependency installation failed after retries" >&2; exit 1; }
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
