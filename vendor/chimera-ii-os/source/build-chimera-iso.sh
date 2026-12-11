@@ -16,6 +16,7 @@ Options:
   --storage-auto              Automatically select a writable build-storage location when needed.
   --storage PATH              Place build intermediates and ISO output under PATH.
   --full                      Clean state, disable resume, refresh catalogs, and rebuild Docker without cache.
+  --no-docker                 Skip Docker image generation/publishing; requires the configured image to exist locally (same behavior as --iso-only).
   --skip-native-iso           Skip the additional boot/iso/build-iso.sh native ISO pipeline.
   --install-build-deps        Opt in to host build-tool installation; tries alternate available package managers if one fails.
 
@@ -229,7 +230,7 @@ while [[ $# -gt 0 ]]; do
     --refresh-online-catalogs|--refresh-isa-catalog) REFRESH_ONLINE_CATALOGS=1; shift;;
     --sync-dos-payloads) DOS_FETCH_ON_BUILD=1; shift;;
     --docker-only) BUILD_ISO=0; shift;;
-    --iso-only) BUILD_DOCKER=0; shift;;
+    --iso-only|--no-docker) BUILD_DOCKER=0; shift;;
     --resume) RESUME_BUILD=1; shift;;
     --clean-state) CLEAN_STATE=1; shift;;
     --full) FULL_BUILD=1; shift;;
@@ -408,14 +409,26 @@ is_wsl(){ grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null || [[ -n "${WSL_IN
 choose_storage(){
   local need="${1:-20}"; local best="" free path
   if is_wsl; then
-    for path in /mnt/*; do
+    # Prefer Linux-native storage (ext4) over /mnt/<drive> (drvfs/9p). Exporting
+    # a multi-GiB rootfs and running mksquashfs on a Windows bind mount is an
+    # order of magnitude slower and previously made the build look hung.
+    for path in "$HOME" /var/tmp /srv; do
       [[ -d "$path" ]] || continue
       free="$(free_gib "$path")"
       ((free>=need)) || continue
       is_writable_dir "$path" || { log_warning "Skipping non-writable storage candidate: $path"; continue; }
-      [[ "$path" != /mnt/c ]] || continue
       best="$path"; break
     done
+    if [[ -z "$best" ]]; then
+      for path in /mnt/*; do
+        [[ -d "$path" ]] || continue
+        free="$(free_gib "$path")"
+        ((free>=need)) || continue
+        is_writable_dir "$path" || { log_warning "Skipping non-writable storage candidate: $path"; continue; }
+        [[ "$path" != /mnt/c ]] || continue
+        best="$path"; break
+      done
+    fi
   else
     while read -r path; do
       free="$(free_gib "$path")"
@@ -643,6 +656,26 @@ export_rootfs(){
   mkdir -p "$ROOTFS_DIR"/{run,tmp,var/log,var/cache,var/tmp,var/spool}
   chmod 1777 "$ROOTFS_DIR/tmp" "$ROOTFS_DIR/var/tmp" 2>/dev/null || true
   rm -rf -- "$ROOTFS_DIR/var/lib/apt/lists/"* "$ROOTFS_DIR/root/.cache" 2>/dev/null || true
+
+  # Strip build-only scaffolding and host credentials before the rootfs is
+  # packed into SquashFS. The Docker image intentionally clones every upstream
+  # repository under /build/repos and keeps a CMake build tree under /src; those
+  # are compile inputs, not runtime payloads. Shipping them duplicated hundreds
+  # of megabytes, created very deep Joliet paths and copied a host .npmrc/.ssh
+  # into the image. Keep /src source trees, remove only build outputs.
+  local before_bytes after_bytes
+  before_bytes="$(du -sB1 "$ROOTFS_DIR" 2>/dev/null | awk '{print $1}')"
+  rm -rf -- "$ROOTFS_DIR/build/repos" 2>/dev/null || true
+  find "$ROOTFS_DIR/src" -type d -name build -prune -exec rm -rf {} + 2>/dev/null || true
+  find "$ROOTFS_DIR/src" -type d -name .git -prune -exec rm -rf {} + 2>/dev/null || true
+  find "$ROOTFS_DIR/src" -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+  rm -rf -- "$ROOTFS_DIR/root/.ssh" "$ROOTFS_DIR/root/.npm" "$ROOTFS_DIR/root/.npmrc" \
+            "$ROOTFS_DIR/root/.cache" "$ROOTFS_DIR/root/.gitconfig" 2>/dev/null || true
+  after_bytes="$(du -sB1 "$ROOTFS_DIR" 2>/dev/null | awk '{print $1}')"
+  if [[ "$before_bytes" =~ ^[0-9]+$ && "$after_bytes" =~ ^[0-9]+$ ]]; then
+    log_info "Rootfs sanitized: removed $(( (before_bytes - after_bytes) / 1024 / 1024 )) MiB of build-only scaffolding."
+  fi
+
   [[ -d "$ROOTFS_DIR/bin" || -d "$ROOTFS_DIR/usr/bin" ]] || {
     log_error 'Rootfs export is incomplete'
     exit 1
@@ -1441,9 +1474,11 @@ build_iso(){
     exit 1
   fi
 
+  local xorriso_opts=( -rockridge on -joliet on )
   grub-mkrescue \
       -o "$iso" \
       "$ISO_DIR" \
+      -- "${xorriso_opts[@]}" \
       2>&1 | tee "$LOG_DIR/grub-mkrescue.log"
 
   [[ -s "$iso" ]] || {
@@ -1610,10 +1645,22 @@ print(f"[COMMANDS] catalogued={len(rows)} native={len(actual_native)} compatibil
 PYCOMMANDS
 }
 build_command_runtime(){
-  log_info "Compiling and staging native command multicall binary and compatibility registry"
+  log_info "Compiling and staging native command multicall binary, compatibility registry, and Arabic UTF-8 launchers"
   CHIMERA_ROOTFS_DIR="$ROOTFS_DIR" bash "$SCRIPT_DIR/tools/build-chimera-command-compat.sh"
   [[ -x "$ROOTFS_DIR/usr/bin/chimera-cmd" ]] || { log_error "Native command binary was not generated"; return 1; }
   log_info "Native command binary staged at $ROOTFS_DIR/usr/bin/chimera-cmd"
+
+  install -D -m 0644 "$SCRIPT_DIR/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$ROOTFS_DIR/etc/profile.d/chimera-utf8-profile.sh"
+  install -D -m 0644 "$SCRIPT_DIR/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$ROOTFS_DIR/etc/profile.d/chimera-arabic-commands.sh"
+  install -D -m 0644 "$SCRIPT_DIR/config/fonts/free-fonts.json" "$ROOTFS_DIR/usr/share/chimera/fonts/free-fonts.json"
+  install -D -m 0644 "$SCRIPT_DIR/config/i18n/arabic-command-aliases.json" "$ROOTFS_DIR/usr/share/chimera/i18n/arabic-command-aliases.json"
+  python3 "$SCRIPT_DIR/tools/i18n/build_arabic_commands.py" --destdir "$ROOTFS_DIR" || { log_error "Arabic command launcher generation failed"; return 1; }
+  [[ -x "$ROOTFS_DIR/usr/bin/عرض" && -x "$ROOTFS_DIR/usr/bin/حذف" ]] || { log_error "Arabic command launchers were not staged"; return 1; }
+  bash -n "$ROOTFS_DIR/etc/profile.d/chimera-utf8-profile.sh" "$ROOTFS_DIR/etc/profile.d/chimera-arabic-commands.sh" || { log_error "UTF-8/Arabic shell profiles failed bash syntax validation"; return 1; }
+  dash -n "$ROOTFS_DIR/etc/profile.d/chimera-utf8-profile.sh" "$ROOTFS_DIR/etc/profile.d/chimera-arabic-commands.sh" || { log_error "UTF-8/Arabic shell profiles failed POSIX shell syntax validation"; return 1; }
+  python3 -m json.tool "$ROOTFS_DIR/usr/share/chimera/fonts/free-fonts.json" >/dev/null
+  python3 -m json.tool "$ROOTFS_DIR/usr/share/chimera/i18n/arabic-command-aliases.json" >/dev/null
+  log_info "UTF-8 profiles, free-font catalog, Arabic command launchers and registries staged"
 }
 
 stage_terminal_shell_suite(){
