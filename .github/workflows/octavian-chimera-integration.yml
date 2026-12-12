@@ -86,11 +86,19 @@ jobs:
     steps:
       - name: Check out OctavianOS
         uses: actions/checkout@v4
-      - name: Check out current ChimeraIIOS source
+      - name: Read the pinned ChimeraIIOS source revision
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision="$(tr -d '[:space:]' < vendor/chimera-ii-os/UPSTREAM_REVISION)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Invalid vendored UPSTREAM_REVISION: $revision"; exit 1; }
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out the exact pinned ChimeraIIOS source
         uses: actions/checkout@v4
         with:
           repository: amerhwitat/ChimeraIIOS
-          ref: main
+          ref: ${{ steps.upstream.outputs.revision }}
           path: upstream-chimera
       - name: Set up Python
         uses: actions/setup-python@v5
