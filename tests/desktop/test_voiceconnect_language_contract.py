@@ -98,3 +98,25 @@ def test_language_switch_is_persistent_and_mirrors_layout():
     css = read(DESKTOP / "assets" / "shell.css")
     assert 'html[dir="rtl"] #taskbar' in css
     assert 'html[dir="rtl"] .term' in css
+
+
+def test_authenticated_room_directory_is_opt_in_and_persisted():
+    source = read(DESKTOP / "assets" / "voiceconnect-transport.js")
+    for token in (
+        "async discoverRooms(options)",
+        "directory_https_required",
+        "directory_token_invalid",
+        'redirect: "error"',
+        'cache: "no-store"',
+        "VC-ROOM-CACHE-1",
+        "aurora.voiceconnect.rooms.v1",
+        'this.emit("rooms"',
+    ):
+        assert token in source, token
+    # Credentials must be passed per request; they are not written to browser storage.
+    method = source[source.index("async discoverRooms(options)"):source.index("async connect(")]
+    assert "bearerToken" in method
+    assert "writeJson" in method
+    assert "Authorization" in method
+    assert "token" not in method[method.index("writeJson"):]
+
