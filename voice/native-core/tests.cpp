@@ -4,9 +4,34 @@
 #include "room_policy.h"
 #include "ice_checklist.h"
 #include "crypto.h"
+#if defined(VOICECONNECT_HAS_LIBJUICE)
+#include "ice_transport.h"
+#endif
 #include <vector>
 
+#if defined(VOICECONNECT_HAS_LIBJUICE)
+static void testNativeIceAdapter() {
+    vc::IceTransportConfig config;
+    vc::IceTransport direct(config);
+    assert(direct.valid());
+    assert(direct.state() == vc::IceTransportState::Disconnected);
+
+    config.stun_host = "stun.example.invalid";
+    config.turn_servers.push_back({"turn.example.invalid", 3478, "ephemeral-user", "ephemeral-pass"});
+    config.relay_only = true;
+    vc::IceTransport relay(config);
+    assert(relay.valid());
+    assert(!relay.relayReady());
+    const uint8_t payload = 0x5a;
+    assert(!relay.send(&payload, sizeof(payload)));
+    assert(!relay.addRemoteCandidate("candidate:1 1 udp 1 192.0.2.10 5000 typ host"));
+}
+#endif
+
 int main() {
+#if defined(VOICECONNECT_HAS_LIBJUICE)
+    testNativeIceAdapter();
+#endif
     vc::DiscoveryCache cache;
     vc::DiscoveredPeer peer;
     peer.peer_id = "peer-a";
