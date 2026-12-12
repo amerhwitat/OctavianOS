@@ -35,3 +35,8 @@ add_executable(voiceconnect_wallet_review_test ../wallet/tests.cpp ../wallet/tra
 target_include_directories(voiceconnect_wallet_review_test PRIVATE ../wallet)
 target_compile_features(voiceconnect_wallet_review_test PRIVATE cxx_std_17)
 add_test(NAME voiceconnect_wallet_review COMMAND voiceconnect_wallet_review_test)
+
+install(FILES THIRD_PARTY_NOTICES.md
+  DESTINATION share/doc/voiceconnect)
+install(FILES licenses/libjuice/LICENSE
+  DESTINATION share/licenses/voiceconnect/libjuice)
