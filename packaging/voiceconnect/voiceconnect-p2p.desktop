@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VoiceConnect P2P
+Comment=Peer-to-peer voice and messaging
+Exec=voiceconnect
+TryExec=voiceconnect
+Icon=voiceconnect
+Terminal=false
+Categories=Network;InstantMessaging;AudioVideo;
+MimeType=x-scheme-handler/voiceconnect;
