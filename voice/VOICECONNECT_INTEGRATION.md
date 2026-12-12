@@ -19,6 +19,12 @@ The current upstream implementation is not a production-complete replacement for
 
 Discovery is not authentication: Internet peers stay pending until identity verification and explicit user approval. No auto-connect, auto-answer, silent recording or embedded shared TURN credentials are permitted.
 
+## Native ICE adapter
+
+The OS-shared C++17 core now vendors the VoiceConnect libjuice v1.7.6 adapter (`ice_transport.h/.cpp`), pins upstream through CMake FetchContent, and tests both agent lifecycle and the fail-closed relay-only guard. The adapter supports STUN, authenticated UDP TURN, SDP and trickled candidates. Its `relay_only` option rejects non-relay candidates and blocks data sends until the selected pair is relay/relay. MPL-2.0 notices and license text are included under `voice/native-core/`.
+
+This is a reusable native transport component, not yet a production OS call runtime: the OS frontends do not yet route their microphone/audio engine through the ICE agent, authenticated native signaling, or an audited DTLS-SRTP media stack. Do not infer that native calls are relay-only or end-to-end encrypted until those integrations and two-device relay tests pass.
+
 ## Acceptance gates
 
 1. Build the OS package and verify app metadata, icon, launch URI and dependency closure.
