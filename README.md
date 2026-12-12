@@ -198,3 +198,8 @@ Supported choices are `aurora`, `marine`, `freexp`, and `freewin11`. The native 
 - [Public desktop gallery](https://amerhwitat.github.io/apps/desktop-showcase/)
 
 **Runtime boundary:** the native GTK shell and browser previews are desktop personalities running through the host's X11/GTK stack. Native Koronos Wayland compositor startup, real service-backed widgets, and boot-time desktop handoff remain separate acceptance gates. A profile being selectable does not mean its native compositor session has passed boot/runtime verification. Optional application catalogue entries identify open-source package providers; they are not claims that every application is installed in the ISO.
+
+
+## VoiceConnect P2P networking profile
+
+The Aurora desktop carries the VoiceConnect browser transport and its credential-free OS profile. The transport requests single-use rendezvous tickets and short-lived coturn credentials from authenticated HTTPS endpoints; the bearer token must be supplied by the OS credential broker at runtime. No public relay, user account, token, TURN password or peer address is bundled. Install the profile and optional launcher with `bash packaging/voiceconnect/install-profile.sh` (or set `DESTDIR` for image staging). See [VoiceConnect ICE/TURN integration](docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) for platform acceptance gaps.
