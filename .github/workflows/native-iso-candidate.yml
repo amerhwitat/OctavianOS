@@ -137,7 +137,7 @@ jobs:
           # the boot sequence and produced false negatives.
           booted=false
           for _ in $(seq 1 120); do
-            if grep -Fq "[KRN ] KORONOS READY" build/native-iso/qemu-debugcon.log 2>/dev/null && grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12" build/native-iso/qemu-serial.log 2>/dev/null; then
+            if grep -Fq "[KRN ] KORONOS READY" build/native-iso/qemu-debugcon.log 2>/dev/null && tr -s '[:space:]' ' ' < build/native-iso/qemu-serial.log | grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12" 2>/dev/null; then
               booted=true
               break
             fi
