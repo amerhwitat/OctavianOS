@@ -2,7 +2,7 @@
 /* Freestanding ring-3 init payload helpers for native Koronos targets.
  *
  * These payloads enter through the Linux x86-64 SYSCALL compatibility ABI:
- *   read=0, getpid=39, write=1, sched_yield=24, exit=60.
+ *   getpid=39, write=1, sched_yield=24, exit=60.
  * Do not pass Chimera's semantic syscall IDs directly to SYSCALL: that entry
  * translates Linux syscall numbers before dispatch. No libc, CRT or stack
  * protector is linked into these freestanding payloads.
@@ -16,17 +16,17 @@
 #error "CHIMERA_TARGET_NAME must be defined (live|installer|recovery)"
 #endif
 
-#define LINUX_X86_64_SYS_READ 0
 #define LINUX_X86_64_SYS_WRITE 1
+#define LINUX_X86_64_SYS_READ 0
 #define LINUX_X86_64_SYS_GETPID 39
 #define LINUX_X86_64_SYS_YIELD 24
 #define LINUX_X86_64_SYS_EXIT 60
 
-static void init_int80(void) {
+static inline void init_int80(void) {
     __asm__ volatile("int $0x80" ::: "memory");
 }
 
-static long init_syscall1(long number) {
+static inline long init_syscall1(long number) {
     register long rax __asm__("rax") = number;
     __asm__ volatile("syscall"
                      : "+a"(rax)
@@ -35,7 +35,7 @@ static long init_syscall1(long number) {
     return rax;
 }
 
-static long init_syscall3(long number, long arg1, long arg2, long arg3) {
+static inline long init_syscall3(long number, long arg1, long arg2, long arg3) {
     register long rax __asm__("rax") = number;
     register long rdi __asm__("rdi") = arg1;
     register long rsi __asm__("rsi") = arg2;
@@ -47,20 +47,20 @@ static long init_syscall3(long number, long arg1, long arg2, long arg3) {
     return rax;
 }
 
-static long init_getpid(void) {
+static inline long init_getpid(void) {
     return init_syscall1(LINUX_X86_64_SYS_GETPID);
 }
-static void init_yield(void) {
+static inline void init_yield(void) {
     (void)init_syscall1(LINUX_X86_64_SYS_YIELD);
 }
-static __attribute__((unused)) long init_read(long fd, char *buffer, long length) {
-    return init_syscall3(LINUX_X86_64_SYS_READ, fd, (long)buffer, length);
-}
-static long init_write(long fd, const char *buffer, long length) {
+static inline long init_write(long fd, const char *buffer, long length) {
     return init_syscall3(LINUX_X86_64_SYS_WRITE, fd, (long)buffer, length);
 }
+static inline long init_read(long fd, char *buffer, long length) {
+    return init_syscall3(LINUX_X86_64_SYS_READ, fd, (long)buffer, length);
+}
 
-__attribute__((noreturn)) static void init_exit(long code) {
+__attribute__((noreturn)) static inline void init_exit(long code) {
     register long rax __asm__("rax") = LINUX_X86_64_SYS_EXIT;
     register long rdi __asm__("rdi") = code;
     __asm__ volatile("syscall" : "+a"(rax) : "D"(rdi) : "rcx", "r11", "memory");
@@ -68,13 +68,13 @@ __attribute__((noreturn)) static void init_exit(long code) {
     for (;;) __asm__ volatile("pause" ::: "memory");
 }
 
-static long init_strlen(const char *s) {
+static inline long init_strlen(const char *s) {
     long n = 0;
     while (s[n]) ++n;
     return n;
 }
 
-static void init_writestr(const char *s) {
+static inline void init_writestr(const char *s) {
     (void)init_write(1, s, init_strlen(s));
 }
 
@@ -82,11 +82,11 @@ static void init_writestr(const char *s) {
  * bootstrap idle loop prevents the old one-shot probe from returning to the
  * kernel and having its address space reclaimed. It is NOT a scheduler or a
  * child-process supervisor; those require resumable process contexts. */
-__attribute__((noreturn, unused)) static void init_pid1_wait(void) {
+__attribute__((noreturn)) static inline void init_pid1_wait(void) {
     for (;;) __asm__ volatile("pause" ::: "memory");
 }
 
-static void init_emit_readiness(long pid) {
+static inline void init_emit_readiness(long pid) {
     char message[96];
     long used = 0;
     long i;
