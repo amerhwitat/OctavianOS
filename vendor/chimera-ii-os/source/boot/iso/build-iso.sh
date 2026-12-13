@@ -106,6 +106,17 @@ for target in live installer recovery; do
     echo "ERROR: GRUB menu does not reference the $target user-init module" >&2; exit 2; }
 done
 
+# Stage the four native install-stack phase selectors. Each is a tiny module
+# cmdline, not a filesystem: the kernel runs the real virtio-blk installer,
+# installed-root, recovery or verify phase selected here.
+printf '%s\n' '[3b2/7] Stage native install-stack phase selectors'
+mkdir -p "$DIST/iso/boot/koronos"
+for phase in installer installed recovery verify; do
+  printf 'koronos-install-stack mode=%s\n' "$phase" > "$DIST/iso/boot/koronos/$phase.mode"
+  grep -q "koronos-install-stack mode=$phase" "$ROOT/boot/iso/grub.cfg" || {
+    echo "ERROR: GRUB menu does not reference install-stack phase $phase" >&2; exit 2; }
+done
+
 # Stage the AI knowledge database. The kernel classifies it as
 # CHIMERA_MODULE_AI_KNOWLEDGE_DB and reports its entry count on the boot trace.
 printf '%s\n' '[3c/7] Stage AI knowledge database'
@@ -132,7 +143,7 @@ MEDIA="$ROOT/build/aurora-media"
 test -s "$MEDIA/Init.mp4" || { echo "ERROR: Aurora Init.mp4 was not generated or supplied." >&2; exit 2; }
 mkdir -p "$DIST/iso/boot/visual/aurora-media"
 cp -a "$MEDIA/." "$DIST/iso/boot/visual/aurora-media/"
-for f in   backgrounds/boot.png   backgrounds/desktop.png   menus/default.png   splash/aurora-splash.png   installer/aurora-installer.png   recovery/aurora-recovery.png   diagnostics/aurora-diagnostics.png   live/aurora-live.png   mobile/aurora-mobile.png   manifest.json   progress/state.json   progress/stages.json   progress/style.json   Init.mp4; do
+for f in   backgrounds/boot.png   backgrounds/desktop.png   menus/default.png   splash/aurora-splash.png   installer/aurora-installer.png   recovery/aurora-recovery.png   diagnostics/aurora-diagnostics.png   live/aurora-live.png   mobile/aurora-mobile.png   manifest.json   progress/state.json   progress/stages.json   progress/style.json   Init.mp4   Init.frames; do
   test -s "$MEDIA/$f" || { echo "ERROR: Aurora asset missing: $MEDIA/$f" >&2; exit 2; }
 done
 cp -f "$MEDIA/backgrounds/boot.png" "$VISUAL_OUT/aurora-boot.png"
@@ -152,12 +163,22 @@ cp -f "$MEDIA/mobile/aurora-mobile.png" "$VISUAL_OUT/aurora-mobile.png"
 cp -f "$MEDIA/manifest.json" "$VISUAL_OUT/aurora-manifest.json"
 cp -f "$MEDIA/progress/"*.json "$VISUAL_OUT/"
 cp -f "$MEDIA/Init.mp4" "$VISUAL_OUT/Init.mp4"
+cp -f "$MEDIA/Init.frames" "$VISUAL_OUT/Init.frames"
+# Keep the firmware-independent SVGA intro fallback alongside the video.
+mkdir -p "$VISUAL_OUT/init-frames"
+for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  src="$MEDIA/frames/frame-$frame.png"
+  test -s "$src" || { echo "ERROR: SVGA intro fallback frame missing: $src" >&2; exit 2; }
+  cp -f "$src" "$VISUAL_OUT/init-frames/frame-$frame.png"
+done
+test -s "$VISUAL_OUT/Init.frames" || { echo "ERROR: native Init.frames module missing" >&2; exit 2; }
 
 # Hard-stage the same deterministic artwork/media in every native boot namespace.
 # This prevents Spit Fire/Jasper/GRUB from depending on a later rootfs mount.
 for stage in spitfire jasper grub koronos; do
   mkdir -p "$DIST/iso/boot/$stage"
   cp -f "$MEDIA/Init.mp4" "$DIST/iso/boot/$stage/Init.mp4"
+  cp -f "$MEDIA/Init.frames" "$DIST/iso/boot/$stage/Init.frames"
   cp -f "$VISUAL_OUT/aurora-boot.png" "$DIST/iso/boot/$stage/aurora-boot.png"
 done
 cp -f "$ROOT/boot/splash/spitfire_background.svg" "$DIST/iso/boot/spitfire/"
@@ -186,6 +207,7 @@ done
 test -s "$DIST/iso/boot/visual/aurora-media/manifest.json"
 for stage in spitfire jasper grub koronos; do
   test -s "$DIST/iso/boot/$stage/Init.mp4" || { echo "ERROR: Init.mp4 missing from $stage stage." >&2; exit 2; }
+  test -s "$DIST/iso/boot/$stage/Init.frames" || { echo "ERROR: Init.frames missing from $stage stage." >&2; exit 2; }
   test -s "$DIST/iso/boot/$stage/aurora-boot.png" || { echo "ERROR: Aurora artwork missing from $stage stage." >&2; exit 2; }
   test -s "$DIST/iso/boot/$stage/boot-artwork-manifest.json" || { echo "ERROR: artwork manifest missing from $stage stage." >&2; exit 2; }
 done
@@ -231,16 +253,17 @@ printf '%s\n' '[6/7] Master BIOS + UEFI hybrid ISO'
 command -v grub-mkrescue >/dev/null || { echo "grub-mkrescue is required." >&2; exit 2; }
 command -v xorriso >/dev/null || { echo "xorriso is required." >&2; exit 2; }
 # grub-mkrescue accepts its own options before the source tree. Do not pass
-# genisoimage/mkisofs flags such as -iso-level directly: grub-mkrescue forwards
-# them to xorriso, where they are rejected as unknown commands. Let xorriso use
-# its native defaults for a hybrid BIOS/UEFI image.
-grub-mkrescue -o "$DIST/output.iso" "$DIST/iso"
+# genisoimage/mkisofs flags such as -R/-J/-iso-level directly: grub-mkrescue
+# forwards them to xorriso, where they are rejected as unknown commands.
+# Enable Rock Ridge and Joliet with xorriso-native switches instead.
+grub-mkrescue -o "$DIST/output.iso" "$DIST/iso" -- -rockridge on -joliet on
 test -s "$DIST/output.iso"
 sha256sum "$DIST/output.iso" | tee "$DIST/output.iso.sha256"
 
 printf '%s\n' '[7/7] Inspect El Torito boot records'
 xorriso -indev "$DIST/output.iso" -report_el_torito plain -report_system_area plain | tee "$DIST/ISO-BOOT-REPORT.txt"
-printf 'ISO: %s\nKoronos: %s\nSpit Fire: %s\nAurora background: %s\nBoot video: %s\nRecovery terminal: %s\n' \
+printf 'ISO: %s\nKoronos: %s\nSpit Fire: %s\nAurora background: %s\nBoot video: %s\nNative frame sequence: %s\nRecovery terminal: %s\n' \
   "$DIST/output.iso" "$DIST/iso/boot/koronos/koronos.elf" "$DIST/iso/boot/spitfire/spitfire-stage2.bin" \
   "$DIST/iso/boot/visual/aurora-boot.png" "$DIST/iso/boot/visual/Init.mp4" \
+  "$DIST/iso/boot/visual/Init.frames" \
   "$DIST/iso/boot/recovery/chimera-recovery-initramfs.img"

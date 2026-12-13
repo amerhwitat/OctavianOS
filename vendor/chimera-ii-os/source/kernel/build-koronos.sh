@@ -23,6 +23,10 @@ BUILD="$ROOT/build/koronos/x86_64"
 mkdir -p "$BUILD"
 "$ROOT/tests/kernel/run-frame-allocator-host-tests.sh"
 bash "$ROOT/tests/kernel/run-initramfs-newc-tests.sh"
+g++ -std=c++17 -Wall -Wextra -Werror -I "$ROOT/kernel/include" "$ROOT/kernel/tests/multiboot_modules_test.cpp" "$ROOT/kernel/core/multiboot_modules.cpp" -o "$BUILD/multiboot-modules-test"
+"$BUILD/multiboot-modules-test"
+python3 "$ROOT/kernel/tests/framebuffer-contract-test.py"
+python3 "$ROOT/kernel/tests/live-keyboard-input-test.py"
 python3 "$ROOT/tools/isa/generate_registry.py"
 CXX="${CXX:-g++}"; NASM="${NASM:-nasm}"; LD="${LD:-ld}"
 # Koronos boot code must run on the architectural x86-64 baseline used by
@@ -31,7 +35,7 @@ CXX="${CXX:-g++}"; NASM="${NASM:-nasm}"; LD="${LD:-ld}"
 CXXFLAGS=(-march=x86-64 -mtune=generic -mno-bmi -mno-bmi2 -mno-avx -mno-avx2 -ffreestanding -fno-builtin -fno-exceptions -fno-rtti -fno-stack-protector -fno-pic -fno-pie -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -nostdinc++ -Wall -Wextra -I"$ROOT/kernel/include")
 rm -f "$BUILD"/*.o "$BUILD/koronos.elf"
 
-sources=(koronos initramfs_newc initramfs_fs elf64 module relocate arch_init runtime runtime_loop scheduler process process_loader thread sync timer apc dpc hardware nbit firmware device multiboot_modules parallel driver learning microkernel service object utf8 platform_features compat interrupt syscall isa_registry ai_model frame_allocator physmap address_space target_launch)
+sources=(koronos framebuffer initramfs_newc initramfs_fs elf64 module relocate arch_init runtime runtime_loop scheduler process process_loader thread sync timer apc dpc hardware nbit firmware device multiboot_modules parallel driver learning microkernel service object utf8 platform_features compat interrupt console_input syscall isa_registry ai_model frame_allocator physmap address_space target_launch)
 for src in "${sources[@]}"; do
   "$CXX" "${CXXFLAGS[@]}" -c "$ROOT/kernel/core/$src.cpp" -o "$BUILD/$src.o"
 done

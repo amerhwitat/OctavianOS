@@ -1,5 +1,6 @@
 # Koronos core objects (generated from the vendored build-koronos.sh source list)
 obj-y += koronos.o
+obj-y += framebuffer.o
 obj-y += elf64.o
 obj-y += module.o
 obj-y += relocate.o
@@ -29,6 +30,7 @@ obj-y += utf8.o
 obj-y += platform_features.o
 obj-y += compat.o
 obj-y += interrupt.o
+obj-y += console_input.o
 obj-y += syscall.o
 obj-y += isa_registry.o
 obj-y += ai_model.o

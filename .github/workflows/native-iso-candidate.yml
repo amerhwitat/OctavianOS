@@ -45,7 +45,7 @@ jobs:
       - name: Install native ISO and QEMU dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick qemu-system-x86
+          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick ffmpeg qemu-system-x86
 
       - name: Validate native ISO build inputs
         run: |
@@ -78,7 +78,7 @@ jobs:
           xorriso -indev "$iso" -report_el_torito plain -report_system_area plain | tee build/native-iso/iso-boot-report.txt
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
+          for path in /boot/visual/Init.frames /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
             out="$tmp/$(basename "$path")"
             xorriso -osirrox on -indev "$iso" -extract "$path" "$out" >/dev/null
             test -s "$out"
@@ -95,8 +95,9 @@ jobs:
       - name: QEMU kernel boot smoke (not userspace acceptance)
         run: |
           set -euo pipefail
-          monitor="$RUNNER_TEMP/octavian-qemu-monitor.sock"
-          rm -f "$monitor" build/native-iso/qemu-debugcon.log
+          monitor_dir="$(mktemp -d /tmp/kq.XXXXXX)"
+          monitor="$monitor_dir/m"
+          rm -f build/native-iso/qemu-debugcon.log
           timeout 35s qemu-system-x86_64 \
             -machine pc -m 1024 -smp 1 -accel tcg -boot order=d,menu=on \
             -display none -serial file:build/native-iso/qemu-serial.log -monitor "unix:$monitor,server,nowait" \
@@ -104,7 +105,7 @@ jobs:
             -debugcon file:build/native-iso/qemu-debugcon.log \
             -global isa-debugcon.iobase=0xe9 >build/native-iso/qemu.log 2>&1 &
           qemu_pid=$!
-          cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; }
+          cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; rm -rf "$monitor_dir"; }
           trap cleanup EXIT
           python3 - "$monitor" <<'PY'
           import socket, sys, time
@@ -163,7 +164,15 @@ jobs:
           s.sendall(b"quit\n")
           s.close()
           PY
-          echo "QEMU reached KORONOS READY; this is a kernel boot smoke only, not target userspace acceptance."
+          for _ in $(seq 1 40); do
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then break; fi
+            sleep 0.25
+          done
+          if kill -0 "$qemu_pid" 2>/dev/null; then kill "$qemu_pid" 2>/dev/null || true; fi
+          wait "$qemu_pid" 2>/dev/null || true
+          qemu_pid=""
+          tr -s '[:space:]' ' ' < build/native-iso/qemu-serial.log | grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12"
+          echo "QEMU reached KORONOS READY and rendered Init.frames; this is a kernel boot smoke only, not target userspace acceptance."
 
       - name: Preserve fail-closed production release status
         if: always()

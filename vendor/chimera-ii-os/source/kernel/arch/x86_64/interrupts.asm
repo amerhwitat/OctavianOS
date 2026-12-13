@@ -21,9 +21,9 @@ chimera_isr_%+v:
 %assign v v+1
 %endrep
 
-; IRQ0 is the only interrupt enabled while a userspace image runs. The TSS
-; switches to RSP0 before this stub; swapgs establishes the kernel GS state.
-; A timeout aborts the user continuation and returns to the saved kernel call
+; IRQ0 timer, IRQ1 PS/2 keyboard and IRQ4 COM1 remain enabled while a userspace
+; image runs. IRQ0 uses the deadline-aware stub; keyboard/serial use the common
+; dispatcher. The TSS switches to RSP0 before entry. A timeout aborts the user continuation and returns to the saved kernel call
 ; frame instead of IRETQ'ing back into the expired user process.
 extern koronos_user_timeout_irq
 extern koronos_user_timeout_abort

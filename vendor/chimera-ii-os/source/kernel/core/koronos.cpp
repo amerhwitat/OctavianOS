@@ -15,6 +15,7 @@
 #include "chimera/service.h"
 #include "chimera/platform_features.h"
 #include "chimera/process.h"
+#include "chimera/framebuffer.h"
 
 extern "C" void koronos_outb(uint16_t port, uint8_t value);
 extern "C" void koronos_target_log(const char *message);
@@ -159,6 +160,7 @@ static void console_u32_raw(uint32_t v) {
 
 static void console_progress(uint32_t percent, const char *label) {
     if (percent > 100u) percent = 100u;
+    koronos_framebuffer_progress(percent, label);
     const uint32_t filled = (percent * 20u) / 100u;
     console_raw("[PROG] [");
     for (uint32_t i = 0; i < 20u; ++i) console_raw(i < filled ? "#" : "-");
@@ -462,6 +464,16 @@ extern "C" void koronos_syscall_trace(const char *message) {
     debugcon_write(message);
 }
 
+extern "C" void koronos_console_write_bytes(const uint8_t *bytes, uint64_t length) {
+    if (!bytes) return;
+    koronos_framebuffer_console_write(bytes, length);
+    for (uint64_t i = 0; i < length; ++i) {
+        char one[2] = {static_cast<char>(bytes[i]), 0};
+        vga_write(one);
+        serial_write8(bytes[i]);
+    }
+}
+
 extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length) {
     koronos_syscall_trace("[SYSC] WRITE entered kernel copy path");
     if (length == 0) return 0;
@@ -477,8 +489,9 @@ extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length)
     }
     koronos_syscall_trace("[SYSC] WRITE user range validated");
     const auto *bytes = reinterpret_cast<const uint8_t *>(static_cast<uintptr_t>(address));
-    koronos_syscall_trace("[SYSC] WRITE copying bytes to debug console");
-    for (uint64_t i = 0; i < length; ++i) debugcon_write8(bytes[i]);
+    koronos_framebuffer_console_write(bytes, length);
+    koronos_syscall_trace("[SYSC] WRITE copying bytes to console");
+    koronos_console_write_bytes(bytes, length);
     /* Preserve trace causality: user readiness bytes precede kernel PID1 ACTIVE. */
     if (koronos_target_note_user_write(reinterpret_cast<const char *>(bytes), length))
         koronos_syscall_trace("[USER] target-specific readiness marker accepted");
@@ -504,9 +517,28 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
     }
 
     console_write("OK");
+    const int framebuffer_init = koronos_framebuffer_init(ctx->boot_info);
+    console_write(framebuffer_init == 0
+        ? "[FB  ] Multiboot2 RGB framebuffer active"
+        : "[FB  ] No supported firmware framebuffer; retaining VGA text console");
+    if (koronos_framebuffer_ready()) {
+        console_write("[FB  ] Native loading surface rendered at firmware-selected resolution");
+    }
     console_progress(5, "Koronos boot context accepted");
     console_write("[HW  ] Initializing hardware...");
     uint32_t modules = chimera_multiboot_scan(ctx->boot_info);
+    const chimera_boot_module *init_frames = chimera_multiboot_find(CHIMERA_MODULE_BOOT_FRAMES);
+    if (koronos_framebuffer_ready() && init_frames) {
+        const int frames_played = koronos_framebuffer_play_sequence(init_frames->base, init_frames->size);
+        if (frames_played > 0) {
+            console_write("[FB  ] Native Init.mp4 fallback frame sequence displayed: ");
+            console_u32(static_cast<uint32_t>(frames_played));
+        } else {
+            console_write("[FB  ] Init.frames module invalid; retained native loading surface");
+        }
+    } else if (koronos_framebuffer_ready()) {
+        console_write("[FB  ] Init.frames module absent; retained native loading surface");
+    }
     {
         uint32_t kb_bytes = 0;
         const uint32_t kb_entries = chimera_ai_kb_scan(&kb_bytes);
