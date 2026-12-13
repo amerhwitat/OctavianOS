@@ -11,6 +11,7 @@
 #include "chimera/frame_allocator.h"
 #include "chimera/physmap.h"
 #include "chimera/framebuffer.h"
+#include "chimera/console_input.h"
 
 namespace {
 constexpr uint64_t USER_STACK_TOP = 0x00007FFFFFFFE000ull; // Loader requires a page-aligned stack ceiling
@@ -178,6 +179,7 @@ extern "C" int koronos_target_note_user_write(const char *bytes, uint64_t length
         koronos_framebuffer_console_begin();
         static const uint8_t session_banner[] = "PID 1 READY - KORONOS LIVE SESSION\n";
         koronos_framebuffer_console_write(session_banner, sizeof(session_banner)-1u);
+        koronos_console_start();
         /* The startup deadline ends only after kernel-verified readiness.
            The current synchronous entry remains occupied by PID 1; this does
            not yet provide scheduling or child supervision. */
