@@ -95,8 +95,8 @@ def test_rtl_and_language_switch_contract():
     assert 'html[dir="rtl"] #taskbar' in css
     assert 'html[dir="rtl"] .term' in css
 
-    apps = read(DESKTOP / "assets" / "apps.js")
-    assert "A.applyLanguage" in apps
+    assert 'button.addEventListener("click"' in language
+    assert "applyLanguage(saved, false)" in language
 
 
 def test_rendezvous_uses_one_time_tickets_and_ephemeral_turn_credentials():
