@@ -197,6 +197,9 @@ def main() -> int:
             qemu_args += ["-bios", str(ovmf)]
 
         command_line = " ".join(shlex.quote(arg) for arg in qemu_args)
+        # Reset per-case evidence so a failed case cannot inherit a prior PASS.
+        init_frames_rendered = False
+        ps2_keyboard_echo_ok = None
         qmp_log.write_text(command_line + "\n", encoding="utf-8")
         with serial_trace.open("wb") as serial_handle:
             proc = subprocess.Popen(qemu_args, stdout=serial_handle, stderr=subprocess.STDOUT)
