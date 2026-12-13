@@ -114,7 +114,7 @@ jobs:
           FIRMWARE: ${{ matrix.firmware }}
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
-          set -uo pipefail
+          set -euo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
           SERIAL_LOG="$OUT/serial-$FIRMWARE.log"
