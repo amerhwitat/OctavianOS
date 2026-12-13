@@ -47,7 +47,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio ffmpeg imagemagick python3-cairosvg
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio ffmpeg imagemagick python3-cairosvg xvfb xauth
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
@@ -127,7 +127,9 @@ jobs:
           MONITOR_DIR="$(mktemp -d /tmp/kq.XXXXXX)"
           MONITOR="$MONITOR_DIR/m"
           rm -f "$SERIAL_LOG" "$LOG"
-          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial "file:$SERIAL_LOG" -monitor "unix:$MONITOR,server,nowait" -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          DISPLAY_ARGS=(-display none -vga std)
+          if [ "$FIRMWARE" = uefi ]; then DISPLAY_ARGS=(-display gtk -vga std); fi
+          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d "${DISPLAY_ARGS[@]}" -serial "file:$SERIAL_LOG" -monitor "unix:$MONITOR,server,nowait" -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -146,9 +148,18 @@ jobs:
             QEMU+=(-drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
                    -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
           fi
-          "${QEMU[@]}" >"$OUT/qemu-$FIRMWARE.log" 2>&1 &
+          if [ "$FIRMWARE" = uefi ]; then
+            setsid xvfb-run -a --server-args="-screen 0 1024x768x24" "${QEMU[@]}" >"$OUT/qemu-$FIRMWARE.log" 2>&1 &
+          else
+            "${QEMU[@]}" >"$OUT/qemu-$FIRMWARE.log" 2>&1 &
+          fi
           qemu_pid=$!
-          cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; rm -rf "$MONITOR_DIR"; }
+          cleanup() {
+            if [ "$FIRMWARE" = uefi ]; then kill -- -"$qemu_pid" 2>/dev/null || true;
+            else kill "$qemu_pid" 2>/dev/null || true; fi
+            wait "$qemu_pid" 2>/dev/null || true
+            rm -rf "$MONITOR_DIR"
+          }
           trap cleanup EXIT
           for _ in $(seq 1 180); do
             if grep -Fq "USERSPACE READY: target=$TARGET" "$LOG" 2>/dev/null; then break; fi
