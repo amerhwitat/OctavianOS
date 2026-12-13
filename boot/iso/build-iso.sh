@@ -37,6 +37,12 @@ for t in live installer recovery; do
     echo "ERROR: production init for $t was not built" >&2; exit 2; }
 done
 
+log "1b/6 building native Init.frames boot visual module"
+bash "$VENDOR/tools/aurora/build-visual-assets.sh" "$WORK/aurora-media" >"$WORK/visual-assets.log" 2>&1 || {
+  echo "ERROR: native boot visual generation failed; see $WORK/visual-assets.log" >&2; exit 2; }
+test -s "$WORK/aurora-media/Init.frames" || {
+  echo "ERROR: native Init.frames sequence missing after visual generation" >&2; exit 2; }
+
 log "2/6 building live/recovery initramfs"
 bash "$VENDOR/tools/build-live-boot-binaries.sh" >"$WORK/live-boot-build.log" 2>&1 || {
   echo "ERROR: initramfs build failed; see $WORK/live-boot-build.log" >&2; exit 2; }
@@ -48,6 +54,8 @@ mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot/koronos" "$ISO_ROOT/boot/targets"
          "$ISO_ROOT/boot/live" "$ISO_ROOT/boot/recovery" "$ISO_ROOT/boot/visual" \
          "$ISO_ROOT/install/installer"
 cp -f "$KELF" "$ISO_ROOT/boot/koronos/koronos.elf"
+cp -f "$WORK/aurora-media/Init.frames" "$ISO_ROOT/boot/visual/Init.frames"
+test -s "$ISO_ROOT/boot/visual/Init.frames"
 for t in live installer recovery; do
   cp -f "$VENDOR/build/koronos/x86_64/target-init-$t.elf" "$ISO_ROOT/boot/targets/target-init-$t.elf"
 done
