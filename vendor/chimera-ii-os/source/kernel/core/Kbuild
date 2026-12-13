@@ -1,5 +1,6 @@
 # Koronos core objects (generated from the vendored build-koronos.sh source list)
 obj-y += koronos.o
+obj-y += framebuffer.o
 obj-y += elf64.o
 obj-y += module.o
 obj-y += relocate.o
