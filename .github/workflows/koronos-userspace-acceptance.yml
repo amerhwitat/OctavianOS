@@ -124,8 +124,9 @@ jobs:
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
           SERIAL_LOG="$OUT/serial-$FIRMWARE.log"
-          MONITOR="$OUT/monitor-$FIRMWARE.sock"
-          rm -f "$SERIAL_LOG" "$MONITOR" "$LOG"
+          MONITOR_DIR="$(mktemp -d /tmp/kq.XXXXXX)"
+          MONITOR="$MONITOR_DIR/m"
+          rm -f "$SERIAL_LOG" "$LOG"
           QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial "file:$SERIAL_LOG" -monitor "unix:$MONITOR,server,nowait" -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
@@ -147,7 +148,7 @@ jobs:
           fi
           "${QEMU[@]}" >"$OUT/qemu-$FIRMWARE.log" 2>&1 &
           qemu_pid=$!
-          cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; }
+          cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; rm -rf "$MONITOR_DIR"; }
           trap cleanup EXIT
           for _ in $(seq 1 180); do
             if grep -Fq "USERSPACE READY: target=$TARGET" "$LOG" 2>/dev/null; then break; fi
