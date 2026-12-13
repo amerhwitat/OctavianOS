@@ -69,17 +69,22 @@ def test_app_requires_confirmation_and_honest_failure():
 def test_desktop_loads_transport_before_app():
     html = read(DESKTOP / "index.html")
     assert html.index("voiceconnect-transport.js") < html.index("apps-voiceconnect.js")
-    assert 'id="tbLang"' in html
+    # The Arabic/English switch is installed dynamically by its own module.
+    assert "assets/aurora-language.js" in html
+    language = read(DESKTOP / "assets" / "aurora-language.js")
+    assert 'button.id = "tbLang"' in language
+    assert "function ensureButton" in language
 
 
 def test_rtl_and_language_switch_contract():
-    shell = read(DESKTOP / "assets" / "shell.js")
-    assert "function applyLanguage" in shell
-    assert "function toggleLanguage" in shell
-    assert 'document.documentElement.dir = resolved === "ar" ? "rtl" : "ltr"' in shell
-    assert "aurora.language" in shell
-    assert "aurora:language" in shell
-    assert "applyLanguage: applyLanguage" in shell
+    language = read(DESKTOP / "assets" / "aurora-language.js")
+    assert "async function applyLanguage" in language
+    assert "function toggleLanguage" in language
+    assert 'document.documentElement.dir = resolved === "ar" ? "rtl" : "ltr"' in language
+    assert '"aurora.language"' in language or 'store("language", resolved)' in language
+    assert '"aurora:language"' in language or 'new CustomEvent("aurora:language"' in language
+    assert "window.Aurora.applyLanguage = applyLanguage" in language
+    assert "window.Aurora.toggleLanguage = toggleLanguage" in language
 
     locale = json.loads(read(ROOT / "desktop" / "localization" / "ar-SA.json"))
     assert locale["direction"] == "rtl"
@@ -107,14 +112,25 @@ def test_rendezvous_uses_one_time_tickets_and_ephemeral_turn_credentials():
         "signaling.ticket_endpoint",
         "vc-ticket.",
         "ice.credentials_endpoint",
-        "/v1/turn-credentials",
+        "async _turnCredentials()",
         "cache: \"no-store\"",
         "stripCredentials",
-        "iceTransportPolicy: \"relay\"",
+        'iceTransportPolicy: "relay"',
     ]:
         assert token in source, token
-    start = source.index("async configure(patch)")
-    end = source.index("    publicConfig() {", start)
-    configure = source[start:end]
+
+    # The endpoint is operator-configured; do not hardcode a provider URL.
+    turn_start = source.index("async _turnCredentials()")
+    turn_end = source.index("async _iceConfig(", turn_start)
+    turn = source[turn_start:turn_end]
+    assert 'fetch(endpoint, {' in turn
+    assert 'if (!/^https:\\/\\//i.test(endpoint))' in turn
+    assert 'Authorization: "Bearer " + token' in turn
+    assert "cache: \"no-store\"" in turn
+    assert "return data.iceServers.map(normaliseServer).filter(Boolean)" in turn
+
+    configure_start = source.index("async configure(patch)")
+    configure_end = source.index("    publicConfig() {", configure_start)
+    configure = source[configure_start:configure_end]
     assert "stripCredentials" in configure
     assert "credential" not in configure.lower() or "stripCredentials" in configure
