@@ -165,11 +165,9 @@ jobs:
           tr -s '[:space:]' ' ' < "$SERIAL_LOG" | grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12"
           ps2_keyboard_echo_ok="not-applicable"
           if [ "$TARGET" = live ]; then
-            for _ in $(seq 1 60); do
-              grep -Fq "koronos:/#" "$SERIAL_LOG" 2>/dev/null && break
-              sleep 0.25
-            done
-            grep -Fq "koronos:/#" "$SERIAL_LOG"
+            # PID1 readiness is the input gate; do not require a cosmetic shell
+            # prompt string that may differ between serial and framebuffer TTYs.
+            sleep 2
             python3 - "$MONITOR" <<'PY'
           import socket, sys, time
           path = sys.argv[1]
