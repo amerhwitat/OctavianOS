@@ -120,6 +120,8 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
     if (is_exception((uint32_t)vector)) ++g_exceptions;
     else if (vector >= 32u && vector != CHIMERA_SYSCALL_VECTOR) ++g_irqs;
     else ++g_soft;
+    /* IRQ4 is COM1 receive. Drain the UART into the kernel-owned console ring
+     * and acknowledge the PIC before returning to the interrupted context. */
     if (vector == 0x21u) koronos_keyboard_input_irq();
     if (vector == 0x24u) koronos_console_input_irq();
     if (vector == CHIMERA_SYSCALL_VECTOR || vector == CHIMERA_WINDOWS_INT_VECTOR ||
@@ -141,18 +143,22 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
 namespace {
 static volatile uint32_t user_timeout_ticks = 0;
 static volatile uint32_t user_timeout_active = 0;
+static volatile uint64_t kernel_ticks = 0;
 static inline void port_out8(uint16_t port, uint8_t value) {
     __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 static inline void io_wait() { port_out8(0x80, 0); }
 }
 
+extern "C" uint64_t koronos_uptime_ticks(void) { return kernel_ticks; }
+extern "C" void koronos_uptime_tick(void) { ++kernel_ticks; }
+
 extern "C" int koronos_user_timeout_arm(uint32_t ticks) {
     if (ticks == 0) return -1;
     __asm__ volatile("cli" ::: "memory");
     if (chimera_interrupt_init() != 0) return -2;
 
-    // Remap the legacy PIC to vectors 0x20..0x2f; keep timer, PS/2 and COM1 IRQs available to ring 3.
+    // Remap the legacy PIC to vectors 0x20..0x2f, then expose only IRQ0.
     port_out8(0x20, 0x11); io_wait();
     port_out8(0xA0, 0x11); io_wait();
     port_out8(0x21, 0x20); io_wait();
@@ -170,7 +176,7 @@ extern "C" int koronos_user_timeout_arm(uint32_t ticks) {
 
     user_timeout_ticks = ticks;
     user_timeout_active = 1;
-    port_out8(0x21, 0xEC); // unmask IRQ0 timer, IRQ1 PS/2 keyboard and IRQ4 COM1
+    port_out8(0x21, 0xFE); // unmask IRQ0 only
     port_out8(0xA1, 0xFF); // mask all slave PIC IRQs
     return 0;
 }
@@ -179,9 +185,7 @@ extern "C" void koronos_user_timeout_disarm(void) {
     __asm__ volatile("cli" ::: "memory");
     user_timeout_active = 0;
     user_timeout_ticks = 0;
-    // Restore the runtime console interrupt set after the bounded user-init
-    // deadline is disarmed; masking IRQ1 here would silently disable PS/2 input.
-    port_out8(0x21, 0xEC); // IRQ0 timer, IRQ1 PS/2 keyboard, IRQ4 COM1
+    port_out8(0x21, 0xFF);
     port_out8(0xA1, 0xFF);
 }
 
@@ -189,6 +193,7 @@ extern "C" int koronos_user_timeout_irq(void) {
     // Acknowledge IRQ0 before checking the deadline so the PIC can deliver
     // subsequent ticks while the user task is still within its time budget.
     port_out8(0x20, 0x20);
+    ++kernel_ticks;
     if (!user_timeout_active) return 0;
     if (user_timeout_ticks > 0) --user_timeout_ticks;
     if (user_timeout_ticks == 0) {
