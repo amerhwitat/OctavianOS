@@ -152,7 +152,7 @@ extern "C" int koronos_user_timeout_arm(uint32_t ticks) {
     __asm__ volatile("cli" ::: "memory");
     if (chimera_interrupt_init() != 0) return -2;
 
-    // Remap the legacy PIC to vectors 0x20..0x2f, then expose only IRQ0.
+    // Remap the legacy PIC to vectors 0x20..0x2f; keep timer, PS/2 and COM1 IRQs available to ring 3.
     port_out8(0x20, 0x11); io_wait();
     port_out8(0xA0, 0x11); io_wait();
     port_out8(0x21, 0x20); io_wait();
@@ -170,7 +170,7 @@ extern "C" int koronos_user_timeout_arm(uint32_t ticks) {
 
     user_timeout_ticks = ticks;
     user_timeout_active = 1;
-    port_out8(0x21, 0xFE); // unmask IRQ0 only
+    port_out8(0x21, 0xEC); // unmask IRQ0 timer, IRQ1 PS/2 keyboard and IRQ4 COM1
     port_out8(0xA1, 0xFF); // mask all slave PIC IRQs
     return 0;
 }
