@@ -118,6 +118,14 @@ for cfg in boot/jasper/live.cfg boot/jasper/install.cfg boot/jasper/recovery.cfg
   cp -f "$ROOT/$cfg" "$ISO_ROOT/$cfg"
 done
 
+test -s "$ISO_ROOT/boot/visual/Init.frames" || { echo "ERROR: native Init.frames missing from ISO tree" >&2; exit 2; }
+while IFS= read -r cfg; do
+  if grep -Eq '^[[:space:]]*multiboot2[[:space:]]' "$cfg"; then
+    grep -Fq 'module2 /boot/visual/Init.frames chimera-boot-frames' "$cfg" || {
+      echo "ERROR: boot config does not pass Init.frames to Koronos: $cfg" >&2; exit 2; }
+  fi
+done < <(find "$ISO_ROOT/boot" -type f -name '*.cfg' -print)
+
 log "5/6 validating menu contract"
 grep -q "ai-knowledge-db" "$ISO_ROOT/boot/grub/grub.cfg" || { echo "ERROR: no knowledge-db module in menu" >&2; exit 2; }
 for t in live installer recovery; do
