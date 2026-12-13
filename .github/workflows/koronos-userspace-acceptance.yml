@@ -136,11 +136,12 @@ jobs:
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           set -euo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
-          LOG="$OUT/qemu-$FIRMWARE.log"
+          LOG="$OUT/debugcon-$FIRMWARE.log"
+          QEMU_LOG="$OUT/qemu-$FIRMWARE.log"
           SERIAL_LOG="$OUT/serial-$FIRMWARE.log"
           MONITOR_DIR="$(mktemp -d /tmp/kq.XXXXXX)"
           MONITOR="$MONITOR_DIR/m"
-          rm -f "$SERIAL_LOG" "$LOG"
+          rm -f "$SERIAL_LOG" "$LOG" "$QEMU_LOG"
           DISPLAY_ARGS=(-display none -vga std)
           if [ "$FIRMWARE" = uefi ]; then DISPLAY_ARGS=(-display gtk -vga std); fi
           QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d "${DISPLAY_ARGS[@]}" -serial "file:$SERIAL_LOG" -monitor "unix:$MONITOR,server,nowait" -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
@@ -270,8 +271,8 @@ jobs:
         with:
           name: userspace-${{ matrix.target }}-${{ matrix.firmware }}-logs
           path: |
+            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/debugcon-${{ matrix.firmware }}.log
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/qemu-${{ matrix.firmware }}.log
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/serial-${{ matrix.firmware }}.log
-            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/qemu-${{ matrix.firmware }}.log
             vendor/chimera-ii-os/source/build/userspace-acceptance/timeout/qemu-timeout.log
           if-no-files-found: warn
