@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "octavianos.live.desktop-selection",
   "status": "selection-contract-only",
-  "note": "This file declares requested desktop choices; it does not itself start a compositor. The live userspace must parse the Multiboot command line, validate the installed session manifest, launch the selected session, and emit a real readiness marker. The host X11 launcher can store a user preference for aurora, marine, freexp or freewin11; the boot-time native session manager does not yet consume that preference, so the boot default remains aurora. Session launch remains prototype-only.",
+  "note": "This file declares requested desktop choices; it does not itself start a compositor. The live userspace must parse the Multiboot command line, validate the installed session manifest, launch the selected session, and emit a real readiness marker. The host X11 launcher can store a user preference for aurora, marine, freexp or freewin11; the boot-time native session manager does not yet consume that preference, so the boot default remains aurora. Session launch remains prototype-only. The automatic graphical startup contract is linked at /remote/session/graphical-startup.json. It currently blocks release readiness because the native process, display, input, and network service adapters are not yet implemented; a koronos:/# prompt is only the text fallback.",
   "default": "aurora",
   "architectures": [
     "x86_64"
@@ -44,5 +44,13 @@
     "freewin11"
   ],
   "user_preference_key": "CHIMERA_DEFAULT_DESKTOP",
-  "host_preview_default_preference": "CHIMERA_DEFAULT_DESKTOP"
+  "host_preview_default_preference": "CHIMERA_DEFAULT_DESKTOP",
+  "startup_contract": "/remote/session/graphical-startup.json",
+  "prompt_is_desktop_ready": false,
+  "readiness_requires": [
+    "display-provider-ready",
+    "input-provider-ready",
+    "desktop-process-running",
+    "desktop-shell-ready-marker"
+  ]
 }
