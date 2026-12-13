@@ -45,7 +45,7 @@ jobs:
       - name: Install native ISO and QEMU dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick qemu-system-x86
+          sudo apt-get install -y nasm gcc g++ binutils grub-pc-bin grub-efi-amd64-bin grub-common grub2-common xorriso mtools dosfstools cpio gzip python3 python3-cairosvg imagemagick ffmpeg qemu-system-x86
 
       - name: Validate native ISO build inputs
         run: |
