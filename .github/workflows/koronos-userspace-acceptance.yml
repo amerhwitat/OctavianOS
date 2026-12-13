@@ -11,6 +11,9 @@ on:
       - 'vendor/chimera-ii-os/source/tests/boot/**'
       - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
       - 'vendor/chimera-ii-os/source/tools/chimera-stage-installer-media.sh'
+      - 'vendor/chimera-ii-os/source/tools/aurora/**'
+      - 'vendor/chimera-ii-os/source/tools/generate-aurora-media.sh'
+      - 'vendor/chimera-ii-os/source/desktop/aurora/assets/**'
       - '.github/workflows/koronos-userspace-acceptance.yml'
   push:
     branches: [main]
@@ -37,7 +40,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio ffmpeg imagemagick python3-cairosvg
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
@@ -48,6 +51,14 @@ jobs:
             kernel/tests/multiboot_modules_test.cpp kernel/core/multiboot_modules.cpp \
             -o /tmp/koronos-multiboot-modules-test
           /tmp/koronos-multiboot-modules-test
+      - name: Build native Init.frames visual module
+        run: |
+          cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
+          set -euo pipefail
+          bash tools/aurora/build-visual-assets.sh build/aurora-media
+          test -s build/aurora-media/Init.mp4
+          test -s build/aurora-media/Init.frames
+
       - name: Build live, installer and recovery initramfs payloads
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
@@ -66,9 +77,10 @@ jobs:
           ROOT="$PWD"
           OUT="$ROOT/build/userspace-acceptance/$TARGET"
           ISO_ROOT="$OUT/iso"
-          mkdir -p "$ISO_ROOT/boot/grub"
+          mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot/visual"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp "build/koronos/x86_64/target-init-$TARGET.elf" "$ISO_ROOT/boot/target-init-$TARGET.elf"
+          cp build/aurora-media/Init.frames "$ISO_ROOT/boot/visual/Init.frames"
           case "$TARGET" in
             live)
               cp "$ROOT/build/live-boot/boot/live/chimera-live-initramfs.cpio" "$ISO_ROOT/boot/root.cpio"
@@ -89,6 +101,7 @@ jobs:
             multiboot2 /boot/koronos.elf
             module2 /boot/target-init-$TARGET.elf chimera-user-init-elf target=$TARGET
             module2 /boot/root.cpio $ROOT_MODULE
+            module2 /boot/visual/Init.frames chimera-boot-frames
             boot
           }
           EOF
@@ -103,7 +116,10 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          SERIAL_LOG="$OUT/serial-$FIRMWARE.log"
+          MONITOR="$OUT/monitor-$FIRMWARE.sock"
+          rm -f "$SERIAL_LOG" "$MONITOR" "$LOG"
+          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial "file:$SERIAL_LOG" -monitor "unix:$MONITOR,server,nowait" -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -122,22 +138,62 @@ jobs:
             QEMU+=(-drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
                    -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
           fi
-          set +e
-          timeout 18s "${QEMU[@]}"
-          qemu_rc=$?
-          set -e
-          # A healthy test init exits to the kernel, which then idles. Timeout
-          # is therefore expected; the marker and clean-exit diagnostics are the
-          # acceptance evidence, not the QEMU process exit code. Always print the
-          # complete trace before assertions so failures can be debugged from CI.
-          if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
+          "${QEMU[@]}" >"$OUT/qemu-$FIRMWARE.log" 2>&1 &
+          qemu_pid=$!
+          cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for _ in $(seq 1 180); do
+            if grep -Fq "USERSPACE READY: target=$TARGET" "$LOG" 2>/dev/null; then break; fi
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then break; fi
+            sleep 0.25
+          done
+          cat "$LOG" 2>/dev/null || true
+          cat "$SERIAL_LOG" 2>/dev/null || true
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
-          # The target ELF must itself originate the syscall and readiness markers.
           python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
           grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
-          echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
+          grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12" "$SERIAL_LOG"
+          ps2_keyboard_echo_ok="not-applicable"
+          if [ "$TARGET" = live ]; then
+            for _ in $(seq 1 60); do
+              grep -Fq "koronos:/#" "$SERIAL_LOG" 2>/dev/null && break
+              sleep 0.25
+            done
+            grep -Fq "koronos:/#" "$SERIAL_LOG"
+            python3 - "$MONITOR" <<'PY'
+          import socket, sys, time
+          path = sys.argv[1]
+          deadline = time.monotonic() + 15
+          client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+          while True:
+              try:
+                  client.connect(path)
+                  break
+              except (FileNotFoundError, ConnectionRefusedError):
+                  if time.monotonic() >= deadline:
+                      raise SystemExit("QEMU monitor socket did not become ready")
+                  time.sleep(0.1)
+          client.settimeout(2)
+          try:
+              client.recv(4096)
+          except TimeoutError:
+              pass
+          for key in "keyboardok":
+              client.sendall(f"sendkey {key}\n".encode())
+              time.sleep(0.2)
+          client.sendall(b"sendkey ret\n")
+          client.close()
+          PY
+            for _ in $(seq 1 60); do
+              grep -Fq "keyboardok" "$SERIAL_LOG" 2>/dev/null && break
+              sleep 0.25
+            done
+            grep -Fq "keyboardok" "$SERIAL_LOG"
+            ps2_keyboard_echo_ok="true"
+          fi
+          echo "Candidate ring-3 launch, Init.frames and input checks passed target=$TARGET firmware=$FIRMWARE ps2_keyboard_echo=$ps2_keyboard_echo_ok (production desktop/service acceptance remains separate)"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
         run: |
