@@ -179,7 +179,9 @@ extern "C" void koronos_user_timeout_disarm(void) {
     __asm__ volatile("cli" ::: "memory");
     user_timeout_active = 0;
     user_timeout_ticks = 0;
-    port_out8(0x21, 0xFF);
+    // Restore the runtime console interrupt set after the bounded user-init
+    // deadline is disarmed; masking IRQ1 here would silently disable PS/2 input.
+    port_out8(0x21, 0xEC); // IRQ0 timer, IRQ1 PS/2 keyboard, IRQ4 COM1
     port_out8(0xA1, 0xFF);
 }
 
