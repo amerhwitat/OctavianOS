@@ -18,6 +18,7 @@ on:
       - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
       - 'vendor/chimera-ii-os/source/tools/chimera-stage-installer-media.sh'
       - 'vendor/chimera-ii-os/source/tools/aurora/**'
+      - 'vendor/chimera-ii-os/source/tools/runtime/check-release-firmware-matrix.py'
       - 'vendor/chimera-ii-os/source/tools/generate-aurora-media.sh'
       - 'vendor/chimera-ii-os/source/desktop/aurora/assets/**'
       - '.github/workflows/koronos-userspace-acceptance.yml'
@@ -160,7 +161,7 @@ jobs:
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
           grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
-          grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12" "$SERIAL_LOG"
+          tr -s '[:space:]' ' ' < "$SERIAL_LOG" | grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12"
           ps2_keyboard_echo_ok="not-applicable"
           if [ "$TARGET" = live ]; then
             for _ in $(seq 1 60); do
