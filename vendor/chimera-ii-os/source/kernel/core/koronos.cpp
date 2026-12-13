@@ -464,6 +464,16 @@ extern "C" void koronos_syscall_trace(const char *message) {
     debugcon_write(message);
 }
 
+extern "C" void koronos_console_write_bytes(const uint8_t *bytes, uint64_t length) {
+    if (!bytes) return;
+    koronos_framebuffer_console_write(bytes, length);
+    for (uint64_t i = 0; i < length; ++i) {
+        char one[2] = {static_cast<char>(bytes[i]), 0};
+        vga_write(one);
+        serial_write8(bytes[i]);
+    }
+}
+
 extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length) {
     koronos_syscall_trace("[SYSC] WRITE entered kernel copy path");
     if (length == 0) return 0;
@@ -480,8 +490,8 @@ extern "C" int64_t koronos_console_write_user(uint64_t address, uint64_t length)
     koronos_syscall_trace("[SYSC] WRITE user range validated");
     const auto *bytes = reinterpret_cast<const uint8_t *>(static_cast<uintptr_t>(address));
     koronos_framebuffer_console_write(bytes, length);
-    koronos_syscall_trace("[SYSC] WRITE copying bytes to debug console");
-    for (uint64_t i = 0; i < length; ++i) debugcon_write8(bytes[i]);
+    koronos_syscall_trace("[SYSC] WRITE copying bytes to console");
+    koronos_console_write_bytes(bytes, length);
     /* Preserve trace causality: user readiness bytes precede kernel PID1 ACTIVE. */
     if (koronos_target_note_user_write(reinterpret_cast<const char *>(bytes), length))
         koronos_syscall_trace("[USER] target-specific readiness marker accepted");
