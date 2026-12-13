@@ -19,6 +19,7 @@ checks = {
     "IRQ1 vector dispatch": "vector == 0x21u" in interrupt and "koronos_keyboard_input_irq()" in interrupt,
     "COM1 RX IRQ4 retained": "vector == 0x24u" in interrupt and "koronos_console_input_irq()" in interrupt,
     "PIC IRQ1 and IRQ4 unmasked": "out8(0x21u, 0xECu)" in input_cpp,
+    "timeout disarm restores keyboard and serial IRQs": "port_out8(0x21, 0xEC)" in interrupt and "koronos_user_timeout_disarm" in interrupt,
     "IDT vector 0x21 remains a normal hardware vector": "%if v = 32" in entry and "v = 33" not in entry,
     "console started after PID1 readiness": "ready_seen=1;" in target and "koronos_console_start();" in target,
     "ring3 stdin reads use console input": "frame->rdi == 0u" in syscall and "koronos_console_read_user" in syscall,
