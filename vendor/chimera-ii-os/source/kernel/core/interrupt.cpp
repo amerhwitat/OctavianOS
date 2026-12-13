@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include "chimera/interrupt.h"
 #include "chimera/compat.h"
+#include "chimera/console_input.h"
 
 /* Defined by kernel/arch/x86_64/interrupts.asm.  Keep this declaration at
  * global scope: placing it inside the anonymous namespace gives the symbol
@@ -119,6 +120,8 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
     if (is_exception((uint32_t)vector)) ++g_exceptions;
     else if (vector >= 32u && vector != CHIMERA_SYSCALL_VECTOR) ++g_irqs;
     else ++g_soft;
+    if (vector == 0x21u) koronos_keyboard_input_irq();
+    if (vector == 0x24u) koronos_console_input_irq();
     if (vector == CHIMERA_SYSCALL_VECTOR || vector == CHIMERA_WINDOWS_INT_VECTOR ||
         vector == CHIMERA_DOS_INT_VECTOR) {
         ++g_syscalls;
