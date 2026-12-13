@@ -159,6 +159,7 @@ static void console_u32_raw(uint32_t v) {
 
 static void console_progress(uint32_t percent, const char *label) {
     if (percent > 100u) percent = 100u;
+    koronos_framebuffer_progress(percent);
     const uint32_t filled = (percent * 20u) / 100u;
     console_raw("[PROG] [");
     for (uint32_t i = 0; i < 20u; ++i) console_raw(i < filled ? "#" : "-");
@@ -504,6 +505,13 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
     }
 
     console_write("OK");
+    const int framebuffer_init = koronos_framebuffer_init(ctx->boot_info);
+    console_write(framebuffer_init == 0
+        ? "[FB  ] Multiboot2 RGB framebuffer active"
+        : "[FB  ] No supported firmware framebuffer; retaining VGA text console");
+    if (koronos_framebuffer_ready()) {
+        console_write("[FB  ] Native loading surface rendered at firmware-selected resolution");
+    }
     console_progress(5, "Koronos boot context accepted");
     console_write("[HW  ] Initializing hardware...");
     uint32_t modules = chimera_multiboot_scan(ctx->boot_info);
