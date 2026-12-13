@@ -78,7 +78,7 @@ jobs:
           xorriso -indev "$iso" -report_el_torito plain -report_system_area plain | tee build/native-iso/iso-boot-report.txt
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
+          for path in /boot/visual/Init.frames /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
             out="$tmp/$(basename "$path")"
             xorriso -osirrox on -indev "$iso" -extract "$path" "$out" >/dev/null
             test -s "$out"
@@ -137,7 +137,7 @@ jobs:
           # the boot sequence and produced false negatives.
           booted=false
           for _ in $(seq 1 120); do
-            if grep -Fq "[KRN ] KORONOS READY" build/native-iso/qemu-debugcon.log 2>/dev/null; then
+            if grep -Fq "[KRN ] KORONOS READY" build/native-iso/qemu-debugcon.log 2>/dev/null && grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12" build/native-iso/qemu-serial.log 2>/dev/null; then
               booted=true
               break
             fi
@@ -163,7 +163,8 @@ jobs:
           s.sendall(b"quit\n")
           s.close()
           PY
-          echo "QEMU reached KORONOS READY; this is a kernel boot smoke only, not target userspace acceptance."
+          grep -Fq "Native Init.mp4 fallback frame sequence displayed: 12" build/native-iso/qemu-serial.log
+          echo "QEMU reached KORONOS READY and rendered Init.frames; this is a kernel boot smoke only, not target userspace acceptance."
 
       - name: Preserve fail-closed production release status
         if: always()
