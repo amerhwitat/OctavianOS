@@ -161,16 +161,16 @@ jobs:
           archive = bytearray()
 
           def add_entry(name, mode, data, ino, nlink):
-              encoded = name.encode("utf-8") + b"\\0"
+              encoded = name.encode("utf-8") + b"\0"
               fields = (ino, mode, 0, 0, nlink, 0, len(data),
                         0, 0, 0, 0, len(encoded), 0)
               archive.extend(b"070701" + b"".join(f"{value:08x}".encode("ascii") for value in fields))
               archive.extend(encoded)
-              archive.extend(b"\\0" * (-len(archive) % 4))
+              archive.extend(b"\0" * (-len(archive) % 4))
               archive.extend(data)
-              archive.extend(b"\\0" * (-len(archive) % 4))
+              archive.extend(b"\0" * (-len(archive) % 4))
 
-          add_entry("init", stat.S_IFREG | 0o755, b"#!/bin/sh\\nexit 0\\n", 1, 1)
+          add_entry("init", stat.S_IFREG | 0o755, b"#!/bin/sh\nexit 0\n", 1, 1)
           add_entry("TRAILER!!!", 0, b"", 0, 1)
           Path(sys.argv[1]).write_bytes(archive)
           PY
