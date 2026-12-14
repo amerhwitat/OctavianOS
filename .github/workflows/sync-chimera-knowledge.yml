@@ -18,7 +18,7 @@ jobs:
         with:
           repository: amerhwitat/ChimeraIIOS
           ref: main
-          path: /tmp/chimera-source
+          path: chimera-source
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -26,8 +26,8 @@ jobs:
       - name: Sync shared database and checkpoint
         run: |
           mkdir -p data/neural
-          cp /tmp/chimera-source/data/neural/knowledge_database.json data/neural/
-          cp /tmp/chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
+          cp chimera-source/data/neural/knowledge_database.json data/neural/
+          cp chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
       - name: Train Octavian's local knowledge RNN
         run: python tools/runtime/train_knowledge_rnn.py
       - name: Validate and commit
