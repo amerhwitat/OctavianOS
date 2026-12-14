@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_repository": "https://github.com/amerhwitat/ChimeraIIOS",
   "source_ref": "fix/aurora-terminal-build-deps-20261213",
-  "source_commit": "9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2",
+  "source_commit": "35d2a27cb1da266ef7333f3a857413d60d776b47",
   "snapshot_file_count": 3223,
   "includes_media": true,
   "scope": "source snapshot; not yet a compiled or runtime-integrated port",
