@@ -14,7 +14,7 @@ on:
       - "boot/iso/build-iso.sh"
       - ".github/workflows/native-iso-candidate.yml"
   push:
-    branches: [main]
+    branches: [main, fix/koronos-apic-timeout-fixture-20261214]
     paths:
       - "boot/**"
       - "kernel/**"
