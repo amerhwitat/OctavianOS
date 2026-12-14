@@ -9,6 +9,7 @@ on:
       - 'vendor/chimera-ii-os/source/boot/jasper/**'
       - 'vendor/chimera-ii-os/source/kernel/targets/**'
       - 'vendor/chimera-ii-os/source/tests/boot/**'
+      - 'vendor/chimera-ii-os/source/tests/kernel/**'
       - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
       - 'vendor/chimera-ii-os/source/tools/chimera-stage-installer-media.sh'
       - '.github/workflows/koronos-userspace-acceptance.yml'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'vendor/chimera-ii-os/source/tests/kernel/**'
       - '.github/workflows/koronos-userspace-acceptance.yml'
 
 permissions:
@@ -40,6 +42,8 @@ jobs:
           sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
+      - name: Validate single-CPU boot and SMP gate policy
+        run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && python3 tests/kernel/test_smp_boot_policy.py
       - name: Test Live and Recovery Multiboot2 module classification
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
@@ -103,7 +107,7 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          QEMU=(qemu-system-x86_64 -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -123,7 +127,7 @@ jobs:
                    -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
           fi
           set +e
-          timeout 18s "${QEMU[@]}"
+          timeout 90s "${QEMU[@]}"
           qemu_rc=$?
           set -e
           # A healthy test init exits to the kernel, which then idles. Timeout
@@ -172,7 +176,7 @@ jobs:
           set +e
           # The PIT deadline itself is 10s, but TCG on a shared runner needs a
           # larger outer budget to reach the abort path and flush the trace.
-          timeout 180s qemu-system-x86_64 -machine pc -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
+          timeout 180s qemu-system-x86_64 -machine pc -m 512M -smp 2 -cdrom "$OUT/koronos-timeout.iso" -boot d \
             -display none -serial none -monitor none -no-reboot -no-shutdown \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
