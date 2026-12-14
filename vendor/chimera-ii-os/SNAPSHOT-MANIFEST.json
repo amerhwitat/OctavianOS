@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "source_repository": "https://github.com/amerhwitat/ChimeraIIOS",
-  "source_ref": "feat/koronos-newc-initramfs-parser-20261119",
-  "source_commit": "483c9dcd15528e26a7360f2dd0d9c4e6879eb741",
-  "snapshot_file_count": 2963,
+  "source_ref": "fix/aurora-terminal-build-deps-20261213",
+  "source_commit": "9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2",
+  "snapshot_file_count": 3223,
   "includes_media": true,
   "scope": "source snapshot; not yet a compiled or runtime-integrated port",
   "history_preserved": false
