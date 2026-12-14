@@ -42,6 +42,20 @@ jobs:
           python -m unittest discover -s tests -p "test_toy_cnn.py" -v
       - name: Train local Octavian knowledge model
         run: python tools/runtime/train_knowledge_rnn.py
+      - name: Train CNN smoke model on deterministic synthetic image patterns
+        run: |
+          python tools/cognition/train_toy_cnn.py --output data/neural/trained-toy-cnn.json --epochs 30 --seed 19
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path("data/neural/trained-toy-cnn.json")
+          model=json.loads(p.read_text())
+          run={"run_id":int(os.environ["GITHUB_RUN_ID"]),"run_url":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}","status":"trained-and-validation-checked","model_family":"CNN","architecture":"4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier","checkpoint":"data/neural/trained-toy-cnn.json","checkpoint_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"metrics":model["metrics"],"scope":"synthetic geometric-pattern smoke task only; not application user-data training"}
+          Path("data/neural/cnn_training_run_latest.json").write_text(json.dumps(run,indent=2)+"\n")
+          print(json.dumps(run))
+          PY
+          python -m json.tool data/neural/trained-toy-cnn.json >/dev/null
+          python -m json.tool data/neural/cnn_training_run_latest.json >/dev/null
       - name: Persist model and provenance safely to this branch
         run: |
           mkdir -p "$RUNNER_TEMP/rnn-result"
@@ -62,7 +76,8 @@ jobs:
           run=json.loads((root/"training_run_latest.json").read_text())
           path=root/"training_runs.json"
           registry=json.loads(path.read_text())
-          cnn_run=json.loads((root/"cnn_training_run_latest.json").read_text())
+          cnn_root=Path("data/neural")
+          cnn_run=json.loads((cnn_root/"cnn_training_run_latest.json").read_text())
           registry.setdefault("cnn_runs",[])
           if not any(x.get("run_id")==cnn_run["run_id"] for x in registry["cnn_runs"]):
             registry["cnn_runs"].append(cnn_run)
@@ -81,20 +96,6 @@ jobs:
             git commit -m "chore(ai): train and record Octavian knowledge RNN"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
-      - name: Train CNN smoke model on deterministic synthetic image patterns
-        run: |
-          python tools/cognition/train_toy_cnn.py --output data/neural/trained-toy-cnn.json --epochs 30 --seed 19
-          python - <<'PY'
-          import hashlib,json,os
-          from pathlib import Path
-          p=Path("data/neural/trained-toy-cnn.json")
-          model=json.loads(p.read_text())
-          run={"run_id":int(os.environ["GITHUB_RUN_ID"]),"run_url":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}","status":"trained-and-validation-checked","model_family":"CNN","architecture":"4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier","checkpoint":"data/neural/trained-toy-cnn.json","checkpoint_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"metrics":model["metrics"],"scope":"synthetic geometric-pattern smoke task only; not application user-data training"}
-          Path("data/neural/cnn_training_run_latest.json").write_text(json.dumps(run,indent=2)+"\\n")
-          print(json.dumps(run))
-          PY
-          python -m json.tool data/neural/trained-toy-cnn.json >/dev/null
-          python -m json.tool data/neural/cnn_training_run_latest.json >/dev/null
       - uses: actions/upload-artifact@v4
         with:
           name: octavian-trained-knowledge-rnn
