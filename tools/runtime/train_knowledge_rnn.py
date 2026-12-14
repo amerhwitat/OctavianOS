@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 VENDOR=ROOT/"vendor/chimera-ii-os/source"
 sys.path.insert(0,str(VENDOR))
-from tools.cognition.trainable_rnn_lm import CharRNN, extract_strings
+from tools.cognition.trainable_rnn_lm import CharRNN, extract_strings, select_training_sequences
 SOURCES=[ROOT/"data/neural/knowledge_database.json",ROOT/"runtime/cognition/shared_curated_knowledge.json"]
 OUT=ROOT/"runtime/cognition/trained-knowledge-rnn.json"
 REGISTRY=ROOT/"runtime/cognition/training_runs.json"
@@ -17,10 +17,12 @@ def main():
   if not path.is_file(): raise SystemExit("missing reviewed training source: "+str(path))
   extract_strings(json.loads(path.read_text(encoding="utf-8")),corpus)
  corpus=list(dict.fromkeys(corpus))
+ available_sequences=len(corpus)
+ corpus=select_training_sequences(corpus,64)
  if len(corpus)<30: raise SystemExit("insufficient reviewed corpus; refusing to train")
  chars=sorted(set("".join(corpus)+" \n"))
  model=CharRNN(chars,hidden=16,seed=17)
- losses=model.train(corpus,epochs=24,learning_rate=0.01)
+ losses=model.train(corpus,epochs=12,learning_rate=0.01)
  dataset_hash=hashlib.sha256(b"".join(p.read_bytes() for p in SOURCES)).hexdigest()
  model.save(OUT,{"sources":[str(p.relative_to(ROOT)) for p in SOURCES],"training_sequences":len(corpus),
   "corpus_sha256":dataset_hash,"epochs":len(losses),"initial_mean_nll":losses[0],
