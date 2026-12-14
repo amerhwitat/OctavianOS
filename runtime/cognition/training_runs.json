@@ -76,5 +76,14 @@
       "domain-score-smoke",
       "dataset-and-checkpoint-sha256"
     ]
+  },
+  "latest_training_attempt": {
+    "run_id": 49399171782,
+    "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49399171782",
+    "status": "pending",
+    "source_commit": "9da9d7e56b77d3846314b7808572fc174fbd3857",
+    "checkpoint_created": false,
+    "metrics": null,
+    "updated_utc": "2026-12-15"
   }
 }
