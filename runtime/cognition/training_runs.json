@@ -41,5 +41,17 @@
     "deep_learning": "no validated trained weights or benchmark registered",
     "reinforcement_learning": "no reviewed environment, reward specification, training dataset, or validated policy registered"
   },
-  "evidence_boundary": "Do not treat a model registry entry, artifact, or host-side test as production OS acceptance."
+  "evidence_boundary": "Do not treat a model registry entry, artifact, or host-side test as production OS acceptance.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "One completed RNN integration run is recorded; LLM, deep learning, and reinforcement learning remain untrained."
+  }
 }
