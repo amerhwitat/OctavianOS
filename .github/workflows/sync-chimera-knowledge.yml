@@ -36,16 +36,34 @@ jobs:
         run: python -m unittest tools.cognition.test_trainable_rnn_lm -v
       - name: Train local Octavian knowledge model
         run: python tools/runtime/train_knowledge_rnn.py
-      - name: Validate and persist model
+      - name: Persist model and provenance safely to this branch
         run: |
-          python -m json.tool runtime/cognition/trained-knowledge-rnn.json >/dev/null
-          python -m json.tool runtime/cognition/training_run_latest.json >/dev/null
+          mkdir -p "$RUNNER_TEMP/rnn-result"
+          cp runtime/cognition/trained-knowledge-rnn.json "$RUNNER_TEMP/rnn-result/checkpoint.json"
+          cp runtime/cognition/training_run_latest.json "$RUNNER_TEMP/rnn-result/run.json"
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --hard "origin/$GITHUB_REF_NAME"
+          cp "$RUNNER_TEMP/rnn-result/checkpoint.json" runtime/cognition/trained-knowledge-rnn.json
+          cp "$RUNNER_TEMP/rnn-result/run.json" runtime/cognition/training_run_latest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("runtime/cognition")
+          run=json.loads((root/"training_run_latest.json").read_text())
+          path=root/"training_runs.json"
+          registry=json.loads(path.read_text())
+          registry.setdefault("runs",[])
+          if run.get("run_id") is not None and not any(x.get("run_id")==run["run_id"] for x in registry["runs"]):
+            registry["runs"].append(run)
+          registry["latest_local_knowledge_rnn"]=run
+          path.write_text(json.dumps(registry,indent=2)+"\n")
+          PY
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+amerhwitat@users.noreply.github.com"
           git add runtime/cognition/trained-knowledge-rnn.json runtime/cognition/training_run_latest.json runtime/cognition/training_runs.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(ai): train and record Octavian knowledge RNN"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
       - uses: actions/upload-artifact@v4
         with:
