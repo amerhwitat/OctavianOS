@@ -149,6 +149,11 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp build/koronos/x86_64/user-init-timeout.elf "$ISO_ROOT/boot/user-init-timeout.elf"
+          # A target=live user init is only admitted when its bounded
+          # uncompressed initramfs module is present; without it the kernel
+          # aborts at admission and never reaches the in-kernel deadline.
+          cp "$ROOT/build/live-boot/boot/live/chimera-live-initramfs.cpio" "$ISO_ROOT/boot/root.cpio"
+          test -s "$ISO_ROOT/boot/root.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
@@ -156,13 +161,18 @@ jobs:
           menuentry "Koronos in-kernel timeout acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/user-init-timeout.elf chimera-user-init-elf target=live
+            module2 /boot/root.cpio chimera-live-initramfs
             boot
           }
           EOF
+          grub-script-check "$ISO_ROOT/boot/grub/grub.cfg"
+          grep -Fq "module2 /boot/root.cpio chimera-live-initramfs" "$ISO_ROOT/boot/grub/grub.cfg"
           grub-mkrescue -o "$OUT/koronos-timeout.iso" "$ISO_ROOT"
           LOG="$OUT/qemu-timeout.log"
           set +e
-          timeout 15s qemu-system-x86_64 -machine pc -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
+          # The PIT deadline itself is 10s, but TCG on a shared runner needs a
+          # larger outer budget to reach the abort path and flush the trace.
+          timeout 180s qemu-system-x86_64 -machine pc -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
             -display none -serial none -monitor none -no-reboot -no-shutdown \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
