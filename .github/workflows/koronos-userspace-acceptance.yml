@@ -104,47 +104,7 @@ jobs:
           FIRMWARE: ${{ matrix.firmware }}
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
-          set -uo pipefail
-          OUT="$PWD/build/userspace-acceptance/$TARGET"
-          LOG="$OUT/qemu-$FIRMWARE.log"
-          DISK="$OUT/acceptance-disk.raw"
-          truncate -s 64M "$DISK"
-          QEMU=(qemu-system-x86_64 -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -drive "file=$DISK,format=raw,if=none,id=koronosdisk" -device virtio-blk-pci,drive=koronosdisk,disable-modern=on -boot d -display none -serial none -monitor none -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
-          if [ "$FIRMWARE" = uefi ]; then
-            OVMF_CODE=""
-            OVMF_VARS=""
-            for candidate in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.fd; do
-              if [ -f "$candidate" ]; then
-                vars_candidate="${candidate/CODE/VARS}"
-                if [ -f "$vars_candidate" ]; then OVMF_CODE="$candidate"; OVMF_VARS="$vars_candidate"; break; fi
-              fi
-            done
-            if [ -z "$OVMF_CODE" ] || [ -z "$OVMF_VARS" ]; then
-              echo "ERROR: matching OVMF code/vars images were not installed" >&2
-              find /usr/share -iname 'OVMF_*.fd' -print >&2 || true
-              exit 1
-            fi
-            cp "$OVMF_VARS" "$OUT/OVMF_VARS.fd"
-            QEMU+=(-drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
-                   -drive "if=pflash,format=raw,unit=1,file=$OUT/OVMF_VARS.fd")
-          fi
-          set +e
-          timeout 90s "${QEMU[@]}"
-          qemu_rc=$?
-          set -e
-          # A healthy test init exits to the kernel, which then idles. Timeout
-          # is therefore expected; the marker and clean-exit diagnostics are the
-          # acceptance evidence, not the QEMU process exit code. Always print the
-          # complete trace before assertions so failures can be debugged from CI.
-          if [ -f "$LOG" ]; then cat "$LOG"; else echo "ERROR: no debugcon trace at $LOG"; fi
-          grep -Fq "[KRN ] KORONOS READY" "$LOG"
-          grep -Fq "[NST ] SELFTEST PASS" "$LOG"
-          # The target ELF must itself originate the syscall and readiness markers.
-          python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
-          grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
-          grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
-          grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
-          echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
+          bash tools/run-koronos-userspace-acceptance.sh "$TARGET" "$FIRMWARE"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
         run: |
