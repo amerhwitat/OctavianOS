@@ -56,7 +56,7 @@ jobs:
           if run.get("run_id") is not None and not any(x.get("run_id")==run["run_id"] for x in registry["runs"]):
             registry["runs"].append(run)
           registry["latest_local_knowledge_rnn"]=run
-          registry["latest_training_attempt"]={"run_id":run.get("run_id"),"run_url":run.get("run_url"),"status":"completed","checkpoint_created":True if False else True,"metrics":run.get("training"),"checkpoint_sha256":run.get("checkpoint_sha256")}
+          registry["latest_training_attempt"]={"run_id":run.get("run_id"),"run_url":run.get("run_url"),"status":"completed","checkpoint_created":True,"metrics":run.get("training"),"checkpoint_sha256":run.get("checkpoint_sha256")}
           path.write_text(json.dumps(registry,indent=2)+"\n")
           PY
           git config user.name "github-actions[bot]"
