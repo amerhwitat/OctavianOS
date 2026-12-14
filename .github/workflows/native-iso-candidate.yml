@@ -10,6 +10,10 @@ on:
       - "desktop/**"
       - "tools/iso/**"
       - "tools/ai/**"
+      - "ISA.csv"
+      - "isa/**"
+      - "tools/isa/**"
+      - "docs/isa/**"
       - "tests/migration/**"
       - "boot/iso/build-iso.sh"
       - ".github/workflows/native-iso-candidate.yml"
@@ -54,6 +58,11 @@ jobs:
           test -s vendor/chimera-ii-os/source/kernel/build-koronos.sh
           test -s vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh
           test -s config/ai/knowledge-db.json
+          test -s ISA.csv
+          python3 -m json.tool isa/catalog.json >/dev/null
+          python3 -m json.tool isa/isa_database.json >/dev/null
+          python3 tools/isa/export_isa_csv.py --output "$RUNNER_TEMP/ISA.csv"
+          cmp --silent ISA.csv "$RUNNER_TEMP/ISA.csv"
           python3 tools/ai/knowledge_db.py validate --db config/ai/knowledge-db.json
           bash -n boot/iso/build-iso.sh
 
@@ -78,11 +87,12 @@ jobs:
           xorriso -indev "$iso" -report_el_torito plain -report_system_area plain | tee build/native-iso/iso-boot-report.txt
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for path in /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
+          for path in /payload/catalogues/ISA.csv /boot/koronos/koronos.elf /boot/targets/target-init-live.elf /boot/targets/target-init-installer.elf /boot/targets/target-init-recovery.elf /boot/live/chimera-live-initramfs.img /boot/recovery/chimera-recovery-initramfs.img /boot/grub/grub.cfg /payload/MANIFEST.json; do
             out="$tmp/$(basename "$path")"
             xorriso -osirrox on -indev "$iso" -extract "$path" "$out" >/dev/null
             test -s "$out"
           done
+          grep -Fq '"path": "ISA.csv"' "$tmp/MANIFEST.json"
           python3 - "$tmp/MANIFEST.json" <<'PY'
           import json, pathlib, sys
           p = pathlib.Path(sys.argv[1])
