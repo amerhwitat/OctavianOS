@@ -61,7 +61,7 @@ fi
 
 SECOND_QEMU=("${QEMU[@]}")
 for i in "${!SECOND_QEMU[@]}"; do
-  if [[ "${SECOND_QEMU[$i]}" == "$FIRST_LOG" ]]; then SECOND_QEMU[$i]="$SECOND_LOG"; fi
+  if [[ "${SECOND_QEMU[$i]}" == "file:$FIRST_LOG" ]]; then SECOND_QEMU[$i]="file:$SECOND_LOG"; fi
 done
 set +e
 timeout 120s "${SECOND_QEMU[@]}" -no-reboot
