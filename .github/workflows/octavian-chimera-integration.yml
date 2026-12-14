@@ -90,7 +90,7 @@ jobs:
         id: upstream
         run: |
           set -euo pipefail
-          revision="$(tr -d '\\r\\n' < vendor/chimera-ii-os/UPSTREAM_REVISION)"
+          revision="$(tr -d '\r\n' < vendor/chimera-ii-os/UPSTREAM_REVISION)"
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || {
             echo "::error::UPSTREAM_REVISION must contain one full 40-character commit SHA"
             exit 1
@@ -111,7 +111,7 @@ jobs:
       - name: Verify checked-out upstream source revision
         run: |
           set -euo pipefail
-          expected="$(tr -d '\\r\\n' < vendor/chimera-ii-os/UPSTREAM_REVISION)"
+          expected="$(tr -d '\r\n' < vendor/chimera-ii-os/UPSTREAM_REVISION)"
           actual="$(git -C upstream-chimera rev-parse HEAD)"
           test "$actual" = "$expected" || {
             echo "::error::Checked-out upstream revision $actual does not match recorded revision $expected"
