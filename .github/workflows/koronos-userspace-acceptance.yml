@@ -12,6 +12,7 @@ on:
       - 'vendor/chimera-ii-os/source/tests/kernel/**'
       - 'vendor/chimera-ii-os/source/tools/build-live-boot-binaries.sh'
       - 'vendor/chimera-ii-os/source/tools/chimera-stage-installer-media.sh'
+      - 'vendor/chimera-ii-os/source/tools/run-koronos-userspace-acceptance.sh'
       - '.github/workflows/koronos-userspace-acceptance.yml'
   push:
     branches: [main]
