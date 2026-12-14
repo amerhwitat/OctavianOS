@@ -1,0 +1,57 @@
+{
+  "schema": "OCTAVIAN-NEURAL-TRAINING-RUNS-1",
+  "repository": "amerhwitat/OctavianOS",
+  "canonical_model_id": "chimera-command-isa-char-rnn-v1",
+  "runs": [
+    {
+      "run_id": 49370843770,
+      "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49370843770",
+      "run_number": 1010,
+      "branch": "sync/chimera-pr409-859cf24-20261214",
+      "source_commit": "a6d93b4beb4a70e3a8321703fff4684a3bb6493a",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN language model",
+      "model_file_in_artifact": "cognition/trained-command-isa-rnn.json",
+      "artifact_id": 16799356160,
+      "artifact_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49370843770/artifacts/16799356160",
+      "training": {
+        "training_sequences": 400,
+        "command_rows": 4084,
+        "isa_rows": 1613,
+        "vocabulary": 78,
+        "hidden_size": 8,
+        "epochs": 2,
+        "loss_first": 1.8314065734797564,
+        "loss_last": 1.3857612643444277,
+        "corpus_sha256": "8c9af00f9c09755180aa2fd2ac4bc52945006c7cbf7551ab2ad9901066f2420e",
+        "seed": 7
+      },
+      "scope": "advisory command/ISA candidate ranking only",
+      "limitations": [
+        "small RNN; not an LLM-scale foundation model",
+        "does not create ISA semantics, verify encodings, or authorize command execution",
+        "host CI training and router smoke tests do not certify native Koronos inference or userspace readiness"
+      ],
+      "persistence": "trained weights and generated catalogs are retained in the linked GitHub Actions artifact; this JSON is the repository-side provenance record"
+    }
+  ],
+  "other_families": {
+    "LLM": "optional loopback inference adapter only; no bundled weights or fine-tuning run",
+    "deep_learning": "no validated trained weights or benchmark registered",
+    "reinforcement_learning": "no reviewed environment, reward specification, training dataset, or validated policy registered"
+  },
+  "evidence_boundary": "Do not treat a model registry entry, artifact, or host-side test as production OS acceptance.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "One completed RNN integration run is recorded; LLM, deep learning, and reinforcement learning remain untrained."
+  }
+}
