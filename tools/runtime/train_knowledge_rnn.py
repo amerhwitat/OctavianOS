@@ -24,7 +24,7 @@ def main():
  model=CharRNN(chars,hidden=16,seed=17)
  losses=model.train(corpus,epochs=12,learning_rate=0.01)
  dataset_hash=hashlib.sha256(b"".join(p.read_bytes() for p in SOURCES)).hexdigest()
- model.save(OUT,{"sources":[str(p.relative_to(ROOT)) for p in SOURCES],"training_sequences":len(corpus),
+ model.save(OUT,{"sources":[str(p.relative_to(ROOT)) for p in SOURCES],"training_sequences":len(corpus),"available_training_sequences":available_sequences,"max_sequences":64,
   "corpus_sha256":dataset_hash,"epochs":len(losses),"initial_mean_nll":losses[0],
   "final_mean_nll":losses[-1],"seed":17,"hidden_size":16,
   "scope":"small character-level vanilla RNN; advisory scoring only; not an LLM"})
