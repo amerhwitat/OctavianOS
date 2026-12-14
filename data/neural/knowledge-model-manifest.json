@@ -6,7 +6,10 @@
   "database_sha256": "managed-by-canonical-repository",
   "model_schema": "CHIMERA-CHAR-RNN-LM-1",
   "model_scope": "small character-level RNN; advisory scoring only; not a foundation LLM",
-  "integration_status": "knowledge-and-checkpoint-staged-for-runtime-training",
+  "integration_status": "shared database and seed checkpoint installed; Octavian local RNN training workflow configured; runtime inference verification pending",
   "retrieval_is_not_training": true,
-  "execute_model_output": false
+  "execute_model_output": false,
+  "local_trainer": "tools/runtime/train_knowledge_rnn.py",
+  "local_training_output": "runtime/cognition/trained-knowledge-rnn.json",
+  "sync_workflow": ".github/workflows/sync-chimera-knowledge.yml"
 }
