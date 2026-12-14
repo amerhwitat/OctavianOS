@@ -1,0 +1,82 @@
+{
+  "schema": "OCTAVIAN-MODEL-REGISTRY-1",
+  "repository": "amerhwitat/OctavianOS",
+  "updated_utc": "2026-12-14",
+  "policy": {
+    "training_offline_by_default": true,
+    "personal_data_training": false,
+    "model_outputs_advisory_only": true,
+    "kernel_inference": false,
+    "weights_storage": "versioned CI artifacts; JSON registry stores provenance and metrics"
+  },
+  "models": [
+    {
+      "model_id": "octavian-command-isa-char-rnn-v1",
+      "family": "RNN",
+      "architecture": "character-level vanilla RNN language model",
+      "status": "trained-and-roundtrip-validated",
+      "training": {
+        "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49370843770",
+        "artifact_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49370843770/artifacts/16799356160",
+        "sequences": 400,
+        "command_rows": 4084,
+        "isa_rows": 1613,
+        "vocabulary": 78,
+        "hidden_size": 8,
+        "epochs": 2,
+        "loss_first": 1.8314065734797564,
+        "loss_last": 1.3857612643444277,
+        "corpus_sha256": "8c9af00f9c09755180aa2fd2ac4bc52945006c7cbf7551ab2ad9901066f2420e",
+        "seed": 7
+      },
+      "capability": "advisory command/ISA candidate ranking",
+      "limitations": [
+        "small character RNN; not an LLM",
+        "does not authorize command execution or assert native ISA support",
+        "training run validates model round-trip, not native OS inference"
+      ]
+    },
+    {
+      "model_id": "octavian-local-llm-adapter",
+      "family": "LLM",
+      "architecture": "optional loopback model-server adapter",
+      "status": "adapter-only-no-bundled-weights",
+      "dataset": "none",
+      "capability": "strict allowlisted candidate ranking",
+      "limitations": [
+        "no foundation model trained",
+        "requires operator-supplied model server",
+        "deterministic retrieval fallback"
+      ]
+    },
+    {
+      "model_id": "octavian-deep-learning-suite",
+      "family": "deep-learning",
+      "architecture": "CNN/transformer/multimodal targets",
+      "status": "not-trained",
+      "dataset": "no reviewed labeled dataset or run registered",
+      "capability": "none certified",
+      "limitations": [
+        "no validated weights or benchmark"
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "command-isa-catalog-text-v1",
+      "status": "derived-catalog-corpus",
+      "sources": [
+        "native command candidates",
+        "universal ISA instruction catalog"
+      ],
+      "records": {
+        "command_candidates": 4084,
+        "isa_forms": 1613,
+        "training_sequences": 400
+      },
+      "sha256": "8c9af00f9c09755180aa2fd2ac4bc52945006c7cbf7551ab2ad9901066f2420e",
+      "privacy": "project catalogs only; no user prompts or personal data"
+    }
+  ],
+  "evidence_boundary": "This run also staged catalog/router assets in an ISO candidate. It does not certify ring-3 userspace readiness or production runtime acceptance."
+}
