@@ -8,6 +8,8 @@ on:
       - "runtime/cognition/shared_curated_knowledge.json"
       - "tools/runtime/train_knowledge_rnn.py"
       - "vendor/chimera-ii-os/source/tools/cognition/trainable_rnn_lm.py"
+      - "tools/cognition/train_toy_cnn.py"
+      - "tests/test_toy_cnn.py"
       - ".github/workflows/sync-chimera-knowledge.yml"
   schedule:
     - cron: "47 3 * * 1"
