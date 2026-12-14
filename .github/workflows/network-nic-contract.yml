@@ -6,6 +6,8 @@ on:
       - "config/network/**"
       - "tools/network/**"
       - "tests/network/**"
+      - "tools/installer/nic_first_plan.py"
+      - "tests/installer/**"
       - ".github/workflows/network-nic-contract.yml"
   push:
     branches: [main, "sync/**"]
@@ -29,5 +31,7 @@ jobs:
         run: python tools/network/nic_probe.py validate-config
       - name: Run sysfs NIC and safety tests
         run: python -m pytest -q tests/network
+      - name: Installer NIC-first planner unit and contract tests
+        run: python -m pytest -q tests/installer/test_nic_first_plan.py
       - name: Check shell syntax
         run: bash -n tools/network/nic_bootstrap.sh
