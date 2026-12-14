@@ -165,3 +165,29 @@ The corrected native workflows require kernel-verified `KORONOS PID1 ACTIVE` tra
 | Production ISO acceptance and publication | BLOCKED |
 
 The prerelease job remains gated on an explicit production-acceptance output that this smoke classifier always sets to `false`. No GitHub Release upload is authorized by these CI changes.
+
+
+## Evidence update — 2026-12-14 (candidate ring-3 launch)
+
+The latest six-case matrix is [run #49257188152](https://github.com/amerhwitat/OctavianOS/actions/runs/49257188152). All six candidate target/firmware jobs completed successfully and each trace contains the ordered kernel-ready, target-specific user init syscall, userspace-ready, and kernel-owned resident PID 1 markers with PID 1. The job logs explicitly label this as **candidate ring-3 launch smoke** and state that production payload acceptance remains separate. Therefore this is evidence for the ring-3 launch path, not proof that the full Live desktop, disk-writing Installer, or functional Recovery workflow is production complete.
+
+The same logs exposed an independent native CPU acceptance failure:
+
+```text
+[SMP ] FAIL: single logical CPU; no AP to start
+[SMP ] Native x86_64 AP startup/two-CPU overlap gate FAILED
+[NST ] gate not started: CPU gates did not pass
+[INS ] gate not started: earlier native gates did not pass
+```
+
+**Confirmed cause:** the QEMU command in this workflow did not specify a CPU count, so QEMU exposed only one logical CPU. The SMP gate correctly refused to claim AP startup or two-CPU overlap. A narrowly scoped change adds `-smp 2` to the BIOS/UEFI target matrix and the timeout fixture. This does not relax any gate; it supplies the second virtual CPU required by the test. The fix must be validated by a fresh run before changing the SMP status to PASS.
+
+Updated matrix evidence (candidate ring-3 only):
+
+| Target | BIOS | UEFI |
+|---|---|---|
+| Live | PASS | PASS |
+| Installer | PASS | PASS |
+| Recovery | PASS | PASS |
+
+Still BLOCKED: native AP startup/two-CPU overlap until the updated QEMU run passes; full production initramfs extraction/launch; Aurora after actual Live init; disk-writing Installer completion and installed boot; meaningful Recovery repair; production release.
