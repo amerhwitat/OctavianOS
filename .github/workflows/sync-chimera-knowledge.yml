@@ -28,6 +28,8 @@ jobs:
           mkdir -p data/neural
           cp chimera-source/data/neural/knowledge_database.json data/neural/
           cp chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
+      - name: Compile Octavian knowledge trainer
+        run: python -m py_compile tools/runtime/train_knowledge_rnn.py
       - name: Train Octavian's local knowledge RNN
         run: python tools/runtime/train_knowledge_rnn.py
       - name: Validate and commit
