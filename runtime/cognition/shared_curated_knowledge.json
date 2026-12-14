@@ -23,6 +23,21 @@
       "id": "nist-ssdf",
       "publisher": "NIST",
       "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+    },
+    {
+      "id": "linux-kernel-eevdf",
+      "publisher": "Linux Kernel Documentation",
+      "url": "https://kernel.org/doc/html/latest/scheduler/sched-eevdf.html"
+    },
+    {
+      "id": "linux-kernel-initramfs",
+      "publisher": "Linux Kernel Documentation",
+      "url": "https://www.kernel.org/doc/html/latest/filesystems/ramfs-rootfs-initramfs.html"
+    },
+    {
+      "id": "linux-kernel-vfs",
+      "publisher": "Linux Kernel Documentation",
+      "url": "https://www.kernel.org/doc/html/latest/filesystems/"
     }
   ],
   "records": [
@@ -53,13 +68,34 @@
       "summary": "NIST SSDF groups secure development practices around preparing the organization, protecting software, producing well-secured software and responding to vulnerabilities. Controls include protected build environments, reviewable changes, dependency provenance, reproducible builds and vulnerability handling. A policy checklist is not evidence of implementation; retain test and audit evidence.",
       "source_id": "nist-ssdf",
       "review_status": "curated-source-summary"
+    },
+    {
+      "id": "scheduler:fair-scheduling-eevdf",
+      "topic": "scheduling",
+      "summary": "The Linux EEVDF scheduler models fairness with virtual runtime and lag, then chooses eligible tasks by earliest virtual deadline. Shorter requested slices can improve latency while fairness is retained through lag accounting. Scheduler behavior is kernel-version and configuration dependent; validate with workload traces rather than assuming Linux policy is identical to Koronos.",
+      "source_id": "linux-kernel-eevdf",
+      "review_status": "curated-source-summary"
+    },
+    {
+      "id": "boot:initramfs-pid1-handoff",
+      "topic": "boot",
+      "summary": "An initramfs is unpacked into rootfs during boot. If rootfs contains an executable init, the kernel executes it as PID 1; that process is responsible for finding and mounting the real root and continuing system startup. Boot acceptance must verify the actual PID 1 handoff and not infer it from archive construction alone.",
+      "source_id": "linux-kernel-initramfs",
+      "review_status": "curated-source-summary"
+    },
+    {
+      "id": "filesystem:vfs-object-model",
+      "topic": "filesystem",
+      "summary": "The Linux VFS presents common interfaces over filesystem implementations using objects such as superblocks, inodes, dentries and file objects. Mounting, pathname lookup and object lifetime are distinct responsibilities. A compatibility layer should test these semantics rather than treating a directory catalogue as a functioning VFS.",
+      "source_id": "linux-kernel-vfs",
+      "review_status": "curated-source-summary"
     }
   ],
   "training_policy": {
     "no_personal_data": true,
     "no_unreviewed_crawler_text": true,
     "source_attribution_required": true,
-    "training_status": "not-trained-by-this-file",
+    "training_status": "curated-corpus-awaiting-local-training",
     "model_outputs_advisory_only": true,
     "no_privileged_execution_authority": true
   }
