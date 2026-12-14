@@ -1,0 +1,43 @@
+name: Sync Chimera knowledge and train Octavian RNN
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 3 * * 1"
+permissions:
+  contents: write
+concurrency:
+  group: octavian-shared-knowledge
+  cancel-in-progress: false
+jobs:
+  sync-train:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: amerhwitat/ChimeraIIOS
+          ref: main
+          path: /tmp/chimera-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync shared database and checkpoint
+        run: |
+          mkdir -p data/neural
+          cp /tmp/chimera-source/data/neural/knowledge_database.json data/neural/
+          cp /tmp/chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
+      - name: Train Octavian's local knowledge RNN
+        run: python tools/runtime/train_knowledge_rnn.py
+      - name: Validate and commit
+        run: |
+          python -m json.tool data/neural/knowledge_database.json >/dev/null
+          python -m json.tool runtime/cognition/trained-knowledge-rnn.json >/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/neural runtime/cognition/trained-knowledge-rnn.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ai): sync Chimera knowledge and train Octavian RNN"
+            git push origin HEAD:main
+          fi
