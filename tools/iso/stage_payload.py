@@ -59,6 +59,7 @@ def main():
         ("docs", ["docs"], DOC_EXT),
         ("workflows", [".github/workflows"], {".yml", ".yaml"}),
         ("catalogues", ["isa", "tools/commands", "userland/commands", "config", "architecture", "include"], {".json", ".sql", ".h", ".hpp", ".c", ".cpp", ".md"}),
+        ("isa-tools", ["tools/isa"], {".py", ".md"}),
     ]
     dest_root = os.path.join(args.iso, "payload")
     shutil.rmtree(dest_root, ignore_errors=True)
@@ -81,6 +82,20 @@ def main():
             entries.append({"kind": kind, "path": rel, "bytes": size, "sha256": sha256(path)})
             used += size
             copied += 1
+
+    # Keep the root-level CSV beside the JSON source catalogue in the ISO.
+    csv_source = os.path.join(args.root, "ISA.csv")
+    if os.path.isfile(csv_source):
+        size = os.path.getsize(csv_source)
+        if used + size <= budget:
+            out = os.path.join(dest_root, "catalogues", "ISA.csv")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            shutil.copyfile(csv_source, out)
+            entries.append({"kind": "catalogues", "path": "ISA.csv", "bytes": size, "sha256": sha256(csv_source)})
+            used += size
+            copied += 1
+        else:
+            skipped += 1
 
     manifest = {
         "schema": 1,
