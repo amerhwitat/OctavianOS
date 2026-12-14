@@ -1,0 +1,20 @@
+{
+  "run_id": 49401255053,
+  "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49401255053",
+  "status": "trained-and-roundtrip-validated",
+  "model_family": "RNN",
+  "architecture": "character-level vanilla RNN",
+  "model_file": "runtime/cognition/trained-knowledge-rnn.json",
+  "checkpoint_sha256": "407fc256f62d970df9e99530133b63b13b68a31e8b1b979640f762b83e0d63fd",
+  "dataset_sha256": "0a057d4b64c8c0164da43333e4ecbf71caca26a61793c8de3ef3ea30e18a394c",
+  "training": {
+    "training_sequences": 64,
+    "vocabulary": 59,
+    "hidden_size": 16,
+    "epochs": 12,
+    "loss_first": 3.87264640244404,
+    "loss_last": 2.975016412330803,
+    "seed": 17
+  },
+  "scope": "advisory knowledge-text scoring only; no command execution authority"
+}
