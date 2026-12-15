@@ -6,6 +6,12 @@ on:
     paths:
       - 'live-image/**'
       - 'tests/live-image/**'
+      - 'tests/test_node_mesh.py'
+      - 'tools/**'
+      - 'data/network/**'
+      - 'docs/NODE_MESH.md'
+      - 'docs/W2K_ASM_DITHER_CLEANROOM_PORT.md'
+      - 'docs/man/**'
       - 'web/**'
       - 'desktop/**'
       - 'apps/**'
@@ -52,13 +58,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes \
             debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin \
-            mtools dosfstools imagemagick python3 python3-gi gir1.2-gtk-3.0 \
+            mtools dosfstools imagemagick g++ python3 python3-gi gir1.2-gtk-3.0 \
             gir1.2-webkit2-4.1 openbox x11-utils xdotool xvfb dbus-x11
 
       - name: Validate desktop source and application catalogs
         run: |
           set -euo pipefail
-          python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/patch_html.py
+          python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/patch_html.py tools/chimera-node-mesh.py
+          python3 tests/test_node_mesh.py
           python3 -m json.tool desktop/optional_apps_catalog.json >/dev/null
           if [[ "octavian" == "chimera" ]]; then
             python3 -m json.tool applications/catalog.json >/dev/null
@@ -108,6 +115,11 @@ jobs:
           test -x "$root/usr/bin/openbox"
           test -x "$root/usr/bin/xprop"
           test -x "$root/usr/local/bin/aurora-session"
+          test -x "$root/usr/local/bin/chm-dither"
+          test -x "$root/usr/local/bin/chm-node-mesh"
+          test -s "$root/usr/share/chimera/network/models.json"
+          "$root/usr/local/bin/chm-dither" --self-test
+          cmp --silent data/network/models.json "$root/usr/share/chimera/network/models.json"
           test -s "$root/opt/aurora/application-bundle.json"
           test -d "$root/opt/aurora/app-catalogs"
           test -d "$root/opt/aurora/apps/native/aurora"
