@@ -38,7 +38,7 @@ def main():
     )
     x, y, width, height = display_geometry()
     profile = os.environ.get("AURORA_PROFILE", "aurora")
-    status_path = os.environ.get("AURORA_SESSION_STATUS", "/run/aurora/session-status.json")
+    status_path = os.environ.get("AURORA_SESSION_STATUS", "/tmp/aurora-session-status.json")
     write_session_status(status_path, profile, uri, state="starting")
     print(
         f"[Aurora] display={width}x{height} origin={x},{y}; opening {uri}",
