@@ -420,7 +420,10 @@ insmod gfxterm
 insmod png
 insmod jpeg
 insmod font
+insmod serial
 insmod sleep
+serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1
+terminal_input console serial
 # SVGA is the first requested mode; firmware may negotiate a larger supported mode.
 set gfxmode=800x600,1024x768,1280x1024,1440x900,1600x900,1920x1080,auto
 set gfxpayload=keep
