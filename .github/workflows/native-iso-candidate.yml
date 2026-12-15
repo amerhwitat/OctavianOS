@@ -6,6 +6,9 @@ on:
     paths:
       - "boot/**"
       - "kernel/**"
+      - "docs/NIC_DRIVER_SUPPORT.md"
+      - "tools/validate_nic_driver_boundary.py"
+      - "tools/runtime/check-koronos-native-net.sh"
       - "vendor/chimera-ii-os/source/**"
       - "desktop/**"
       - "tools/iso/**"
@@ -18,6 +21,8 @@ on:
     paths:
       - "boot/**"
       - "kernel/**"
+      - "docs/NIC_DRIVER_SUPPORT.md"
+      - "tools/validate_nic_driver_boundary.py"
       - "vendor/chimera-ii-os/source/**"
       - "desktop/**"
       - "tools/iso/**"
@@ -49,6 +54,7 @@ jobs:
 
       - name: Validate native ISO build inputs
         run: |
+          python3 tools/validate_nic_driver_boundary.py
           set -euo pipefail
           test -s boot/iso/grub.cfg
           test -s vendor/chimera-ii-os/source/kernel/build-koronos.sh
@@ -165,6 +171,11 @@ jobs:
           PY
           echo "QEMU reached KORONOS READY; this is a kernel boot smoke only, not target userspace acceptance."
 
+      - name: Exercise native E1000 and legacy VirtIO packet I/O in QEMU
+        run: |
+          set -Eeuo pipefail
+          bash tools/runtime/check-koronos-native-net.sh
+
       - name: Preserve fail-closed production release status
         if: always()
         run: |
@@ -192,6 +203,12 @@ jobs:
             build/native-iso/qemu-serial.log
             build/native-iso/RELEASE-STATUS.txt
             build/native-iso/kernel-build.log
+            build/koronos-native-net/result.txt
+            build/koronos-native-net/iso.sha256
+            build/koronos-native-net/e1000.log
+            build/koronos-native-net/virtio.log
+            build/koronos-native-net/e1000.qemu.stderr
+            build/koronos-native-net/virtio.qemu.stderr
             build/native-iso/live-boot-build.log
           if-no-files-found: warn
           retention-days: 30

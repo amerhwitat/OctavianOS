@@ -15,6 +15,7 @@
 #include "chimera/service.h"
 #include "chimera/platform_features.h"
 #include "chimera/process.h"
+#include "chimera/native_net.h"
 
 extern "C" void koronos_outb(uint16_t port, uint8_t value);
 extern "C" void koronos_target_log(const char *message);
@@ -637,6 +638,8 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
     console_write("[IO  ] Console: VGA text + COM1");
     koronos_submit_bootstrap_tasks();
     console_progress(90, "Bootstrap services registered");
+    const int net_rc = koronos_native_net_selftest();
+    console_write(net_rc == 0 ? "[NET ] native NIC gate complete" : "[NET ] native NIC gate FAILED");
     console_write("[RUN ] Starting cooperative scheduler runtime...");
     console_write("[RUN ] Scheduler now has runnable bootstrap tasks");
     console_write("[RUN ] Entering Koronos scheduler loop");
