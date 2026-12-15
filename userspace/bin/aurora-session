@@ -5,11 +5,11 @@
 set -u
 
 PROFILE_RESOLVER="${AURORA_PROFILE_RESOLVER:-$(dirname "$0")/aurora-profile-resolve}"
-if [ ! -x "$PROFILE_RESOLVER" ]; then
+if [ ! -f "$PROFILE_RESOLVER" ]; then
   echo "[Aurora][FATAL] validated profile resolver is missing: $PROFILE_RESOLVER" >&2
   exit 127
 fi
-profile="$("$PROFILE_RESOLVER")"
+profile="$(sh "$PROFILE_RESOLVER")"
 case "$profile" in
   aurora|marine|freexp|freewin11) ;;
   *) echo "[Aurora][FATAL] unsupported desktop profile: $profile" >&2; exit 2 ;;
