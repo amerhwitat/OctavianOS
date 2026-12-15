@@ -126,11 +126,14 @@ jobs:
           assert manifest["schema"] == "aurora-offline-application-bundle-v1"
           for relative in manifest["catalog_files"]:
               path = root / "app-catalogs" / relative
-              assert path.is_file(), f"missing catalog: {relative}"
+              if not path.is_file():
+                  raise SystemExit(f"missing catalog: {relative}; app-catalogs exists={path.parent.exists()}")
               if path.suffix == ".json":
                   json.loads(path.read_text())
-          assert (root / "repo").is_dir(), "full source snapshot missing"
-          print(f"Embedded {len(manifest['catalog_files'])} offline application catalogs.")
+          repo_snapshot = root / "repo"
+          if not repo_snapshot.is_dir() or not (repo_snapshot / "README.md").is_file():
+              raise SystemExit(f"full source snapshot missing or incomplete: {repo_snapshot}")
+          print(f"Embedded {len(manifest['catalog_files'])} offline application catalogs and full source snapshot.")
           PY
           cp "$iso" "$OUT_DIR/octavian-os-live-desktop-fixed.iso"
           cp "$iso.sha256" "$OUT_DIR/octavian-os-live-desktop-fixed.iso.sha256"
