@@ -252,6 +252,7 @@ EOF
 # ------------------------------------------------------------- system config
 log "system configuration"
 install -Dm755 "$HERE/lib/aurora-kiosk.py" "$WORK/usr/local/bin/aurora-kiosk.py"
+install -Dm644 "$HERE/lib/session_status.py" "$WORK/usr/local/bin/session_status.py"
 
 # Linux-style userspace: systemd units, sysusers/tmpfiles, D-Bus policy, helpers.
 if [ -d "$REPO_DIR/userspace" ]; then
