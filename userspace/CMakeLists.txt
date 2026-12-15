@@ -43,7 +43,9 @@ if(NOT KORONOS_ARCH_MARCH)
     set(KORONOS_ARCH_MARCH "x86-64" CACHE STRING "Default GCC/Clang tuning for x86-64 Koronos userspace")
 endif()
 set(INIT_ENTRY_ASM "init-entry-x86_64.s")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -mcmodel=large")
+# This target is a user-space static PIE. The large code model is for kernel/high-half
+# objects and emits PLTOFF64 relocations that the host static-PIE linker cannot use.
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -mcmodel=small")
 
 # Production init binary
 add_executable(octavian-init
