@@ -8,7 +8,10 @@ Conflicts=getty@tty1.service
 [Service]
 Type=simple
 User=live
+RuntimeDirectory=aurora
+RuntimeDirectoryMode=0750
 Environment=AURORA_PROFILE_FILE=/run/aurora/profile
+Environment=AURORA_SESSION_STATUS=/run/aurora/session-status.json
 Environment=LIBGL_ALWAYS_SOFTWARE=1
 Environment=WEBKIT_DISABLE_COMPOSITING_MODE=1
 Environment=XDG_RUNTIME_DIR=/run/user/1000
