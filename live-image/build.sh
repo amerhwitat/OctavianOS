@@ -163,6 +163,7 @@ test -s "$PAY/repo/README.md" || {
   echo "[ERROR] Failed to stage the tracked repository source snapshot." >&2
   exit 1
 }
+echo "[INFO] Source snapshot files: $(find "$PAY/repo" -type f | wc -l)"
 
 # Shared userspace tools: W2K DIB-format adaptation and consent-gated node mesh.
 log "shared userspace tools"
@@ -393,6 +394,8 @@ mkdir -p "$ISODIR/live" "$OUT"
 rm -f "$ISODIR/live/filesystem.squashfs"
 mksquashfs "$WORK" "$ISODIR/live/filesystem.squashfs" \
   -comp xz -Xbcj x86 -b 1M -noappend -processors "$JOBS"
+unsquashfs -cat "$ISODIR/live/filesystem.squashfs" opt/aurora/repo/README.md > "$OUT/repo-readme.from-squashfs"
+cmp --silent "$REPO_DIR/README.md" "$OUT/repo-readme.from-squashfs"
 
 log "verify shared tools in squashfs"
 unsquashfs -cat "$ISODIR/live/filesystem.squashfs" usr/local/bin/chm-dither > "$OUT/chm-dither.from-squashfs"
