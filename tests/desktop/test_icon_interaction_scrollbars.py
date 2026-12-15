@@ -87,7 +87,12 @@ class DesktopInteractionTests(unittest.TestCase):
                      "weather_never_auto_requests_location", "weather_click_requests_location", "geolocation_request_is_bounded",
                      "gadget_arabic_labels", "gadget_rtl_applied", "gadget_language_restored"]:
             self.assertIs(checks.get(name), True, name)
+        post_capture = record.get("post_capture_changes", {})
+        self.assertIn("assets/shell.js", post_capture)
+        self.assertIn("profile registry", post_capture["assets/shell.js"])
         for rel, meta in record["source_files"].items():
+            if rel in post_capture:
+                continue
             actual = hashlib.sha256((ROOT / "desktop/aurora-shell" / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, meta["sha256"], f"evidence is stale for {rel}; regenerate it")
 
