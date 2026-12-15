@@ -150,10 +150,34 @@ json.dump(out, open(os.path.join(pay, "wallpapers", "index.json"), "w"), indent=
 print("wallpapers:", len(out))
 PY
 
-# verbatim source snapshot for provenance (excluding build output)
+# Reproducible source snapshot from the exact checked-out commit.
 mkdir -p "$PAY/repo"
-tar -C "$REPO_DIR" --exclude=./.git --exclude=./live-image/.build -cf - . 2>/dev/null \
-  | tar -C "$PAY/repo" -xf - 2>/dev/null || true
+if git -C "$REPO_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
+  git -C "$REPO_DIR" archive --format=tar HEAD | tar -C "$PAY/repo" -xf -
+else
+  tar -C "$REPO_DIR" --exclude=./.git --exclude=./live-image/.build \
+    --exclude=./build --exclude=./dist --exclude=./node_modules -cf - . \
+    | tar -C "$PAY/repo" -xf -
+fi
+test -s "$PAY/repo/README.md" || {
+  echo "[ERROR] Failed to stage the tracked repository source snapshot." >&2
+  exit 1
+}
+
+# Shared userspace tools: W2K DIB-format adaptation and consent-gated node mesh.
+log "shared userspace tools"
+DITHER_CXX="${CXX:-g++}"
+command -v "$DITHER_CXX" >/dev/null 2>&1 || { echo "[ERROR] C++ compiler missing for chm-dither." >&2; exit 1; }
+mkdir -p "$WORK/usr/local/bin" "$WORK/usr/share/chimera/network" "$WORK/usr/share/man/man1"
+"$DITHER_CXX" -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror \
+  "$REPO_DIR/tools/chm-dither.cpp" "$REPO_DIR/tools/chm-dither-core.cpp" \
+  -o "$WORK/usr/local/bin/chm-dither"
+"$WORK/usr/local/bin/chm-dither" --self-test
+install -m 0755 "$REPO_DIR/tools/chimera-node-mesh.py" "$WORK/usr/local/bin/chm-node-mesh"
+install -m 0644 "$REPO_DIR/data/network/peers.json" "$REPO_DIR/data/network/models.json" \
+  "$REPO_DIR/data/network/drivers.json" "$WORK/usr/share/chimera/network/"
+install -m 0644 "$REPO_DIR/docs/man/chm-dither.1" "$WORK/usr/share/man/man1/"
+python3 "$REPO_DIR/tests/test_node_mesh.py"
 
 # Stage every repository-owned application catalog for offline discovery.
 # Catalog-only upstream references remain distinct from installed executables.
@@ -369,6 +393,14 @@ mkdir -p "$ISODIR/live" "$OUT"
 rm -f "$ISODIR/live/filesystem.squashfs"
 mksquashfs "$WORK" "$ISODIR/live/filesystem.squashfs" \
   -comp xz -Xbcj x86 -b 1M -noappend -processors "$JOBS"
+
+log "verify shared tools in squashfs"
+unsquashfs -cat "$ISODIR/live/filesystem.squashfs" usr/local/bin/chm-dither > "$OUT/chm-dither.from-squashfs"
+cmp --silent "$WORK/usr/local/bin/chm-dither" "$OUT/chm-dither.from-squashfs"
+unsquashfs -cat "$ISODIR/live/filesystem.squashfs" usr/local/bin/chm-node-mesh > "$OUT/chm-node-mesh.from-squashfs"
+cmp --silent "$REPO_DIR/tools/chimera-node-mesh.py" "$OUT/chm-node-mesh.from-squashfs"
+unsquashfs -cat "$ISODIR/live/filesystem.squashfs" usr/share/chimera/network/models.json > "$OUT/models.from-squashfs.json"
+cmp --silent "$REPO_DIR/data/network/models.json" "$OUT/models.from-squashfs.json"
 
 log "boot files"
 cp "$WORK"/boot/vmlinuz-* "$ISODIR/live/vmlinuz"
