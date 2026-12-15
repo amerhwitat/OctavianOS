@@ -18,6 +18,7 @@ mkdir -p /run/aurora 2>/dev/null || true
 printf '%s\n' "$profile" > /run/aurora/profile 2>/dev/null || true
 
 uri="file:///opt/aurora/desktop/aurora-shell/index.html"
+SESSION_CONF="${AURORA_SESSION_CONF:-/etc/aurora/session.conf}"
 # shellcheck disable=SC1091
 [ -r "$SESSION_CONF" ] && . "$SESSION_CONF"
 uri="${AURORA_DESKTOP_URI:-$uri}"
