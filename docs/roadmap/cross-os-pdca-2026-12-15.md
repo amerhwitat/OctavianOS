@@ -48,3 +48,9 @@ A successful source sync, compile or shared browser preview is not native accept
 ## Change control
 
 Use isolated reviewable PRs. Do not merge unrelated/protected work or invent boot screenshots, hardware tests, ISO artifacts or driver support.
+
+
+## CI evidence update — 2026-12-15
+
+- The earlier native candidate workflow [49401260735](https://github.com/amerhwitat/OctavianOS/actions/runs/49401260735) completed successfully. The newer candidate runs previously inspected were marked `action_required`; the documentation-only roadmap branch did not trigger a new native candidate build.
+- A fresh OctavianOS candidate build remains blocked until the repository's required GitHub Actions approval is granted. Do not treat the earlier candidate result as validation of later source changes or this roadmap commit.
