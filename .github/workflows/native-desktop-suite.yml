@@ -63,7 +63,7 @@ jobs:
         run: bash tests/desktop/test_aurora_profile_resolution.sh
       - name: Test four-profile browser shell styles
         run: node --test tests/desktop/test_aurora_web_profiles.mjs
-      - name: Validate default desktop launcher syntax
+      - name: Validate Aurora userspace units and helper install contract\n        run: make -C userspace all\n      - name: Validate default desktop launcher syntax
         run: bash -n userspace/bin/aurora-profile-resolve userspace/bin/aurora-profile-apply userspace/bin/aurora-profile-set userspace/bin/aurora-session vendor/chimera-ii-os/source/desktop/x11/start-session.sh vendor/chimera-ii-os/source/tools/desktop/set-default-desktop.sh
       - name: Test VSCodium installer plans without installing packages
         run: python3 -m unittest discover -s vendor/chimera-ii-os/source/tests/ide -p test_install_vscodium.py -v
