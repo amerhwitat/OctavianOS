@@ -361,48 +361,79 @@ mksquashfs "$WORK" "$ISODIR/live/filesystem.squashfs" \
 log "boot files"
 cp "$WORK"/boot/vmlinuz-* "$ISODIR/live/vmlinuz"
 cp "$WORK"/boot/initrd.img-* "$ISODIR/live/initrd.img"
-mkdir -p "$ISODIR/boot/grub"
+mkdir -p "$ISODIR/boot/grub" "$ISODIR/boot/visual/init-frames"
+BOOT_VIDEO="$PAY/desktop/aurora/assets/Init.mp4"
+if [ ! -s "$BOOT_VIDEO" ]; then
+  echo "[ERROR] Required Aurora Init.mp4 is missing from the staged desktop payload: $BOOT_VIDEO" >&2
+  exit 1
+fi
+command -v ffmpeg >/dev/null 2>&1 || { echo "[ERROR] ffmpeg is required to create the 800x600 firmware fallback frames." >&2; exit 1; }
+rm -f "$ISODIR/boot/visual/init-frames"/frame-*.png
+ffmpeg -y -loglevel error -i "$BOOT_VIDEO" \
+  -vf "tpad=stop_mode=clone:stop_duration=12,fps=1,scale=800:600:force_original_aspect_ratio=decrease,pad=800:600:(ow-iw)/2:(oh-ih)/2,format=rgb24" \
+  -frames:v 12 -start_number 1 "$ISODIR/boot/visual/init-frames/frame-%02d.png"
+for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  test -s "$ISODIR/boot/visual/init-frames/frame-$frame.png" || {
+    echo "[ERROR] Missing SVGA Init.mp4 fallback frame: $frame" >&2
+    exit 1
+  }
+done
+echo "[INFO] Staged 12 SVGA Init.mp4 fallback frames."
 convert "$ART/wp03.jpg" -resize 1920x1080^ -gravity center -extent 1920x1080 \
   -strip -quality 90 "$ISODIR/boot/grub/background.jpg"
 
 cat > "$ISODIR/boot/grub/grub.cfg" <<EOF
 set default=0
-# Wait for an explicit choice: a 5-minute countdown in full menu style, so the
-# Jasper/Gates/profile entries are never skipped by an impatient default.
+# Wait for an explicit choice: a 5-minute countdown in full menu style.
 set timeout=300
 set timeout_style=menu
+serial --unit=0 --speed=115200
 insmod all_video
 insmod gfxterm
 insmod png
 insmod jpeg
 insmod font
-set gfxmode=1920x1080,1280x1024,1024x768,auto
+insmod sleep
+# SVGA is the first requested mode; firmware may negotiate a larger supported mode.
+set gfxmode=800x600,1024x768,1280x1024,1440x900,1600x900,1920x1080,auto
 set gfxpayload=keep
-terminal_output gfxterm
+# Keep graphical, VGA text and serial outputs available for display fallback.
+terminal_output gfxterm console serial
 if [ -f /boot/grub/background.jpg ]; then background_image /boot/grub/background.jpg; fi
+# Firmware does not decode MP4 in GRUB. Animate the extracted 800x600 PNG frames.
+if [ -f /boot/visual/init-frames/frame-01.png ]; then
+  echo "[BOOT] Init.mp4 unavailable to firmware; playing 12 SVGA frames."
+  for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
+    if [ -f /boot/visual/init-frames/frame-$frame.png ]; then
+      background_image --mode stretch /boot/visual/init-frames/frame-$frame.png
+      sleep 1
+    fi
+  done
+  if [ -f /boot/grub/background.jpg ]; then background_image /boot/grub/background.jpg; fi
+fi
 
 menuentry "$TITLE $VERSION — Live desktop" {
-  linux /live/vmlinuz boot=live components hostname=$SHORT username=live console=tty0 console=ttyS0,115200n8 quiet loglevel=3
+  linux /live/vmlinuz boot=live components hostname=$SHORT username=live console=tty0 console=ttyS0,115200n8 loglevel=7
   initrd /live/initrd.img
 }
 menuentry "$TITLE $VERSION — Jasper desktop (Windows 12 style)" {
-  linux /live/vmlinuz boot=live components hostname=$SHORT username=live aurora.profile=jasper console=tty0 console=ttyS0,115200n8 quiet loglevel=3
+  linux /live/vmlinuz boot=live components hostname=$SHORT username=live aurora.profile=jasper console=tty0 console=ttyS0,115200n8 loglevel=7
   initrd /live/initrd.img
 }
 menuentry "$TITLE $VERSION — Gates desktop (macOS style)" {
-  linux /live/vmlinuz boot=live components hostname=$SHORT username=live aurora.profile=gates console=tty0 console=ttyS0,115200n8 quiet loglevel=3
+  linux /live/vmlinuz boot=live components hostname=$SHORT username=live aurora.profile=gates console=tty0 console=ttyS0,115200n8 loglevel=7
   initrd /live/initrd.img
 }
 menuentry "$TITLE $VERSION — Aurora desktop (Linux 7.x style)" {
-  linux /live/vmlinuz boot=live components hostname=$SHORT username=live aurora.profile=aurora console=tty0 console=ttyS0,115200n8 quiet loglevel=3
+  linux /live/vmlinuz boot=live components hostname=$SHORT username=live aurora.profile=aurora console=tty0 console=ttyS0,115200n8 loglevel=7
   initrd /live/initrd.img
 }
 menuentry "$TITLE $VERSION — Classic X session (openbox)" {
-  linux /live/vmlinuz boot=live components hostname=$SHORT username=live session=classic console=tty0 console=ttyS0,115200n8 quiet loglevel=3
+  linux /live/vmlinuz boot=live components hostname=$SHORT username=live session=classic console=tty0 console=ttyS0,115200n8 loglevel=7
   initrd /live/initrd.img
 }
 menuentry "$TITLE $VERSION — Safe graphics (nomodeset)" {
-  linux /live/vmlinuz boot=live components hostname=$SHORT username=live nomodeset console=tty0 console=ttyS0,115200n8 quiet loglevel=3
+  linux /live/vmlinuz boot=live components hostname=$SHORT username=live nomodeset console=tty0 console=ttyS0,115200n8 loglevel=7
   initrd /live/initrd.img
 }
 menuentry "$TITLE $VERSION — Verbose boot" {
