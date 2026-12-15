@@ -19,17 +19,24 @@ class SessionProfileRuntimeContractTests(unittest.TestCase):
             self.assertEqual(document["schema"], "CHM-DESKTOP-SESSION-1")
             self.assertEqual(document["id"], profile)
             self.assertEqual(document["host_preview"]["protocol"], "x11")
-            self.assertTrue(document["host_preview"]["launcher"])
+            self.assertEqual(document["host_preview"]["launcher"], "/usr/local/bin/aurora-kiosk.py")
+            self.assertEqual(document["host_preview"]["arguments"], [])
             self.assertEqual(document["target"]["protocol"], "wayland-native-pending")
             self.assertEqual(document["status"], "prototype")
             self.assertIn("desktop-shell-ready-marker", document["acceptance"])
         schema = json.loads((ROOT / "desktop/sessions/session-manifest.schema.json").read_text())
         self.assertEqual(set(schema["properties"]["id"]["enum"]), expected)
+        shell = (ROOT / "desktop/aurora-shell/assets/shell.js").read_text()
+        self.assertIn('freewin11: { name: "FreeWin11"', shell)
+        self.assertIn('freexp: { name: "FreeXP Classic"', shell)
+        self.assertIn('dataset.sessionProfile = name', shell)
 
     def test_boot_selection_points_to_every_profile_manifest(self):
         selection = json.loads((ROOT / "boot/live/desktop-sessions.json").read_text())
         profiles = {item["id"]: item for item in selection["sessions"]}
         self.assertEqual(set(profiles), {"aurora", "marine", "freexp", "freewin11"})
+        self.assertEqual(selection["host_session_status"], "/run/aurora/session-status.json")
+        self.assertFalse(selection["native_koronos_session_claimed"])
         for profile, item in profiles.items():
             self.assertEqual(item["launch_manifest"], f"/usr/share/octavianos/sessions/{profile}.json")
             self.assertEqual(item["status"], "prototype")
@@ -40,6 +47,9 @@ class SessionProfileRuntimeContractTests(unittest.TestCase):
             self.assertIn(profile, launcher)
         self.assertIn("AURORA_SESSION_STATUS", launcher)
         self.assertIn("recovery shell", launcher.lower())
+        self.assertIn("freexp|freewin11", launcher)
+        self.assertIn("RuntimeDirectory=aurora", (ROOT / "userspace/systemd/aurora-session.service").read_text())
+        self.assertIn('session_status.py', (ROOT / "live-image/build.sh").read_text())
 
     def test_kiosk_publishes_readiness_only_after_page_load_and_window_map(self):
         kiosk = (ROOT / "live-image/lib/aurora-kiosk.py").read_text()
