@@ -16,7 +16,7 @@ BINDIR ?= $(PREFIX)/local/bin
 DOCDIR ?= $(PREFIX)/share/doc/aurora
 
 UNITS := $(wildcard systemd/*.service systemd/*.target)
-HELPERS := bin/aurora-session bin/aurora-profile-apply bin/aurora-profile-set bin/aurora-network-wait bin/voiceconnect-broker bin/octavian-map-windows-drives
+HELPERS := bin/aurora-session bin/aurora-profile-resolve bin/aurora-profile-apply bin/aurora-profile-set bin/aurora-network-wait bin/voiceconnect-broker bin/octavian-map-windows-drives
 
 .PHONY: all install check uninstall help
 
