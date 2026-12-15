@@ -29,6 +29,20 @@ if "$ROOT/userspace/bin/aurora-profile-set" invalid; then
   echo "invalid profile was accepted" >&2
   exit 1
 fi
+
+# Exercise the resolver through the same helper used by ExecStartPre and
+# verify the install target receives an executable resolver beside the session.
+AURORA_RUNTIME_PROFILE_FILE="$tmp/apply/profile" \
+AURORA_SYSTEM_PROFILE_FILE="$tmp/apply/etc/profile" \
+AURORA_CMDLINE_FILE="$tmp/cmdline" \
+AURORA_PROFILE_RESOLVER="$ROOT/userspace/bin/aurora-profile-resolve" \
+CHIMERA_DEFAULT_DESKTOP=freewin11 \
+sh "$ROOT/userspace/bin/aurora-profile-apply"
+[[ "$(cat "$tmp/apply/profile")" == freewin11 ]]
+stage="$tmp/stage"
+make -C "$ROOT/userspace" install DESTDIR="$stage" >/dev/null
+test -x "$stage/usr/local/bin/aurora-profile-resolve"
+
 echo "Aurora four-profile resolution tests passed"
 
 # The live image installs the resolver beside the session scripts and
