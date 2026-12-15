@@ -373,7 +373,7 @@ ffmpeg -y -loglevel error -i "$BOOT_VIDEO" \
   -vf "tpad=stop_mode=clone:stop_duration=12,fps=1,scale=800:600:force_original_aspect_ratio=decrease,pad=800:600:(ow-iw)/2:(oh-ih)/2,format=rgb24" \
   -frames:v 12 -start_number 1 "$ISODIR/boot/visual/init-frames/frame-%02d.png"
 for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
-  test -s "$ISODIR/boot/visual/init-frames/frame-$frame.png" || {
+  test -s "$ISODIR/boot/visual/init-frames/frame-\$frame.png" || {
     echo "[ERROR] Missing SVGA Init.mp4 fallback frame: $frame" >&2
     exit 1
   }
@@ -404,8 +404,8 @@ if [ -f /boot/grub/background.jpg ]; then background_image /boot/grub/background
 if [ -f /boot/visual/init-frames/frame-01.png ]; then
   echo "[BOOT] Init.mp4 unavailable to firmware; playing 12 SVGA frames."
   for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
-    if [ -f /boot/visual/init-frames/frame-$frame.png ]; then
-      background_image --mode stretch /boot/visual/init-frames/frame-$frame.png
+    if [ -f /boot/visual/init-frames/frame-\$frame.png ]; then
+      background_image --mode stretch /boot/visual/init-frames/frame-\$frame.png
       sleep 1
     fi
   done
