@@ -3,8 +3,8 @@
 set -eu
 RUNTIME_FILE="${AURORA_RUNTIME_PROFILE_FILE:-/run/aurora/profile}"
 RESOLVER="${AURORA_PROFILE_RESOLVER:-$(dirname "$0")/aurora-profile-resolve}"
-if [ ! -x "$RESOLVER" ]; then echo "[Aurora][ERROR] profile resolver is missing: $RESOLVER" >&2; exit 127; fi
-profile="$("$RESOLVER")"
+if [ ! -f "$RESOLVER" ]; then echo "[Aurora][ERROR] profile resolver is missing: $RESOLVER" >&2; exit 127; fi
+profile="$(sh "$RESOLVER")"
 case "$profile" in aurora|marine|freexp|freewin11) ;; *) echo "[Aurora][ERROR] invalid resolved profile" >&2; exit 2 ;; esac
 mkdir -p "$(dirname "$RUNTIME_FILE")"
 printf '%s\n' "$profile" > "$RUNTIME_FILE"
