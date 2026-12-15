@@ -1,20 +1,45 @@
-# OctavianOS NIC driver support boundary
+# OctavianOS native NIC driver support
 
-OctavianOS boots the freestanding Koronos kernel. Linux `.ko` modules and Linux kernel driver binaries are not compatible with this kernel and must not be copied into or loaded by the native image.
+OctavianOS boots the freestanding Koronos kernel. Linux `.ko` modules and Linux kernel driver binaries are not compatible with this kernel and are not copied into or loaded by the native image.
 
-The vendored Chimera driver catalog is a research/porting reference. Linux Ethernet, wireless and USB networking implementations require individual ports to Koronos PCI/USB, DMA/IOMMU, interrupt, network-stack, firmware, reset and hotplug contracts. A source URL or PCI ID entry is not an implemented driver.
+## Native Ethernet implementations now included
 
-Current native network baseline: the kernel contains PCI discovery and VirtIO NIC inventory descriptors, but the VirtIO entries do not yet have functioning probe/RX/TX callbacks. The generic PCI network descriptor is not a packet driver. Do not describe native Ethernet or Wi-Fi as production-supported until real packet I/O and hardware/emulator tests pass.
+The vendored Koronos kernel includes native code in `kernel/core/native_net.cpp` and `kernel/include/chimera/native_net.h`:
 
-LinuxKoronos is a separate hosted edition. Its ISO can bundle Debian's Linux kernel modules and firmware because Linux remains the running kernel there.
+| Adapter | Native implementation | Current evidence and limits |
+|---|---|---|
+| Intel 82540EM / 82545EM / 82574 (E1000 family) | PCI config, MMIO, bus mastering, RX/TX descriptor rings, MAC and link reporting | QEMU packet-I/O acceptance gate; physical NIC testing still required |
+| Legacy VirtIO-net PCI | Legacy virtqueue RX/TX, MAC and link reporting | QEMU packet-I/O acceptance gate; modern VirtIO PCI capability transport is not claimed |
+| VMware VMXNET3 | PCI device recognition only | Not implemented; no packet I/O claim |
+| Wi-Fi (Intel, Realtek, MediaTek, Qualcomm, Broadcom, Atheros) | Not implemented natively | Requires 802.11 management, firmware, regulatory, authentication/WPA and device-specific work |
+| Other Ethernet and USB NIC families | Not implemented natively | Vendored Linux source catalog is reference material only |
 
-## Porting and acceptance order
+The native E1000 and legacy VirtIO paths share a freestanding Ethernet/ARP/IPv4/UDP stack with DHCP and DNS. They are actual Koronos-native implementations, not Linux modules.
 
-1. VirtIO-net in QEMU (modern and legacy transports).
-2. Intel e1000e/igb/igc.
-3. Realtek r8169.
-4. Intel ixgbe/i40e/ice and Broadcom tg3/bnxt_en.
-5. USB CDC-ECM/NCM and vendor USB NICs.
-6. Wi-Fi families (iwlwifi, ath, rtw88/rtw89, mt76, brcmfmac) after 802.11 management, regulatory and WPA support exists.
+## QEMU packet-I/O acceptance
 
-Each port must pin upstream source revision, retain SPDX provenance, review firmware separately, use exact hardware IDs, and pass DMA/IRQ/reset/hotplug/packet-I/O tests before being marked native-supported.
+Run:
+
+```bash
+bash tools/runtime/check-koronos-native-net.sh
+```
+
+This builds the vendored Koronos kernel, boots it twice under QEMU user-mode networking (E1000 and legacy VirtIO-net), and checks MAC/link reporting, native TX/RX, DHCP, gateway ARP resolution and DNS A-record resolution. It writes per-adapter logs, a result summary and an ISO checksum under `build/koronos-native-net/`.
+
+QEMU is emulator evidence, not physical hardware validation. No physical NIC, PHY, Wi-Fi, suspend/resume, reset or hotplug result is claimed by this test.
+
+## Linux upstream source catalog
+
+The vendored `drivers/driver-manifest.json` and upstream Linux source inventory are catalogs, not claims that every listed adapter is supported. Linux drivers depend on Linux netdev/NAPI, DMA mapping, PCI/USB, IRQ, firmware-loader and cfg80211/mac80211 APIs. Each additional family requires an individual Koronos HAL/network-stack port, licensing and firmware review, exact device IDs, and packet-I/O tests.
+
+LinuxKoronos is a separate hosted edition. Its ISO can bundle distribution Linux modules and firmware because Linux remains the running kernel there.
+
+## Next native porting priorities
+
+1. Modern VirtIO PCI capability transport.
+2. Intel i210/igb/igc and Realtek r8169.
+3. Intel ixgbe/i40e/ice, Broadcom tg3/bnxt_en, Mellanox and Marvell.
+4. USB CDC-ECM/NCM and vendor USB NICs.
+5. Wi-Fi only after native 802.11 management, regulatory and WPA support exists.
+
+Do not mark an adapter supported until its exact driver, firmware provenance, build/ISO hash, emulator results and physical-device results are recorded.
