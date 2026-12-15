@@ -238,5 +238,8 @@
    "bytes": 198483,
    "sha256": "f3275d9e03f7b7571ce73c3fd89bc147a1f14416c67f62011d095558455abdb0"
   }
+ },
+ "post_capture_changes": {
+  "assets/shell.js": "Desktop profile registry and profile-to-skin routing were added after this browser interaction capture. The captured click/scroll/opacity checks do not certify profile routing; tests/test_session_profile_runtime_contract.py checks the new profile declarations separately."
  }
 }
