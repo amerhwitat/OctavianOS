@@ -20,6 +20,8 @@ on:
     paths:
       - "boot/**"
       - "kernel/**"
+      - "docs/NIC_DRIVER_SUPPORT.md"
+      - "tools/validate_nic_driver_boundary.py"
       - "vendor/chimera-ii-os/source/**"
       - "desktop/**"
       - "tools/iso/**"
