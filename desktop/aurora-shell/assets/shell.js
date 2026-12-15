@@ -132,7 +132,9 @@
   function applyProfile(name, persist) {
     if (!PROFILES[name]) name = "aurora";
     state.profile = name;
-    document.documentElement.dataset.profile = name;
+    const visualProfile = name === "freewin11" ? "jasper" : name === "freexp" ? "marine" : name;
+    document.documentElement.dataset.profile = visualProfile;
+    document.documentElement.dataset.sessionProfile = name;
     if (persist !== false) save("profile", name);
     const brand = $("#mbBrand");
     if (brand) brand.textContent = PROFILES[name].name;
