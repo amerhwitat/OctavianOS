@@ -52,13 +52,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes \
             debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin \
-            mtools dosfstools imagemagick python3 python3-gi gir1.2-gtk-3.0 \
+            mtools dosfstools imagemagick ffmpeg python3 python3-gi gir1.2-gtk-3.0 \
             gir1.2-webkit2-4.1 openbox x11-utils xdotool xvfb dbus-x11
 
       - name: Validate desktop source and application catalogs
         run: |
           set -euo pipefail
           python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/patch_html.py
+          python3 -m unittest discover -s tests/live-image -p test_svga_boot_fallback.py -v
           python3 -m json.tool desktop/optional_apps_catalog.json >/dev/null
           if [[ "octavian" == "chimera" ]]; then
             python3 -m json.tool applications/catalog.json >/dev/null
@@ -103,6 +104,12 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null
+          xorriso -osirrox on -indev "$iso" -extract /boot/grub/grub.cfg "$tmp/grub.cfg" >/dev/null
+          xorriso -osirrox on -indev "$iso" -extract /boot/visual/init-frames "$tmp/init-frames" >/dev/null
+          test "$(find "$tmp/init-frames" -maxdepth 1 -type f -name 'frame-*.png' | wc -l)" -eq 12
+          grep -Fq 'set gfxmode=800x600' "$tmp/grub.cfg"
+          grep -Fq 'frame-$frame.png' "$tmp/grub.cfg"
+          grep -Fq 'loglevel=7' "$tmp/grub.cfg"
           unsquashfs -no-xattrs -d "$tmp/root" "$tmp/filesystem.squashfs" >/dev/null
           root="$tmp/root"
           test -x "$root/usr/bin/openbox"
@@ -119,11 +126,14 @@ jobs:
           assert manifest["schema"] == "aurora-offline-application-bundle-v1"
           for relative in manifest["catalog_files"]:
               path = root / "app-catalogs" / relative
-              assert path.is_file(), f"missing catalog: {relative}"
+              if not path.is_file():
+                  raise SystemExit(f"missing catalog: {relative}; app-catalogs exists={path.parent.exists()}")
               if path.suffix == ".json":
                   json.loads(path.read_text())
-          assert (root / "repo").is_dir(), "full source snapshot missing"
-          print(f"Embedded {len(manifest['catalog_files'])} offline application catalogs.")
+          repo_snapshot = root / "repo"
+          if not repo_snapshot.is_dir() or not (repo_snapshot / "README.md").is_file():
+              raise SystemExit(f"full source snapshot missing or incomplete: {repo_snapshot}")
+          print(f"Embedded {len(manifest['catalog_files'])} offline application catalogs and full source snapshot.")
           PY
           cp "$iso" "$OUT_DIR/octavian-os-live-desktop-fixed.iso"
           cp "$iso.sha256" "$OUT_DIR/octavian-os-live-desktop-fixed.iso.sha256"

@@ -1,5 +1,5 @@
 /* Koronos x86-64 syscall veneer, GNU assembler / AT&T syntax.
- * The musl CRT owns process entry and initializes TLS/stdio before main().
+ * The host libc CRT owns process entry and initializes TLS/stdio before main().
  */
     .section .text
     .globl koronos_syscall

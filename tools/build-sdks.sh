@@ -179,12 +179,26 @@ for entry in "${FOUND[@]}"; do
 done
 
 # Plain-language sources that need no build system but must still parse.
-if have javac; then
-  mapfile -t JAVA < <(cd "$ROOT" && find . -path ./.git -prune -o -name '*.java' -print 2>/dev/null | grep -v '/build/' | head -20)
+# Compile the standalone ISO-Tool Java source set. Other Java files are
+# Android/platform/vendor sources and must be built by their own SDK projects;
+# feeding them all to one javac invocation creates false dependency failures.
+JAVA_ROOT="$ROOT/vendor/chimera-ii-os/source/ISO-Tool/java/src/main/java"
+if have javac && [ -d "$JAVA_ROOT" ]; then
+  mapfile -t JAVA < <(find "$JAVA_ROOT" -type f -name '*.java' -print | sort)
   if [ "${#JAVA[@]}" -gt 0 ]; then
     mkdir -p "$WORK/javac-out"
-    run_step java "java-sources" "$ROOT" javac -d "$WORK/javac-out" "${JAVA[@]}"
+    run_step java "iso-tool-java" "$ROOT" javac --release 17 -d "$WORK/javac-out" "${JAVA[@]}"
+  else
+    record java "iso-tool-java" "skipped" 0 "no standalone Java sources found"
   fi
+else
+  record java "iso-tool-java" "skipped" 0 "javac or the standalone ISO-Tool source set is unavailable"
+fi
+if have java && have javac; then
+  run_step java-runtime "java-runtime" "$ROOT" java -version
+  run_step java-runtime "javac-version" "$ROOT" javac -version
+else
+  record java-runtime "java-toolchain" "skipped" 0 "java/javac not installed"
 fi
 
 python3 - "$REPORT_ITEMS" "$OUT" "$ROOT" <<'PY'
