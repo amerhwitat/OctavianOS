@@ -30,3 +30,8 @@ if "$ROOT/userspace/bin/aurora-profile-set" invalid; then
   exit 1
 fi
 echo "Aurora four-profile resolution tests passed"
+
+# The live image installs the resolver beside the session scripts and
+# sources the generated session.conf under nounset-safe defaults.
+grep -q 'bin/aurora-profile-resolve' "$ROOT/userspace/Makefile"
+grep -q 'SESSION_CONF=.*AURORA_SESSION_CONF' "$ROOT/userspace/bin/aurora-session"
