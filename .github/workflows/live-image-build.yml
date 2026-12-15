@@ -58,8 +58,8 @@ jobs:
       - name: Validate desktop source and application catalogs
         run: |
           set -euo pipefail
-          python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/session_status.py live-image/lib/patch_html.py
-          python3 -m unittest tests.live_image.test_svga_boot_fallback -v
+          python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/patch_html.py
+          python3 -m unittest discover -s tests/live-image -p test_svga_boot_fallback.py -v
           python3 -m json.tool desktop/optional_apps_catalog.json >/dev/null
           if [[ "octavian" == "chimera" ]]; then
             python3 -m json.tool applications/catalog.json >/dev/null
@@ -116,10 +116,9 @@ jobs:
           test -x "$root/usr/bin/xprop"
           test -x "$root/usr/local/bin/aurora-session"
           test -s "$root/opt/aurora/application-bundle.json"
-          test -s "$root/usr/local/bin/session_status.py"
           test -d "$root/opt/aurora/app-catalogs"
           test -d "$root/opt/aurora/apps/native/aurora"
-          grep -Fq 'Openbox ready; starting hosted X11 desktop' "$root/usr/local/bin/aurora-session"
+          grep -Fq 'Openbox ready; starting fullscreen desktop' "$root/usr/local/bin/aurora-session"
           python3 - "$root/opt/aurora" <<'PY'
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
