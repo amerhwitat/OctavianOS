@@ -60,8 +60,6 @@ mkdir -p "$OUT/isoroot/boot/grub"
 rm -f "$ISO" "$RESULT" "$OUT"/e1000.log "$OUT"/virtio.log "$OUT/iso.sha256"
 
 echo "== Building native Koronos kernel =="
-# The repository path may contain spaces; make's prerequisite parser does not.
-# Build through a space-free symlink without changing the real source tree.
 bash "$SOURCE/kernel/build-koronos.sh"
 [[ -f "$KERNEL" ]] || fail "kernel ELF not produced at $KERNEL"
 grub-file --is-x86-multiboot2 "$KERNEL" || fail "kernel is not Multiboot2"
