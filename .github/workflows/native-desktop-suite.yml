@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - 'desktop/**'
-      - 'userspace/bin/octavian-map-windows-drives'
+      - 'userspace/bin/aurora-profile-*'\n      - 'userspace/bin/octavian-map-windows-drives'
       - 'userspace/tests/test_wsl_drive_aliases.sh'
       - 'userspace/systemd/octavian-wsl-drive-aliases.service'
       - 'userspace/Makefile'
@@ -14,7 +14,7 @@ on:
       - 'desktop/sessions/**'
       - 'vendor/chimera-ii-os/source/desktop/**'
       - 'vendor/chimera-ii-os/source/tools/desktop/**'
-      - 'tests/desktop/**'
+      - 'tests/desktop/**'\n      - 'userspace/bin/aurora-profile-*'
       - 'vendor/chimera-ii-os/source/tools/build-desktop-binaries.sh'
       - 'vendor/chimera-ii-os/source/tools/build-desktop-icon-files.py'
       - 'vendor/chimera-ii-os/source/tools/binary/inspect_binary.py'
@@ -30,7 +30,7 @@ on:
       - 'desktop/sessions/**'
       - 'vendor/chimera-ii-os/source/tools/desktop/**'
       - 'tests/desktop/**'
-      - 'userspace/bin/octavian-map-windows-drives'
+      - 'userspace/bin/aurora-profile-*'\n      - 'userspace/bin/octavian-map-windows-drives'
       - 'userspace/tests/test_wsl_drive_aliases.sh'
       - 'userspace/systemd/octavian-wsl-drive-aliases.service'
       - 'userspace/Makefile'
@@ -56,7 +56,7 @@ jobs:
         run: bash userspace/tests/test_wsl_drive_aliases.sh
       - name: Test user-selectable desktop default
         run: bash tests/desktop/test_default_desktop_selector.sh
-      - name: Validate default desktop launcher syntax
+      - name: Test four-profile Aurora session resolution\n        run: bash tests/desktop/test_aurora_profile_resolution.sh\n      - name: Validate default desktop launcher syntax
         run: bash -n vendor/chimera-ii-os/source/desktop/x11/start-session.sh vendor/chimera-ii-os/source/tools/desktop/set-default-desktop.sh
       - name: Test VSCodium installer plans without installing packages
         run: python3 -m unittest discover -s vendor/chimera-ii-os/source/tests/ide -p test_install_vscodium.py -v
