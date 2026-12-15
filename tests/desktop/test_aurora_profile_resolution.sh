@@ -9,7 +9,7 @@ export AURORA_SYSTEM_PROFILE_FILE="$tmp/etc/profile"
 export AURORA_CMDLINE_FILE="$tmp/cmdline"
 export AURORA_PROFILE_RESOLVER="$ROOT/userspace/bin/aurora-profile-resolve"
 : > "$AURORA_CMDLINE_FILE"
-resolve() { "$AURORA_PROFILE_RESOLVER"; }
+resolve() { sh "$AURORA_PROFILE_RESOLVER"; }
 [[ "$(resolve)" == aurora ]]
 printf '%s\n' marine > "$AURORA_SYSTEM_PROFILE_FILE"
 [[ "$(resolve)" == marine ]]
