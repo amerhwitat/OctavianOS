@@ -4,23 +4,15 @@
 # kernel command line, then handed to the shell as a plain URL parameter.
 set -u
 
-PROFILE_FILE="${AURORA_PROFILE_FILE:-/etc/aurora/profile}"
-RUNTIME_FILE=/run/aurora/profile
-SESSION_CONF="${AURORA_SESSION_CONF:-/etc/aurora/session.conf}"
-
-profile=""
-for candidate in "$RUNTIME_FILE" "$PROFILE_FILE"; do
-  if [ -s "$candidate" ]; then
-    profile="$(head -n1 "$candidate" | tr -d '[:space:]')"
-    [ -n "$profile" ] && break
-  fi
-done
-if [ -z "$profile" ]; then
-  profile="$(sed -n 's/.*aurora\.profile=\([a-zA-Z0-9_-]*\).*/\1/p' /proc/cmdline 2>/dev/null | head -n1)"
+PROFILE_RESOLVER="${AURORA_PROFILE_RESOLVER:-$(dirname "$0")/aurora-profile-resolve}"
+if [ ! -x "$PROFILE_RESOLVER" ]; then
+  echo "[Aurora][FATAL] validated profile resolver is missing: $PROFILE_RESOLVER" >&2
+  exit 127
 fi
-case "${profile:-}" in
-  jasper|gates|aurora|marine) ;;
-  *) profile="aurora" ;;
+profile="$("$PROFILE_RESOLVER")"
+case "$profile" in
+  aurora|marine|freexp|freewin11) ;;
+  *) echo "[Aurora][FATAL] unsupported desktop profile: $profile" >&2; exit 2 ;;
 esac
 mkdir -p /run/aurora 2>/dev/null || true
 printf '%s\n' "$profile" > /run/aurora/profile 2>/dev/null || true
