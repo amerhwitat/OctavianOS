@@ -165,6 +165,7 @@ test -s "$PAY/repo/README.md" || {
   echo "[ERROR] Failed to stage the tracked repository source snapshot." >&2
   exit 1
 }
+echo "[INFO] Source snapshot files: $(find "$PAY/repo" -type f | wc -l)"
 
 
 # Stage every repository-owned application catalog for offline discovery.
@@ -382,6 +383,8 @@ mkdir -p "$ISODIR/live" "$OUT"
 rm -f "$ISODIR/live/filesystem.squashfs"
 mksquashfs "$WORK" "$ISODIR/live/filesystem.squashfs" \
   -comp xz -Xbcj x86 -b 1M -noappend -processors "$JOBS"
+unsquashfs -cat "$ISODIR/live/filesystem.squashfs" opt/aurora/repo/README.md > "$OUT/repo-readme.from-squashfs"
+cmp --silent "$REPO_DIR/README.md" "$OUT/repo-readme.from-squashfs"
 
 log "boot files"
 cp "$WORK"/boot/vmlinuz-* "$ISODIR/live/vmlinuz"
