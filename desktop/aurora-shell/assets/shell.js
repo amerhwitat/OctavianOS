@@ -19,6 +19,8 @@
     aurora: { name: "Aurora", skin: "Linux 7.x", glyph: "◉", family: "linux", image: "assets/icons/sliced/s1-aurora-desktop-r1c1.png" },
     marine: { name: "Marine", skin: "Windows 10", glyph: "≋", family: "windows", image: "assets/icons/sliced/s1-marine-desktop-r1c2.png" },
     freexp: { name: "FreeXP Classic", skin: "Windows XP-inspired", glyph: "⊞", family: "windows" },
+    freewin11: { name: "FreeWin11", skin: "Windows 11-inspired", glyph: "⊞", family: "windows" },
+    freexp: { name: "FreeXP Classic", skin: "Windows XP-inspired", glyph: "⊞", family: "windows" },
     freewin11: { name: "FreeWin11", skin: "Windows 11-inspired", glyph: "⊞", family: "windows" }
   };
 
