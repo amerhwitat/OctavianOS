@@ -68,8 +68,8 @@ for _ in $(seq 1 50); do
   fi
   if ! kill -0 "$wm_pid" 2>/dev/null; then
     cat /tmp/aurora-openbox.log >&2 || true
-    echo "[Aurora][FATAL] Openbox exited before registering as the window manager." >&2
-    exit 1
+    echo "[Aurora][WARN] Openbox exited before registering; falling back to the interactive recovery shell." >&2
+    exec "${SHELL:-/bin/bash}" -i
   fi
   sleep 0.1
 done
