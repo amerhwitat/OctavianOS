@@ -150,10 +150,22 @@ json.dump(out, open(os.path.join(pay, "wallpapers", "index.json"), "w"), indent=
 print("wallpapers:", len(out))
 PY
 
-# verbatim source snapshot for provenance (excluding build output)
+# Reproducible source snapshot: archive tracked files from the exact checked-out commit.
+# This avoids silently producing an empty repo/ directory when tar cannot read an
+# untracked build cache or generated file. The ISO validator requires README.md.
 mkdir -p "$PAY/repo"
-tar -C "$REPO_DIR" --exclude=./.git --exclude=./live-image/.build -cf - . 2>/dev/null \
-  | tar -C "$PAY/repo" -xf - 2>/dev/null || true
+if git -C "$REPO_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
+  git -C "$REPO_DIR" archive --format=tar HEAD | tar -C "$PAY/repo" -xf -
+else
+  tar -C "$REPO_DIR" --exclude=./.git --exclude=./live-image/.build \
+    --exclude=./build --exclude=./dist --exclude=./node_modules -cf - . \
+    | tar -C "$PAY/repo" -xf -
+fi
+test -s "$PAY/repo/README.md" || {
+  echo "[ERROR] Failed to stage the tracked repository source snapshot." >&2
+  exit 1
+}
+
 
 # Stage every repository-owned application catalog for offline discovery.
 # Catalog-only upstream references remain distinct from installed executables.
