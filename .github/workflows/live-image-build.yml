@@ -52,13 +52,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes \
             debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin \
-            mtools dosfstools imagemagick python3 python3-gi gir1.2-gtk-3.0 \
+            mtools dosfstools imagemagick ffmpeg python3 python3-gi gir1.2-gtk-3.0 \
             gir1.2-webkit2-4.1 openbox x11-utils xdotool xvfb dbus-x11
 
       - name: Validate desktop source and application catalogs
         run: |
           set -euo pipefail
-          python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/patch_html.py
+          python3 -m py_compile live-image/lib/aurora-kiosk.py live-image/lib/session_status.py live-image/lib/patch_html.py
+          python3 -m unittest tests.live_image.test_svga_boot_fallback -v
           python3 -m json.tool desktop/optional_apps_catalog.json >/dev/null
           if [[ "octavian" == "chimera" ]]; then
             python3 -m json.tool applications/catalog.json >/dev/null
@@ -103,15 +104,22 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null
+          xorriso -osirrox on -indev "$iso" -extract /boot/grub/grub.cfg "$tmp/grub.cfg" >/dev/null
+          xorriso -osirrox on -indev "$iso" -extract /boot/visual/init-frames "$tmp/init-frames" >/dev/null
+          test "$(find "$tmp/init-frames" -maxdepth 1 -type f -name 'frame-*.png' | wc -l)" -eq 12
+          grep -Fq 'set gfxmode=800x600' "$tmp/grub.cfg"
+          grep -Fq 'frame-$frame.png' "$tmp/grub.cfg"
+          grep -Fq 'loglevel=7' "$tmp/grub.cfg"
           unsquashfs -no-xattrs -d "$tmp/root" "$tmp/filesystem.squashfs" >/dev/null
           root="$tmp/root"
           test -x "$root/usr/bin/openbox"
           test -x "$root/usr/bin/xprop"
           test -x "$root/usr/local/bin/aurora-session"
           test -s "$root/opt/aurora/application-bundle.json"
+          test -s "$root/usr/local/bin/session_status.py"
           test -d "$root/opt/aurora/app-catalogs"
           test -d "$root/opt/aurora/apps/native/aurora"
-          grep -Fq 'Openbox ready; starting fullscreen desktop' "$root/usr/local/bin/aurora-session"
+          grep -Fq 'Openbox ready; starting hosted X11 desktop' "$root/usr/local/bin/aurora-session"
           python3 - "$root/opt/aurora" <<'PY'
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
