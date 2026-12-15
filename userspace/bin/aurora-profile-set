@@ -1,12 +1,11 @@
 #!/bin/sh
-# Persist the desktop profile selected by a systemd target (jasper/gates/aurora/marine).
+# Persist one of the four declared Octavian desktop profiles.
 set -eu
 profile="${1:-}"
-case "$profile" in
-  jasper|gates|aurora|marine) ;;
-  *) echo "usage: $0 <jasper|gates|aurora|marine>" >&2; exit 2 ;;
-esac
-mkdir -p /run/aurora /etc/aurora
-printf '%s\n' "$profile" > /run/aurora/profile
-printf '%s\n' "$profile" > /etc/aurora/profile
-echo "aurora profile: $profile"
+case "$profile" in aurora|marine|freexp|freewin11) ;; *) echo "usage: $0 <aurora|marine|freexp|freewin11>" >&2; exit 2 ;; esac
+RUNTIME_FILE="${AURORA_RUNTIME_PROFILE_FILE:-/run/aurora/profile}"
+SYSTEM_FILE="${AURORA_SYSTEM_PROFILE_FILE:-/etc/aurora/profile}"
+mkdir -p "$(dirname "$RUNTIME_FILE")" "$(dirname "$SYSTEM_FILE")"
+printf '%s\n' "$profile" > "$RUNTIME_FILE"
+printf '%s\n' "$profile" > "$SYSTEM_FILE"
+printf '[Aurora] saved desktop profile: %s\n' "$profile"
