@@ -341,7 +341,19 @@ if [ -x "$REPO_DIR/tools/build-sdks.sh" ]; then
   log "sdk build"
   mkdir -p "$PAY/reports"
   bash "$REPO_DIR/tools/build-sdks.sh" --out "$PAY/reports/sdk-build-report.json" \
-    --max 12 --timeout 180 || true
+    --max 12 --timeout 180
+  python3 - "$PAY/reports/sdk-build-report.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1], encoding="utf-8"))
+critical = [p for p in report.get("projects", [])
+            if p.get("kind") in {"cmake", "java"} and p.get("status") in {"failed", "timeout"}]
+if critical:
+    for item in critical:
+        print("[ERROR] Required SDK project failed: %s (%s): %s" %
+              (item.get("path"), item.get("status"), item.get("detail")), file=sys.stderr)
+    raise SystemExit(1)
+print("[INFO] Required CMake and Java SDK smoke builds passed; optional toolchains are reported separately.")
+PY
 fi
 
 log "trimming"
