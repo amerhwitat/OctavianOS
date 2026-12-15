@@ -19,11 +19,14 @@ if [ -z "$profile" ]; then
   profile="$(sed -n 's/.*aurora\.profile=\([a-zA-Z0-9_-]*\).*/\1/p' /proc/cmdline 2>/dev/null | head -n1)"
 fi
 case "${profile:-}" in
-  jasper|gates|aurora|marine) ;;
+  jasper|gates|aurora|marine|freexp|freewin11) ;;
   *) profile="aurora" ;;
 esac
 mkdir -p /run/aurora 2>/dev/null || true
 printf '%s\n' "$profile" > /run/aurora/profile 2>/dev/null || true
+export AURORA_PROFILE="$profile"
+export AURORA_SESSION_STATUS="${AURORA_SESSION_STATUS:-/run/aurora/session-status.json}"
+rm -f "$AURORA_SESSION_STATUS" 2>/dev/null || true
 
 uri="file:///opt/aurora/desktop/aurora-shell/index.html"
 # shellcheck disable=SC1091
@@ -52,8 +55,8 @@ fi
 # is ignored and the undecorated WebView stays at GTK's small default size, so a WM
 # must be running (and registered) before the kiosk starts.
 if ! command -v openbox >/dev/null 2>&1 || ! command -v xprop >/dev/null 2>&1; then
-  echo "[Aurora][FATAL] Openbox and xprop are required for fullscreen desktop mode." >&2
-  exit 1
+  echo "[Aurora][WARN] Openbox/xprop unavailable; falling back to the interactive recovery shell." >&2
+  exec "${SHELL:-/bin/bash}" -i
 fi
 openbox --sm-disable >/tmp/aurora-openbox.log 2>&1 &
 wm_pid=$!
@@ -65,16 +68,20 @@ for _ in $(seq 1 50); do
   fi
   if ! kill -0 "$wm_pid" 2>/dev/null; then
     cat /tmp/aurora-openbox.log >&2 || true
-    echo "[Aurora][FATAL] Openbox exited before registering as the window manager." >&2
-    exit 1
+    echo "[Aurora][WARN] Openbox exited before registering; falling back to the interactive recovery shell." >&2
+    exec "${SHELL:-/bin/bash}" -i
   fi
   sleep 0.1
 done
 if [ "$wm_ready" -ne 1 ]; then
   cat /tmp/aurora-openbox.log >&2 || true
-  echo "[Aurora][FATAL] Openbox did not become ready; refusing to start a windowed desktop." >&2
+  echo "[Aurora][WARN] Openbox did not become ready; falling back to the interactive recovery shell." >&2
   kill "$wm_pid" 2>/dev/null || true
-  exit 1
+  exec "${SHELL:-/bin/bash}" -i
 fi
-echo "[Aurora] Openbox ready; starting fullscreen desktop (profile: $profile)."
+if [ ! -s /usr/local/bin/aurora-kiosk.py ] || [ ! -r "$SESSION_CONF" ]; then
+  echo "[Aurora][WARN] Desktop kiosk or session configuration unavailable; falling back to the interactive recovery shell." >&2
+  exec "${SHELL:-/bin/bash}" -i
+fi
+echo "[Aurora] Openbox ready; starting hosted X11 desktop (profile: $profile)."
 exec /usr/bin/python3 /usr/local/bin/aurora-kiosk.py "$uri"

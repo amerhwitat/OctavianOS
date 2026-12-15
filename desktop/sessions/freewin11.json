@@ -4,10 +4,8 @@
   "name": "FreeWin11 Desktop",
   "host_preview": {
     "protocol": "x11",
-    "launcher": "/usr/bin/chimera-desktop-shell",
-    "arguments": [
-      "--desktop=freewin11"
-    ]
+    "launcher": "/usr/local/bin/aurora-kiosk.py",
+    "arguments": []
   },
   "target": {
     "protocol": "wayland-native-pending",

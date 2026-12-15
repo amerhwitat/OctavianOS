@@ -4,10 +4,8 @@
   "name": "FreeXP Classic Desktop",
   "host_preview": {
     "protocol": "x11",
-    "launcher": "/usr/bin/chimera-desktop-shell",
-    "arguments": [
-      "--desktop=freexp"
-    ]
+    "launcher": "/usr/local/bin/aurora-kiosk.py",
+    "arguments": []
   },
   "target": {
     "protocol": "wayland-native-pending",

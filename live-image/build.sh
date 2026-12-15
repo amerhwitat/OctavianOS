@@ -150,10 +150,23 @@ json.dump(out, open(os.path.join(pay, "wallpapers", "index.json"), "w"), indent=
 print("wallpapers:", len(out))
 PY
 
-# verbatim source snapshot for provenance (excluding build output)
+# Reproducible source snapshot: archive tracked files from the exact checked-out commit.
+# This avoids silently producing an empty repo/ directory when tar cannot read an
+# untracked build cache or generated file. The ISO validator requires README.md.
 mkdir -p "$PAY/repo"
-tar -C "$REPO_DIR" --exclude=./.git --exclude=./live-image/.build -cf - . 2>/dev/null \
-  | tar -C "$PAY/repo" -xf - 2>/dev/null || true
+if git -C "$REPO_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
+  git -C "$REPO_DIR" archive --format=tar HEAD | tar -C "$PAY/repo" -xf -
+else
+  tar -C "$REPO_DIR" --exclude=./.git --exclude=./live-image/.build \
+    --exclude=./build --exclude=./dist --exclude=./node_modules -cf - . \
+    | tar -C "$PAY/repo" -xf -
+fi
+test -s "$PAY/repo/README.md" || {
+  echo "[ERROR] Failed to stage the tracked repository source snapshot." >&2
+  exit 1
+}
+echo "[INFO] Source snapshot files: $(find "$PAY/repo" -type f | wc -l)"
+
 
 # Stage every repository-owned application catalog for offline discovery.
 # Catalog-only upstream references remain distinct from installed executables.
@@ -252,6 +265,7 @@ EOF
 # ------------------------------------------------------------- system config
 log "system configuration"
 install -Dm755 "$HERE/lib/aurora-kiosk.py" "$WORK/usr/local/bin/aurora-kiosk.py"
+install -Dm644 "$HERE/lib/session_status.py" "$WORK/usr/local/bin/session_status.py"
 
 # Linux-style userspace: systemd units, sysusers/tmpfiles, D-Bus policy, helpers.
 if [ -d "$REPO_DIR/userspace" ]; then
@@ -341,7 +355,19 @@ if [ -x "$REPO_DIR/tools/build-sdks.sh" ]; then
   log "sdk build"
   mkdir -p "$PAY/reports"
   bash "$REPO_DIR/tools/build-sdks.sh" --out "$PAY/reports/sdk-build-report.json" \
-    --max 12 --timeout 180 || true
+    --max 12 --timeout 180
+  python3 - "$PAY/reports/sdk-build-report.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1], encoding="utf-8"))
+critical = [p for p in report.get("projects", [])
+            if p.get("kind") in {"cmake", "java"} and p.get("status") in {"failed", "timeout"}]
+if critical:
+    for item in critical:
+        print("[ERROR] Required SDK project failed: %s (%s): %s" %
+              (item.get("path"), item.get("status"), item.get("detail")), file=sys.stderr)
+    raise SystemExit(1)
+print("[INFO] Required CMake and Java SDK smoke builds passed; optional toolchains are reported separately.")
+PY
 fi
 
 log "trimming"
@@ -357,6 +383,8 @@ mkdir -p "$ISODIR/live" "$OUT"
 rm -f "$ISODIR/live/filesystem.squashfs"
 mksquashfs "$WORK" "$ISODIR/live/filesystem.squashfs" \
   -comp xz -Xbcj x86 -b 1M -noappend -processors "$JOBS"
+unsquashfs -cat "$ISODIR/live/filesystem.squashfs" opt/aurora/repo/README.md > "$OUT/repo-readme.from-squashfs"
+cmp --silent "$REPO_DIR/README.md" "$OUT/repo-readme.from-squashfs"
 
 log "boot files"
 cp "$WORK"/boot/vmlinuz-* "$ISODIR/live/vmlinuz"
