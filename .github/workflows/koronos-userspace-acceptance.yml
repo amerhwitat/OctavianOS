@@ -146,15 +146,41 @@ jobs:
           ROOT="$PWD"
           OUT="$ROOT/build/userspace-acceptance/timeout"
           ISO_ROOT="$OUT/iso"
-          mkdir -p "$ISO_ROOT/boot/grub"
+          mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot/live"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp build/koronos/x86_64/user-init-timeout.elf "$ISO_ROOT/boot/user-init-timeout.elf"
+          # The target launcher validates and mounts the selected target's
+          # initramfs before it admits the separate USER_INIT_ELF. Give this
+          # timeout-only probe a minimal, valid newc root with a regular /init;
+          # the non-cooperative test ELF remains the process actually launched.
+          python3 - "$ISO_ROOT/boot/live/chimera-live-initramfs.cpio" <<'PY'
+          import stat
+          import sys
+          from pathlib import Path
+
+          archive = bytearray()
+
+          def add_entry(name, mode, data, ino, nlink):
+              encoded = name.encode("utf-8") + b"\0"
+              fields = (ino, mode, 0, 0, nlink, 0, len(data),
+                        0, 0, 0, 0, len(encoded), 0)
+              archive.extend(b"070701" + b"".join(f"{value:08x}".encode("ascii") for value in fields))
+              archive.extend(encoded)
+              archive.extend(b"\0" * (-len(archive) % 4))
+              archive.extend(data)
+              archive.extend(b"\0" * (-len(archive) % 4))
+
+          add_entry("init", stat.S_IFREG | 0o755, b"#!/bin/sh\nexit 0\n", 1, 1)
+          add_entry("TRAILER!!!", 0, b"", 0, 1)
+          Path(sys.argv[1]).write_bytes(archive)
+          PY
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
           terminal_output console
           menuentry "Koronos in-kernel timeout acceptance" {
             multiboot2 /boot/koronos.elf
+            module2 /boot/live/chimera-live-initramfs.cpio chimera-live-initramfs
             module2 /boot/user-init-timeout.elf chimera-user-init-elf target=live
             boot
           }
