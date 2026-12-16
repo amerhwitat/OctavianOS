@@ -1,5 +1,14 @@
 # OctavianOS Userspace Integration v2.0
 
+> **Implementation/evidence boundary (2026-12-07):** This document defines the intended
+> userspace integration contract and its acceptance procedure. It is not evidence that
+> the listed CPL3 init, PID 1 lifecycle, Linux-compatible syscalls, mounts, service
+> manager, or six-case BIOS/UEFI matrix are currently implemented or passing. Treat
+> every item below as a requirement until a corresponding source revision, build
+> artifact, and runtime log are linked and independently verified. In particular,
+> a successful ISO build or a kernel-ready marker alone does not certify a production
+> userspace handoff or an interactive Aurora desktop.
+
 ## Overview
 
 This integration aligns **OctavianOS/Koronos userspace** with proven Linux implementations:
