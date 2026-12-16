@@ -70,7 +70,7 @@ def main():
                 binary = exec_start.split()[0].lstrip("-@+!:")
                 base = os.path.basename(binary)
                 if binary.startswith("/") and not os.path.exists(os.path.join(args.helpers, base)) \
-                        and base not in ("startx", "openbox", "xsetroot", "feh", "xset", "ip", "sh", "python3"):
+                        and base not in ("startx", "openbox", "xsetroot", "feh", "xset", "ip", "sh", "python3", "true"):
                     errors.append("%s: ExecStart binary is not provided by userspace/: %s" % (name, binary))
         if parser.has_section("Install"):
             for key in ("WantedBy", "RequiredBy"):

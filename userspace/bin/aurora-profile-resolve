@@ -1,0 +1,21 @@
+#!/bin/sh
+# Resolve one of the four shipped desktop profiles without claiming native Koronos readiness.
+set -eu
+RUNTIME_FILE="${AURORA_RUNTIME_PROFILE_FILE:-/run/aurora/profile}"
+SYSTEM_FILE="${AURORA_SYSTEM_PROFILE_FILE:-/etc/aurora/profile}"
+CMDLINE_FILE="${AURORA_CMDLINE_FILE:-/proc/cmdline}"
+valid_profile() { case "${1:-}" in aurora|marine|freexp|freewin11) return 0 ;; *) return 1 ;; esac; }
+read_profile_file() { file="$1"; if [ -s "$file" ]; then head -n 1 "$file" | tr -d '[:space:]'; fi; }
+cmdline_profile=""
+if [ -r "$CMDLINE_FILE" ]; then
+  for token in $(cat "$CMDLINE_FILE" 2>/dev/null || true); do
+    case "$token" in aurora.profile=*|chm.desktop=*) cmdline_profile="${token#*=}" ;; esac
+  done
+fi
+if valid_profile "$cmdline_profile"; then printf '%s\n' "$cmdline_profile"; exit 0; fi
+if valid_profile "${CHIMERA_DEFAULT_DESKTOP:-}"; then printf '%s\n' "$CHIMERA_DEFAULT_DESKTOP"; exit 0; fi
+runtime_profile="$(read_profile_file "$RUNTIME_FILE" || true)"
+if valid_profile "$runtime_profile"; then printf '%s\n' "$runtime_profile"; exit 0; fi
+system_profile="$(read_profile_file "$SYSTEM_FILE" || true)"
+if valid_profile "$system_profile"; then printf '%s\n' "$system_profile"; exit 0; fi
+printf '%s\n' aurora

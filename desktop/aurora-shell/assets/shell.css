@@ -86,6 +86,38 @@ html[data-profile="marine"] {
   --radius-l: 6px;
 }
 
+/* ---------- profile: FreeXP (classic Windows XP-inspired shell) ---------- */
+html[data-profile="freexp"] {
+  --font-ui: Tahoma, "Segoe UI", system-ui, sans-serif;
+  --accent: #245edb;
+  --accent-2: #9cc9ff;
+  --glass: rgba(36, 94, 185, .94);
+  --glass-strong: rgba(239, 239, 228, .98);
+  --surface: rgba(245, 245, 235, .98);
+  --surface-2: rgba(255, 255, 250, .99);
+  --text: #172b48;
+  --text-dim: #4b607a;
+  --radius-s: 2px;
+  --radius-m: 3px;
+  --radius-l: 4px;
+  --taskbar-h: 44px;
+}
+
+/* ---------- profile: FreeWin11 (centered translucent taskbar) ---------- */
+html[data-profile="freewin11"] {
+  --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --accent: #0067c0;
+  --accent-2: #60cdff;
+  --glass: rgba(28, 38, 54, .72);
+  --glass-strong: rgba(18, 26, 40, .94);
+  --surface: rgba(36, 48, 66, .88);
+  --surface-2: rgba(46, 60, 80, .94);
+  --radius-s: 7px;
+  --radius-m: 12px;
+  --radius-l: 18px;
+  --taskbar-h: 60px;
+}
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -138,7 +170,9 @@ html[data-profile="aurora"] #menubar .mb-right .pill { background: rgba(255, 255
   position: absolute; inset: var(--menubar-h) 0 var(--taskbar-h) 0;
   padding: 18px;
 }
-html[data-profile="jasper"] #desktop { inset: 0 0 var(--taskbar-h) 0; }
+html[data-profile="jasper"] #desktop,
+html[data-profile="freexp"] #desktop,
+html[data-profile="freewin11"] #desktop { inset: 0 0 var(--taskbar-h) 0; }
 html[data-profile="gates"] #desktop { inset: var(--menubar-h) 0 0 0; }
 
 #desktopIcons {
@@ -201,7 +235,9 @@ html[data-profile="gates"] #desktop { inset: var(--menubar-h) 0 0 0; }
   background: rgba(90, 169, 248, .26); border-color: var(--accent-2);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
 }
-html[data-profile="jasper"] .icon.selected { background: rgba(15, 108, 189, .18); }
+html[data-profile="jasper"] .icon.selected,
+html[data-profile="freexp"] .icon.selected,
+html[data-profile="freewin11"] .icon.selected { background: rgba(15, 108, 189, .18); }
 .icon .glyph {
   width: var(--icon-size); height: var(--icon-size); display: grid; place-items: center;
   font-size: calc(var(--icon-size) * .52); border-radius: 14px; color: #fff;
@@ -231,11 +267,16 @@ html[data-profile="jasper"] .icon.selected { background: rgba(15, 108, 189, .18)
   border-top: 1px solid var(--stroke); z-index: 900;
 }
 html[data-profile="jasper"] #taskbar,
-html[data-profile="marine"] #taskbar { display: flex; }
-html[data-profile="jasper"] #taskbar { justify-content: center; }
+html[data-profile="marine"] #taskbar,
+html[data-profile="freexp"] #taskbar,
+html[data-profile="freewin11"] #taskbar { display: flex; }
+html[data-profile="jasper"] #taskbar,
+html[data-profile="freewin11"] #taskbar { justify-content: center; }
 #taskbar .tb-group { display: flex; align-items: center; gap: 6px; }
-html[data-profile="jasper"] #taskbar .tb-left { position: absolute; left: 12px; }
-html[data-profile="jasper"] #taskbar .tb-right { position: absolute; right: 12px; }
+html[data-profile="jasper"] #taskbar .tb-left,
+html[data-profile="freewin11"] #taskbar .tb-left { position: absolute; left: 12px; }
+html[data-profile="jasper"] #taskbar .tb-right,
+html[data-profile="freewin11"] #taskbar .tb-right { position: absolute; right: 12px; }
 #taskbar .tb-btn {
   width: 42px; height: 42px; border-radius: var(--radius-m); border: 1px solid transparent;
   background: transparent; color: inherit; font-size: 19px; cursor: pointer;
@@ -247,7 +288,8 @@ html[data-profile="jasper"] #taskbar .tb-right { position: absolute; right: 12px
   content: ""; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
   width: 16px; height: 3px; border-radius: 2px; background: var(--accent-2);
 }
-html[data-profile="jasper"] #taskbar .tb-btn.active::after { width: 6px; height: 3px; }
+html[data-profile="jasper"] #taskbar .tb-btn.active::after,
+html[data-profile="freewin11"] #taskbar .tb-btn.active::after { width: 6px; height: 3px; }
 #taskbar .tb-task {
   min-width: 42px; height: 42px; padding: 0 12px; border-radius: var(--radius-m);
   border: 1px solid var(--stroke); background: rgba(255, 255, 255, .07);
@@ -295,7 +337,9 @@ html[data-profile="aurora"] #dock { display: flex; }
   box-shadow: var(--shadow-2);
   animation: win-in .16s ease-out;
 }
-html[data-profile="jasper"] .window {
+html[data-profile="jasper"] .window,
+html[data-profile="freexp"] .window,
+html[data-profile="freewin11"] .window {
   background: var(--surface); color: var(--text);
   border-color: rgba(255, 255, 255, .6);
 }
@@ -331,8 +375,12 @@ html[data-profile="gates"] .window .titlebar { background: rgba(255, 255, 255, .
   position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize;
   background: linear-gradient(135deg, transparent 45%, var(--stroke-strong) 45%, var(--stroke-strong) 55%, transparent 55%);
 }
-html[data-profile="jasper"] .window .titlebar { background: #f7f9fc; color: #10233b; border-bottom-color: rgba(12, 28, 50, .12); }
-html[data-profile="jasper"] .window .winctl button { background: #fff; border-color: rgba(12, 28, 50, .18); color: #10233b; }
+html[data-profile="jasper"] .window .titlebar,
+html[data-profile="freewin11"] .window .titlebar { background: rgba(255, 255, 255, .08); color: var(--text); border-bottom-color: var(--stroke); }
+html[data-profile="freexp"] .window .titlebar { background: linear-gradient(180deg, #4b91e8, #1855a5); color: #fff; border-bottom-color: #174a8d; }
+html[data-profile="jasper"] .window .winctl button,
+html[data-profile="freewin11"] .window .winctl button { background: rgba(255, 255, 255, .12); border-color: var(--stroke); color: var(--text); }
+html[data-profile="freexp"] .window .winctl button { background: #e6eef9; border-color: #7b9cc5; color: #17385f; }
 
 /* ---------------- start menu / launcher ---------------- */
 #startMenu {
@@ -372,7 +420,8 @@ html[data-profile="aurora"] #startMenu { left: 18px; bottom: 74px; transform: no
   border: 1px solid var(--stroke-strong); backdrop-filter: blur(30px);
   box-shadow: var(--shadow-2); font-size: 12.5px;
 }
-html[data-profile="jasper"] #ctxMenu { background: #fbfcfe; color: #10233b; border-color: rgba(12, 28, 50, .16); }
+html[data-profile="jasper"] #ctxMenu,
+html[data-profile="freexp"] #ctxMenu { background: #f3f3e9; color: #172b48; border-color: #7185a1; }
 #ctxMenu.open { display: block; animation: ctx-in .1s ease-out; }
 @keyframes ctx-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 #ctxMenu .item {
@@ -394,7 +443,8 @@ html[data-profile="jasper"] #ctxMenu { background: #fbfcfe; color: #10233b; bord
   border: 1px solid var(--stroke-strong); box-shadow: var(--shadow-2);
   overflow: hidden; animation: win-in .16s ease-out;
 }
-html[data-profile="jasper"] .dialog { background: #fbfcfe; color: #10233b; }
+html[data-profile="jasper"] .dialog,
+html[data-profile="freexp"] .dialog { background: #f3f3e9; color: #172b48; }
 .dialog header {
   display: flex; align-items: center; gap: 10px; padding: 12px 14px;
   border-bottom: 1px solid var(--stroke); font-size: 13px; font-weight: 600;
@@ -404,7 +454,8 @@ html[data-profile="jasper"] .dialog { background: #fbfcfe; color: #10233b; }
 .dialog .content { padding: 14px 16px; font-size: 12.5px; line-height: 1.55; max-height: 62vh; overflow: auto; }
 .dialog .content .row { display: flex; gap: 10px; padding: 4px 0; }
 .dialog .content .row .k { color: var(--text-dim); min-width: 118px; }
-html[data-profile="jasper"] .dialog .content .row .k { color: #5a718d; }
+html[data-profile="jasper"] .dialog .content .row .k,
+html[data-profile="freexp"] .dialog .content .row .k { color: #5a718d; }
 .dialog .content .row .v { word-break: break-word; }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--stroke); }
 
@@ -681,3 +732,17 @@ html[dir="rtl"] #desktopGadgets .meta { direction: ltr; text-align: end; unicode
   #desktopGadgets { width: 190px; inset-inline-end: 8px; inset-block-start: 8px; }
   #desktopGadgets .card { padding: 7px; }
 }
+
+
+/* Distinct taskbar treatment for the classic and centered Windows-inspired profiles. */
+html[data-profile="freexp"] #taskbar {
+  background: linear-gradient(180deg, #3d88e8 0%, #2465c2 58%, #174a9c 100%);
+  border-top: 1px solid #a7c8f0;
+  color: #fff;
+}
+html[data-profile="freexp"] #taskbar .tb-btn { border-radius: 2px; color: #fff; }
+html[data-profile="freewin11"] #taskbar {
+  background: rgba(20, 30, 46, .68);
+  backdrop-filter: blur(32px) saturate(165%);
+}
+html[data-profile="freewin11"] #taskbar .tb-btn { border-radius: 12px; }
