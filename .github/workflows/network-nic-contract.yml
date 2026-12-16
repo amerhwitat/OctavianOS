@@ -1,0 +1,37 @@
+name: Network NIC contracts
+
+on:
+  pull_request:
+    paths:
+      - "config/network/**"
+      - "tools/network/**"
+      - "tests/network/**"
+      - "tools/installer/nic_first_plan.py"
+      - "tests/installer/**"
+      - ".github/workflows/network-nic-contract.yml"
+  push:
+    branches: [main, "sync/**"]
+    paths:
+      - "config/network/**"
+      - "tools/network/**"
+      - "tests/network/**"
+      - ".github/workflows/network-nic-contract.yml"
+  workflow_dispatch:
+
+jobs:
+  nic-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install pytest
+      - name: Validate NIC target policy
+        run: python tools/network/nic_probe.py validate-config
+      - name: Run sysfs NIC and safety tests
+        run: python -m pytest -q tests/network
+      - name: Installer NIC-first planner unit and contract tests
+        run: python -m pytest -q tests/installer/test_nic_first_plan.py
+      - name: Check shell syntax
+        run: bash -n tools/network/nic_bootstrap.sh

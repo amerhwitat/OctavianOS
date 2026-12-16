@@ -1,0 +1,38 @@
+name: ISA catalogue validation
+
+on:
+  push:
+    paths:
+      - "ISA.csv"
+      - "isa/**"
+      - "tools/isa/**"
+      - "docs/isa/**"
+      - ".github/workflows/isa-catalog-validation.yml"
+  pull_request:
+    paths:
+      - "ISA.csv"
+      - "isa/**"
+      - "tools/isa/**"
+      - "docs/isa/**"
+      - ".github/workflows/isa-catalog-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate canonical JSON catalogues
+        run: |
+          python -m json.tool isa/catalog.json >/dev/null
+          python -m json.tool isa/isa_database.json >/dev/null
+      - name: Regenerate and compare ISA.csv
+        run: |
+          python tools/isa/export_isa_csv.py --output /tmp/ISA.csv
+          cmp --silent ISA.csv /tmp/ISA.csv
