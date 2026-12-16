@@ -87,11 +87,16 @@ require_native_build_arch() {
 }
 install_existing(){ local b="$1"; local p; for p in "$PREFIX/bin/$b" "$DEST/bin/$b" "$DEST/usr/local/bin/$b"; do if [[ -x "$p" ]] && verify_target_binary "$p"; then log "Verified target-rootfs provider: $p"; return 0; fi; done; log "$b has no verified target-rootfs provider"; return 1; }
 ensure_terminal_build_dependencies() {
-  local -a packages=(pkg-config libfontconfig1-dev libfreetype6-dev gettext)
+  # Header dependencies used by Ghostty's GTK4/libadwaita UI and HarfBuzz
+  # text shaping must be present before Zig translate-c runs. Alacritty also
+  # consumes fontconfig/freetype. Keep these as build-host development
+  # packages; runtime target providers are still independently ELF-verified.
+  local -a packages=(pkg-config libfontconfig1-dev libfreetype6-dev gettext
+    libgtk-4-dev libadwaita-1-dev libharfbuzz-dev)
   local -a missing=()
   local package
   if ! have apt-get; then
-    log "apt-get unavailable; cannot provision Alacritty fontconfig/freetype or Ghostty gettext build dependencies"
+    log "apt-get unavailable; cannot provision GTK4/libadwaita/HarfBuzz/fontconfig/freetype build dependencies"
     return 1
   fi
   for package in "${packages[@]}"; do
@@ -100,6 +105,9 @@ ensure_terminal_build_dependencies() {
       libfontconfig1-dev) pkg-config --exists fontconfig 2>/dev/null || missing+=("$package") ;;
       libfreetype6-dev) pkg-config --exists freetype2 2>/dev/null || missing+=("$package") ;;
       gettext) have msgfmt || missing+=("$package") ;;
+      libgtk-4-dev) pkg-config --exists gtk4 2>/dev/null || missing+=("$package") ;;
+      libadwaita-1-dev) pkg-config --exists libadwaita-1 2>/dev/null || missing+=("$package") ;;
+      libharfbuzz-dev) pkg-config --exists harfbuzz 2>/dev/null || missing+=("$package") ;;
     esac
   done
   (("${#missing[@]}" == 0)) && return 0
@@ -108,12 +116,32 @@ ensure_terminal_build_dependencies() {
   apt-get update -o Acquire::Retries=5
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
 }
+ensure_rust_toolchain() {
+  if ! have curl; then
+    log "curl is required to install the stable Rust toolchain"
+    return 1
+  fi
+  if ! have rustup; then
+    log "Installing the official stable Rust toolchain for Alacritty"
+    curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+  fi
+  export PATH="$HOME/.cargo/bin:$PATH"
+  rustup toolchain install stable --profile minimal
+  rustup default stable
+  have cargo || { log "Rustup did not provide cargo on PATH"; return 1; }
+  have rustc || { log "Rustup did not provide rustc on PATH"; return 1; }
+}
 source_build(){
   require_native_build_arch || return 1;
   local id="$1" url="$2"; local src="$CACHE/src-$id"
   if [[ ! -d "$src" ]]; then log "Cloning $id from $url"; git clone --depth 1 "$url" "$src"; fi
   case "$id" in
-    alacritty) ensure_terminal_build_dependencies || return 1; (cd "$src" && cargo build --release); cp "$src/target/release/alacritty" "$PREFIX/bin/" ;;
+    alacritty)
+      ensure_terminal_build_dependencies || return 1
+      ensure_rust_toolchain || return 1
+      (cd "$src" && cargo +stable build --release)
+      [[ -x "$src/target/release/alacritty" ]] || { log "Alacritty build completed without producing target/release/alacritty"; return 1; }
+      install -m 0755 "$src/target/release/alacritty" "$PREFIX/bin/alacritty" ;;
     wezterm) if ! have rustup; then   log "Installing official rustup stable toolchain for WezTerm (Ubuntu archive Rust may be too old)";   have curl || { log "curl is required to bootstrap rustup"; return 1; };   curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; fi; export PATH="$HOME/.cargo/bin:$PATH"; rustup toolchain install stable --profile minimal; (cd "$src" && cargo +stable build --release --bin wezterm-gui 2>&1 | tee "$CACHE/wezterm-build.log"); [[ -x "$src/target/release/wezterm-gui" ]] || { log "WezTerm did not produce target/release/wezterm-gui; see $CACHE/wezterm-build.log"; return 1; }; install -m 0755 "$src/target/release/wezterm-gui" "$PREFIX/bin/wezterm" ;;
     contour)
       if ! find /usr /opt -name Qt6Config.cmake -print -quit 2>/dev/null | grep -q .; then
@@ -129,6 +157,7 @@ source_build(){
       (cd "$src" && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCONTOUR_EXTENSIONS_BUNDLED=OFF && cmake --build build -j"$(nproc)")
       find "$src/build" -type f -name contour -perm -111 -exec cp {} "$PREFIX/bin/contour" \; -quit ;;
     ghostty)
+      ensure_terminal_build_dependencies || return 1
       have python3 || return 1
       local zigver venv
       if [[ -f "$src/.zig-version" ]]; then
