@@ -1,0 +1,10 @@
+{
+  "schema": "CHM-CATALOGUE-SNAPSHOT-1",
+  "canonical_repository": "amerhwitat/ChimeraIIOS",
+  "canonical_branch": "main",
+  "files": {
+    "catalogs/commands/chimera-command-list.json": "c25792073b721640b7c96eb98e10bbd1a73cd05404c6f77c38c9767a253a7c52",
+    "catalogs/i18n/arabic-command-aliases.json": "4e1e12b611db490f9e7781163dd840699b4da09d9466e573f3e50558d750c7fa"
+  },
+  "note": "Vendored snapshot; refreshed by scheduled/manual sync, not live runtime synchronization."
+}
