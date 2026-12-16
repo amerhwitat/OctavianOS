@@ -681,3 +681,6 @@ html[dir="rtl"] #desktopGadgets .meta { direction: ltr; text-align: end; unicode
   #desktopGadgets { width: 190px; inset-inline-end: 8px; inset-block-start: 8px; }
   #desktopGadgets .card { padding: 7px; }
 }
+
+/* Visible drag feedback for persistent desktop icon reordering. */
+.icon.dragging { opacity: .52; outline: 2px dashed var(--accent-2); outline-offset: 2px; }

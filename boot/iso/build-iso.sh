@@ -22,7 +22,7 @@ log() { printf '[native-iso] %s\n' "$*"; }
 
 mkdir -p "$WORK"
 
-for tool in grub-mkrescue xorriso nasm gcc ld cpio; do
+for tool in grub-mkrescue xorriso nasm gcc ld cpio ffmpeg python3; do
   command -v "$tool" >/dev/null || { echo "ERROR: missing build tool: $tool" >&2; exit 2; }
 done
 
@@ -74,7 +74,12 @@ log "3d/6 staging media, apps, docs and workflow payload"
 python3 "$ROOT/tools/iso/stage_payload.py" --root "$ROOT" --iso "$ISO_ROOT" --limit-mb 200
 test -s "$ISO_ROOT/payload/MANIFEST.json" || { echo "ERROR: payload manifest missing" >&2; exit 2; }
 
-log "4/6 staging boot artwork"
+log "4/6 staging boot artwork and SVGA Init.mp4 fallback"
+mkdir -p "$ISO_ROOT/boot/visual/init-frames"
+VIDEO="$ROOT/desktop/aurora/assets/Init.mp4"
+test -s "$VIDEO" || { echo "ERROR: canonical Init.mp4 missing: $VIDEO" >&2; exit 2; }
+cp -f "$VIDEO" "$ISO_ROOT/boot/visual/Init.mp4"
+bash "$ROOT/tools/artwork/prepare-init-frame-sequence.sh" "$VIDEO" "$ISO_ROOT/boot/visual/init-frames"
 python3 - "$ROOT" "$ISO_ROOT" <<'PY' || true
 import os, subprocess, sys
 root, iso = sys.argv[1], sys.argv[2]
@@ -119,6 +124,7 @@ for t in live installer recovery; do
 done
 test -s "$ISO_ROOT/boot/live/chimera-live-initramfs.img" || { echo "ERROR: live initramfs missing" >&2; exit 2; }
 test -s "$ISO_ROOT/boot/recovery/chimera-recovery-initramfs.img" || { echo "ERROR: recovery initramfs missing" >&2; exit 2; }
+test -s "$ISO_ROOT/boot/visual/init-frames/manifest.json" || { echo "ERROR: SVGA Init.mp4 fallback manifest missing" >&2; exit 2; }
 test -s "$ISO_ROOT/install/installer/installation.cpio" || { echo "ERROR: installer initramfs missing" >&2; exit 2; }
 
 log "6/6 building hybrid BIOS+UEFI ISO"

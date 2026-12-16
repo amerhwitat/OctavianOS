@@ -15,6 +15,7 @@
 #include "chimera/service.h"
 #include "chimera/platform_features.h"
 #include "chimera/process.h"
+#include "chimera/native_net.h"
 
 extern "C" void koronos_outb(uint16_t port, uint8_t value);
 extern "C" void koronos_target_log(const char *message);
@@ -618,6 +619,11 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
     console_write("[DRV ] Active driver set: ");
     console_progress(65, "Driver probing and start requests completed");
     console_u32(running);
+
+    /* Initialize native E1000/legacy virtio-net after PCI discovery. The
+       DHCP/DNS self-test is token-gated and cannot stall ordinary boots. */
+    const int net_rc = koronos_native_net_selftest();
+    console_write(net_rc == 0 ? "[NET ] native NIC gate complete" : "[NET ] native NIC gate not passed (see diagnostics)");
 
     chimera_platform_init(0);
     chimera_platform_probe();

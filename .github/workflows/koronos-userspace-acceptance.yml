@@ -149,12 +149,14 @@ jobs:
           mkdir -p "$ISO_ROOT/boot/grub"
           cp build/koronos/x86_64/koronos.elf "$ISO_ROOT/boot/koronos.elf"
           cp build/koronos/x86_64/user-init-timeout.elf "$ISO_ROOT/boot/user-init-timeout.elf"
+          cp build/live-boot/boot/live/chimera-live-initramfs.cpio "$ISO_ROOT/boot/root.cpio"
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'EOF'
           set timeout=0
           set default=0
           terminal_output console
           menuentry "Koronos in-kernel timeout acceptance" {
             multiboot2 /boot/koronos.elf
+            module2 /boot/root.cpio chimera-live-initramfs target=live
             module2 /boot/user-init-timeout.elf chimera-user-init-elf target=live
             boot
           }

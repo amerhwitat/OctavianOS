@@ -33,7 +33,8 @@ class DesktopInteractionTests(unittest.TestCase):
         self.assertIn("count === 2", source)
         self.assertIn("iconProperties(icon)", source)
         # The disambiguation window must be short enough to feel responsive.
-        self.assertIn("}, 280);", source)
+        self.assertIn("}, desktopClickInterval());", source)
+        self.assertIn("aurora.doubleClickMs", source)
         # The old split handlers would double-fire after the timer.
         icon_node = source.split("function iconNode")[1].split("function select")[0]
         self.assertNotIn('addEventListener("dblclick"', icon_node)

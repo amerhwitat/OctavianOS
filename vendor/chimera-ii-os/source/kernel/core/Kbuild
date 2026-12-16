@@ -41,3 +41,5 @@ obj-y += target_launch.o
 KORONOS_CXXFLAGS_nbit_note.o := -DCHIMERA_NBIT_IMAGE_BITS=$(CONFIG_KORONOS_NBIT_WIDTH)
 obj-y += nbit_note.o
 
+
+obj-y += native_net.o
