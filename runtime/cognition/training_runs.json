@@ -1,0 +1,251 @@
+{
+  "schema": "OCTAVIAN-NEURAL-TRAINING-RUNS-1",
+  "repository": "amerhwitat/OctavianOS",
+  "canonical_model_id": "chimera-command-isa-char-rnn-v1",
+  "runs": [
+    {
+      "run_id": 49370843770,
+      "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49370843770",
+      "run_number": 1010,
+      "branch": "sync/chimera-pr409-859cf24-20261214",
+      "source_commit": "a6d93b4beb4a70e3a8321703fff4684a3bb6493a",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN language model",
+      "model_file_in_artifact": "cognition/trained-command-isa-rnn.json",
+      "artifact_id": 16799356160,
+      "artifact_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49370843770/artifacts/16799356160",
+      "training": {
+        "training_sequences": 400,
+        "command_rows": 4084,
+        "isa_rows": 1613,
+        "vocabulary": 78,
+        "hidden_size": 8,
+        "epochs": 2,
+        "loss_first": 1.8314065734797564,
+        "loss_last": 1.3857612643444277,
+        "corpus_sha256": "8c9af00f9c09755180aa2fd2ac4bc52945006c7cbf7551ab2ad9901066f2420e",
+        "seed": 7
+      },
+      "scope": "advisory command/ISA candidate ranking only",
+      "limitations": [
+        "small RNN; not an LLM-scale foundation model",
+        "does not create ISA semantics, verify encodings, or authorize command execution",
+        "host CI training and router smoke tests do not certify native Koronos inference or userspace readiness"
+      ],
+      "persistence": "trained weights and generated catalogs are retained in the linked GitHub Actions artifact; this JSON is the repository-side provenance record"
+    },
+    {
+      "run_id": 49401255053,
+      "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49401255053",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "runtime/cognition/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "407fc256f62d970df9e99530133b63b13b68a31e8b1b979640f762b83e0d63fd",
+      "dataset_sha256": "0a057d4b64c8c0164da43333e4ecbf71caca26a61793c8de3ef3ea30e18a394c",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 59,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.87264640244404,
+        "loss_last": 2.975016412330803,
+        "seed": 17
+      },
+      "scope": "advisory knowledge-text scoring only; no command execution authority"
+    }
+  ],
+  "other_families": {
+    "LLM": "optional loopback inference adapter only; no bundled weights or fine-tuning run",
+    "deep_learning": "no validated trained weights or benchmark registered",
+    "reinforcement_learning": "no reviewed environment, reward specification, training dataset, or validated policy registered"
+  },
+  "evidence_boundary": "Do not treat a model registry entry, artifact, or host-side test as production OS acceptance.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "One completed RNN integration run is recorded; LLM, deep learning, and reinforcement learning remain untrained."
+  },
+  "shared_curated_dataset": {
+    "path": "runtime/cognition/shared_curated_knowledge.json",
+    "dataset_id": "amerhwitat-cross-app-reference-knowledge-2026-12",
+    "records": 7,
+    "sources": 7,
+    "status": "expanded-app-domain-corpus-awaiting-local-training",
+    "note": "Local training workflow added; only its completed run and checkpoint hashes may be recorded as trained."
+  },
+  "training_pipeline": {
+    "trainer": "tools/runtime/train_knowledge_rnn.py",
+    "epochs": 12,
+    "hidden_size": 16,
+    "seed": 17,
+    "objective": "next-character prediction",
+    "scope": "small character-level vanilla RNN; advisory scoring only; not an LLM, semantic reasoner, or command authority",
+    "checkpoint_path": "runtime/cognition/trained-knowledge-rnn.json",
+    "validation": [
+      "unit-tests",
+      "checkpoint-roundtrip",
+      "domain-score-smoke",
+      "dataset-and-checkpoint-sha256"
+    ],
+    "max_sequences": 64
+  },
+  "latest_training_attempt": {
+    "run_id": 49401255053,
+    "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49401255053",
+    "status": "completed",
+    "checkpoint_created": true,
+    "metrics": {
+      "training_sequences": 64,
+      "vocabulary": 59,
+      "hidden_size": 16,
+      "epochs": 12,
+      "loss_first": 3.87264640244404,
+      "loss_last": 2.975016412330803,
+      "seed": 17
+    },
+    "checkpoint_sha256": "407fc256f62d970df9e99530133b63b13b68a31e8b1b979640f762b83e0d63fd"
+  },
+  "cnn_runs": [
+    {
+      "run_id": 49401255053,
+      "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49401255053",
+      "status": "trained-and-validation-checked",
+      "model_family": "CNN",
+      "architecture": "4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier",
+      "checkpoint": "data/neural/trained-toy-cnn.json",
+      "checkpoint_sha256": "323476475e69483161d4d2dd631b9de77748e2a0e231fdb38797fccff3b8fcee",
+      "metrics": {
+        "seed": 19,
+        "epochs": 30,
+        "training_samples": 180,
+        "validation_samples": 90,
+        "classes": [
+          "horizontal-line",
+          "vertical-line",
+          "diagonal-line"
+        ],
+        "initial_loss": 1.084049595726861,
+        "final_loss": 0.09338318374421861,
+        "validation_accuracy": 1.0,
+        "loss_history": [
+          1.084049595726861,
+          1.0496825642055936,
+          1.0150100284152561,
+          0.9694339752197265,
+          0.9132515907287597,
+          0.8446828312344021,
+          0.760707081688775,
+          0.6776684231228298,
+          0.6034506532880995,
+          0.5297782950931125,
+          0.4656833118862576,
+          0.4121800422668457,
+          0.3674466609954834,
+          0.3259680218166775,
+          0.2925059742397732,
+          0.26440181467268203,
+          0.23941249052683514,
+          0.21814476648966472,
+          0.1994797945022583,
+          0.1830273469289144,
+          0.16926054954528807,
+          0.15611856513553196,
+          0.14506539901097615,
+          0.13529037104712593,
+          0.12630086872312757,
+          0.11816987991333008,
+          0.11112738053003947,
+          0.1046400162908766,
+          0.09878546396891276,
+          0.09338318374421861
+        ],
+        "dataset": "deterministically generated 8x8 synthetic geometric patterns",
+        "scope": "CNN pipeline smoke model only; not trained on application user data"
+      },
+      "scope": "synthetic geometric-pattern smoke task only; not application user-data training"
+    }
+  ],
+  "latest_cnn_training_attempt": {
+    "run_id": 49401255053,
+    "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49401255053",
+    "status": "trained-and-validation-checked",
+    "checkpoint_sha256": "323476475e69483161d4d2dd631b9de77748e2a0e231fdb38797fccff3b8fcee",
+    "metrics": {
+      "seed": 19,
+      "epochs": 30,
+      "training_samples": 180,
+      "validation_samples": 90,
+      "classes": [
+        "horizontal-line",
+        "vertical-line",
+        "diagonal-line"
+      ],
+      "initial_loss": 1.084049595726861,
+      "final_loss": 0.09338318374421861,
+      "validation_accuracy": 1.0,
+      "loss_history": [
+        1.084049595726861,
+        1.0496825642055936,
+        1.0150100284152561,
+        0.9694339752197265,
+        0.9132515907287597,
+        0.8446828312344021,
+        0.760707081688775,
+        0.6776684231228298,
+        0.6034506532880995,
+        0.5297782950931125,
+        0.4656833118862576,
+        0.4121800422668457,
+        0.3674466609954834,
+        0.3259680218166775,
+        0.2925059742397732,
+        0.26440181467268203,
+        0.23941249052683514,
+        0.21814476648966472,
+        0.1994797945022583,
+        0.1830273469289144,
+        0.16926054954528807,
+        0.15611856513553196,
+        0.14506539901097615,
+        0.13529037104712593,
+        0.12630086872312757,
+        0.11816987991333008,
+        0.11112738053003947,
+        0.1046400162908766,
+        0.09878546396891276,
+        0.09338318374421861
+      ],
+      "dataset": "deterministically generated 8x8 synthetic geometric patterns",
+      "scope": "CNN pipeline smoke model only; not trained on application user data"
+    }
+  },
+  "latest_local_knowledge_rnn": {
+    "run_id": 49401255053,
+    "run_url": "https://github.com/amerhwitat/OctavianOS/actions/runs/49401255053",
+    "status": "trained-and-roundtrip-validated",
+    "model_family": "RNN",
+    "architecture": "character-level vanilla RNN",
+    "model_file": "runtime/cognition/trained-knowledge-rnn.json",
+    "checkpoint_sha256": "407fc256f62d970df9e99530133b63b13b68a31e8b1b979640f762b83e0d63fd",
+    "dataset_sha256": "0a057d4b64c8c0164da43333e4ecbf71caca26a61793c8de3ef3ea30e18a394c",
+    "training": {
+      "training_sequences": 64,
+      "vocabulary": 59,
+      "hidden_size": 16,
+      "epochs": 12,
+      "loss_first": 3.87264640244404,
+      "loss_last": 2.975016412330803,
+      "seed": 17
+    },
+    "scope": "advisory knowledge-text scoring only; no command execution authority"
+  }
+}
