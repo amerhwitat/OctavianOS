@@ -47,6 +47,8 @@ on:
       - 'runtime/isa/**'
       - 'tools/runtime/**'
       - 'tests/runtime/**'
+      - 'tools/koronos/**'
+      - 'tests/koronos/**'
       - '.github/workflows/native-koronos-build.yml'
   pull_request:
     paths:
@@ -78,6 +80,8 @@ on:
       - 'vendor/chimera-ii-os/source/.github/workflows/isa-command-runtime-ci.yml'
       - 'vendor/chimera-ii-os/source/.github/workflows/machine-code-pipeline-ci.yml'
       - 'vendor/chimera-ii-os/source/.github/workflows/koronos-process-loader.yml'
+      - 'tools/koronos/**'
+      - 'tests/koronos/**'
       - '.github/workflows/native-koronos-build.yml'
 
 permissions:
@@ -228,24 +232,57 @@ jobs:
       - name: Build Live and Jasper recovery initramfs payloads
         working-directory: vendor/chimera-ii-os/source
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           bash tools/build-live-boot-binaries.sh
+          # Carry the Octavian command/ISA learning providers from the install
+          # rootfs into both early-boot userspace trees before repacking.
+          for target in root recovery; do
+            install -d "build/live-boot/initramfs/$target/usr/share/octavian" "build/live-boot/initramfs/$target/usr/bin"
+            if [[ -d vendor/chimera-ii-os/source/rootfs/usr/share/octavian ]]; then
+              cp -a vendor/chimera-ii-os/source/rootfs/usr/share/octavian/. "build/live-boot/initramfs/$target/usr/share/octavian/"
+            fi
+            for tool in octavian-learn-command octavian-learn-isa; do
+              if [[ -x "vendor/chimera-ii-os/source/rootfs/usr/bin/$tool" ]]; then
+                install -m 0755 "vendor/chimera-ii-os/source/rootfs/usr/bin/$tool" "build/live-boot/initramfs/$target/usr/bin/$tool"
+              fi
+            done
+          done
+          # Overlay the shared command/ISA/Arabic-alias/desktop contract into
+          # the persistent install rootfs and both native initramfs trees.
+          python3 "$GITHUB_WORKSPACE/tools/koronos/build_userspace_bundle.py" --source-root "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" --rootfs "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source/rootfs"
+          python3 "$GITHUB_WORKSPACE/tools/koronos/build_userspace_bundle.py" --source-root "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" --rootfs build/live-boot/initramfs/root
+          python3 "$GITHUB_WORKSPACE/tools/koronos/build_userspace_bundle.py" --source-root "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" --rootfs build/live-boot/initramfs/recovery
+          (cd build/live-boot/initramfs/root && find . -print0 | cpio --null -o -H newc) > build/live-boot/boot/live/chimera-live-initramfs.cpio
+          sha256sum build/live-boot/boot/live/chimera-live-initramfs.cpio > build/live-boot/boot/live/chimera-live-initramfs.cpio.sha256
+          gzip -n -9 -c build/live-boot/boot/live/chimera-live-initramfs.cpio > build/live-boot/boot/live/chimera-live-initramfs.img
+          sha256sum build/live-boot/boot/live/chimera-live-initramfs.img > build/live-boot/boot/live/chimera-live-initramfs.img.sha256
+          (cd build/live-boot/initramfs/recovery && find . -print0 | cpio --null -o -H newc) > build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio
+          sha256sum build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio > build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio.sha256
+          gzip -n -9 -c build/live-boot/boot/recovery/chimera-recovery-initramfs.cpio > build/live-boot/boot/recovery/chimera-recovery-initramfs.img
+          sha256sum build/live-boot/boot/recovery/chimera-recovery-initramfs.img > build/live-boot/boot/recovery/chimera-recovery-initramfs.img.sha256
           live=build/live-boot/boot/live/chimera-live-initramfs.img
           recovery=build/live-boot/boot/recovery/chimera-recovery-initramfs.img
-          test -s "$live"
-          test -s build/live-boot/boot/live/live-manifest.json
-          test -s "$recovery"
-          test -s build/live-boot/initramfs/root/usr/share/octavian/commands/command_candidate_router.py
-          test -s build/live-boot/initramfs/root/usr/share/octavian/commands/local_llm.py
-          test -s build/live-boot/initramfs/root/usr/share/octavian/cognition/trained-command-isa-rnn.json
-          test -s build/live-boot/initramfs/root/usr/share/octavian/cognition/runtime-capabilities.json
-          test -s build/live-boot/initramfs/root/usr/share/octavian/isa/trainable_rnn_lm.py
-          test -s build/live-boot/initramfs/root/usr/share/octavian/isa/isa_candidate_router.py
-          test -x build/live-boot/initramfs/root/usr/bin/octavian-learn-command
-          test -s build/live-boot/initramfs/recovery/usr/share/octavian/commands/command_candidate_router.py
-          test -s build/live-boot/initramfs/recovery/usr/share/octavian/isa/isa_candidate_router.py
-          test -x build/live-boot/initramfs/recovery/usr/bin/octavian-learn-isa
-          test -s build/live-boot/boot/recovery/recovery-manifest.json
+          require_file() { [[ -s "$1" ]] || { echo "::error::Missing staged file: $1"; exit 1; }; }
+          require_exec() { [[ -x "$1" ]] || { echo "::error::Missing executable: $1"; exit 1; }; }
+          require_file "$live"
+          require_file build/live-boot/boot/live/live-manifest.json
+          require_file "$recovery"
+          require_file build/live-boot/initramfs/root/usr/share/koronos/koronos-userspace-integration.json
+          require_file build/live-boot/initramfs/root/usr/share/koronos/isa/architecture-provider-ledger.json
+          require_file build/live-boot/initramfs/root/etc/profile.d/koronos-arabic-aliases.sh
+          require_file build/live-boot/initramfs/recovery/usr/share/koronos/koronos-userspace-integration.json
+          require_file rootfs/usr/share/koronos/koronos-userspace-integration.json
+          require_file build/live-boot/initramfs/root/usr/share/octavian/commands/command_candidate_router.py
+          require_file build/live-boot/initramfs/root/usr/share/octavian/commands/local_llm.py
+          require_file build/live-boot/initramfs/root/usr/share/octavian/cognition/trained-command-isa-rnn.json
+          require_file build/live-boot/initramfs/root/usr/share/octavian/cognition/runtime-capabilities.json
+          require_file build/live-boot/initramfs/root/usr/share/octavian/isa/trainable_rnn_lm.py
+          require_file build/live-boot/initramfs/root/usr/share/octavian/isa/isa_candidate_router.py
+          require_exec build/live-boot/initramfs/root/usr/bin/octavian-learn-command
+          require_file build/live-boot/initramfs/recovery/usr/share/octavian/commands/command_candidate_router.py
+          require_file build/live-boot/initramfs/recovery/usr/share/octavian/isa/isa_candidate_router.py
+          require_exec build/live-boot/initramfs/recovery/usr/bin/octavian-learn-isa
+          require_file build/live-boot/boot/recovery/recovery-manifest.json
           gzip -t "$live"
           gzip -t "$recovery"
           python3 - <<'PY'

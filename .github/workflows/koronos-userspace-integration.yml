@@ -1,0 +1,49 @@
+name: Octavian Koronos userspace integration bundle
+on:
+  push:
+    paths:
+      - 'tools/koronos/**'
+      - 'tests/koronos/**'
+      - 'runtime/catalogues/commands/**'
+      - 'runtime/catalogues/isa/**'
+      - 'vendor/chimera-ii-os/source/system/commands/**'
+      - 'vendor/chimera-ii-os/source/isa/isa_database.json'
+      - 'vendor/chimera-ii-os/source/tools/isa/architecture-backends.json'
+      - 'desktop/sessions/**'
+      - '.github/workflows/koronos-userspace-integration.yml'
+  pull_request:
+    paths:
+      - 'tools/koronos/**'
+      - 'tests/koronos/**'
+      - 'runtime/catalogues/commands/**'
+      - 'runtime/catalogues/isa/**'
+      - 'vendor/chimera-ii-os/source/system/commands/**'
+      - 'vendor/chimera-ii-os/source/isa/isa_database.json'
+      - 'vendor/chimera-ii-os/source/tools/isa/architecture-backends.json'
+      - 'desktop/sessions/**'
+      - '.github/workflows/koronos-userspace-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate vendored Linux command, Arabic alias, ISA and desktop sources
+        run: python3 tools/koronos/build_userspace_bundle.py --source-root vendor/chimera-ii-os/source --check-only
+      - name: Build Octavian userspace integration package
+        run: |
+          python3 tools/koronos/build_userspace_bundle.py --source-root vendor/chimera-ii-os/source --rootfs build/koronos-userspace-rootfs
+          test -s build/koronos-userspace-rootfs/usr/share/koronos/koronos-userspace-integration.json
+      - name: Run integration regression tests
+        run: python3 tests/koronos/test_userspace_bundle.py
+      - name: Upload Octavian integration bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: octavian-koronos-userspace-integration
+          path: build/koronos-userspace-rootfs/
+          if-no-files-found: error
