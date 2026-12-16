@@ -198,3 +198,13 @@ Supported choices are `aurora`, `marine`, `freexp`, and `freewin11`. The native 
 - [Public desktop gallery](https://amerhwitat.github.io/apps/desktop-showcase/)
 
 **Runtime boundary:** the native GTK shell and browser previews are desktop personalities running through the host's X11/GTK stack. Native Koronos Wayland compositor startup, real service-backed widgets, and boot-time desktop handoff remain separate acceptance gates. A profile being selectable does not mean its native compositor session has passed boot/runtime verification. Optional application catalogue entries identify open-source package providers; they are not claims that every application is installed in the ISO.
+
+## Shared userspace utilities
+
+The live image includes two additional audited tools:
+
+- **chm-dither** is a clean-room C++17 RGB555-to-RGB332 ordered-dither utility with a bounds-checked converter and self-test. It adapts the W2K-ASM DITH775.ASM use case; it is not a bit-for-bit assembly translation or a kernel display driver.
+- **chm-node-mesh** is an opt-in mutual-TLS metadata exchange CLI. Peers require explicit approval, CA/hostname validation and certificate SHA-256 pinning. It exchanges model/driver metadata only; model weights, driver binaries, private keys and user data are not sent. The service binds to localhost by default and does not scan networks.
+
+The node-mesh templates include the verified Python-GUI model checkpoint/corpus provenance. These tools run in the Linux-hosted userspace; they do not imply a freestanding Koronos kernel network stack or native display driver.
+
