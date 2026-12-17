@@ -198,7 +198,11 @@ jobs:
           time.sleep(0.5)
           for key in ("p", "i", "d", "ret"):
               client.sendall(("sendkey " + key + "\n").encode())
-              time.sleep(0.15)
+              time.sleep(0.35)
+              try:
+                  client.recv(4096)
+              except TimeoutError:
+                  pass
           client.close()
           PY
           python3 - "$SCREEN" <<'PY'
