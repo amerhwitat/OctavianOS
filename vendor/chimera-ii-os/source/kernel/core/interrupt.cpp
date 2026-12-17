@@ -133,6 +133,7 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
          * frame[16] is RIP and frame[17] is CS. INT 0x80's IDT gate is DPL3;
          * still check the CPU-saved RPL explicitly before acknowledging. */
         const uint64_t *saved = reinterpret_cast<const uint64_t *>(static_cast<uintptr_t>(frame));
+        koronos_target_log("[SYSC] INT80 interrupt dispatch reached");
         (void)koronos_target_note_user_syscall(saved[16], saved[17]);
     }
     chimera_interrupt_identity identity{};
