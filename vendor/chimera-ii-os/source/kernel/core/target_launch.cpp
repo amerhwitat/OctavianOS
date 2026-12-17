@@ -137,15 +137,9 @@ extern "C" uint32_t koronos_target_validate_syscall_context(uint64_t user_rip) {
 extern "C" uint32_t koronos_target_note_user_syscall(uint64_t user_rip, uint64_t user_cs) {
     /* This acknowledgement is only reachable from the DPL3 INT 0x80 gate.
        The CPU-saved CS RPL, not an inferred user RIP, proves CPL3 origin. */
-    if ((user_cs & 3u) != 3u) {
-        koronos_target_log("[SYSC] INT80 rejected: saved CS is not CPL3");
-        return 0u;
-    }
+    if ((user_cs & 3u) != 3u) return 0u;
     const uint32_t pid = validate_active_user_context(user_rip);
-    if (!pid) {
-        koronos_target_log("[SYSC] INT80 rejected: active user RIP/CR3 validation failed");
-        return 0u;
-    }
+    if (!pid) return 0u;
     if (!syscall_ack_seen) {
         syscall_ack_seen = 1u;
         log_user_init_syscall(static_cast<Target>(active_target), pid);
@@ -190,6 +184,10 @@ extern "C" int koronos_target_note_user_write(const char *bytes, uint64_t length
            COM1 RX (IRQ4) and the tick (IRQ0) so read(0) can block and be
            woken by the UART instead of spinning. */
         koronos_console_start();
+        if (koronos_keyboard_input_ready())
+            koronos_target_log("[KBD ] PS/2 Set-1 keyboard initialized; IRQ1 input enabled");
+        else
+            koronos_target_log("[KBD ] PS/2 keyboard unavailable; retaining serial console input");
         log_pid1_active(static_cast<Target>(active_target), active_pid);
         return 1;
     }
