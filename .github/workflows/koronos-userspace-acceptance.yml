@@ -194,10 +194,41 @@ jobs:
               client.recv(4096)
           except TimeoutError:
               pass
+          client.sendall(("screendump " + screenshot + "\n").encode())
+          time.sleep(0.5)
           for key in ("p", "i", "d", "ret"):
               client.sendall(("sendkey " + key + "\n").encode())
               time.sleep(0.15)
           client.close()
+          PY
+          python3 - "$SCREEN" <<'PY'
+          from pathlib import Path
+          import sys
+          data = Path(sys.argv[1]).read_bytes()
+          if not data.startswith(b"P6"):
+              raise SystemExit("FAIL: QEMU framebuffer screenshot is not a binary PPM")
+          tokens = []
+          i = 0
+          while len(tokens) < 4:
+              while i < len(data) and data[i] in b" \t\r\n":
+                  i += 1
+              if i < len(data) and data[i] == 35:
+                  while i < len(data) and data[i] not in b"\r\n":
+                      i += 1
+                  continue
+              start = i
+              while i < len(data) and data[i] not in b" \t\r\n":
+                  i += 1
+              tokens.append(data[start:i])
+          magic, width, height, maximum = tokens
+          width, height, maximum = int(width), int(height), int(maximum)
+          payload = data[i + 1:]
+          if width < 640 or height < 480 or maximum != 255 or len(payload) != width * height * 3:
+              raise SystemExit("FAIL: QEMU framebuffer screenshot has invalid dimensions or payload")
+          sample = payload[::max(1, len(payload) // 20000)]
+          if len(set(sample)) < 8:
+              raise SystemExit("FAIL: QEMU framebuffer screenshot is blank or uniform")
+          print(f"PASS: framebuffer screenshot {width}x{height}, {len(payload)} RGB bytes")
           PY
           accepted=0
           for _ in $(seq 1 100); do
