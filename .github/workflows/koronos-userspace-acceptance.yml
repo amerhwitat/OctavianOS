@@ -103,7 +103,9 @@ jobs:
           set -uo pipefail
           OUT="$PWD/build/userspace-acceptance/$TARGET"
           LOG="$OUT/qemu-$FIRMWARE.log"
-          QEMU=(qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          DISK="$OUT/virtio-test-disk.img"
+          truncate -s 64M "$DISK"
+          QEMU=(qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -drive "file:$DISK,if=virtio,format=raw" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
@@ -147,8 +149,10 @@ jobs:
           ISO="$PWD/build/userspace-acceptance/live/koronos-live.iso"
           LOG="$PWD/build/userspace-acceptance/live/qemu-keyboard-bios.log"
           MONITOR="$PWD/build/userspace-acceptance/live/qemu-keyboard-monitor.sock"
+          DISK="$PWD/build/userspace-acceptance/live/virtio-keyboard-test.img"
+          truncate -s 64M "$DISK"
           rm -f "$LOG" "$MONITOR"
-          qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$ISO" -boot d \
+          qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$ISO" -drive "file=$DISK,if=virtio,format=raw" -boot d \
             -display none -serial none -no-reboot -no-shutdown \
             -monitor "unix:$MONITOR,server,nowait" \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9 &
@@ -229,10 +233,12 @@ jobs:
           grep -Fq "module2 /boot/root.cpio chimera-live-initramfs" "$ISO_ROOT/boot/grub/grub.cfg"
           grub-mkrescue -o "$OUT/koronos-timeout.iso" "$ISO_ROOT"
           LOG="$OUT/qemu-timeout.log"
+          DISK="$OUT/virtio-timeout-test.img"
+          truncate -s 64M "$DISK"
           set +e
           # The PIT deadline itself is 10s, but TCG on a shared runner needs a
           # larger outer budget to reach the abort path and flush the trace.
-          timeout 180s qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-timeout.iso" -boot d \
+          timeout 180s qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-timeout.iso" -drive "file=$DISK,if=virtio,format=raw" -boot d \
             -display none -serial none -monitor none -no-reboot -no-shutdown \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9
           qemu_rc=$?
