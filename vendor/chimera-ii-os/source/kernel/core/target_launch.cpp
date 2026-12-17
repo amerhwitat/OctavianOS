@@ -137,9 +137,15 @@ extern "C" uint32_t koronos_target_validate_syscall_context(uint64_t user_rip) {
 extern "C" uint32_t koronos_target_note_user_syscall(uint64_t user_rip, uint64_t user_cs) {
     /* This acknowledgement is only reachable from the DPL3 INT 0x80 gate.
        The CPU-saved CS RPL, not an inferred user RIP, proves CPL3 origin. */
-    if ((user_cs & 3u) != 3u) return 0u;
+    if ((user_cs & 3u) != 3u) {
+        koronos_target_log("[SYSC] INT80 rejected: saved CS is not CPL3");
+        return 0u;
+    }
     const uint32_t pid = validate_active_user_context(user_rip);
-    if (!pid) return 0u;
+    if (!pid) {
+        koronos_target_log("[SYSC] INT80 rejected: active user RIP/CR3 validation failed");
+        return 0u;
+    }
     if (!syscall_ack_seen) {
         syscall_ack_seen = 1u;
         log_user_init_syscall(static_cast<Target>(active_target), pid);
