@@ -35,3 +35,12 @@ The source inventory in ChimeraIIOS references `Library /code/W2K-ASM.txt`, but 
 ## Security boundary
 
 Device service functionality is limited to OEM-authorized backup, restore, package construction and flashing. No bypass of bootloader authorization, Verified Boot, FRP or anti-theft controls.
+
+
+## Verified update — 2026-12-17
+
+The corrected acceptance run [50016031053](https://github.com/amerhwitat/OctavianOS/actions/runs/50016031053) completed successfully. All six BIOS/UEFI × Live/Installer/Recovery jobs passed the actual target-specific CPL3-originated syscall, userspace readiness, persistent PID 1, and syscall-return checks. The hostile no-syscall timeout-abort probe passed in three jobs (Live/BIOS, Installer/BIOS, Recovery/BIOS); it was skipped in the three UEFI jobs by the workflow's current matrix condition, so do not claim six timeout-abort executions.
+
+The change making the smoke init remain resident after readiness is in commit `82339fdc2f003b8da14d001f474d7546d145f077`; the workflow's explanatory comment is in `39f0bcbbd22b02e773b8f8f02e7d3670bdec20c2`. The source-level failure triage is in `docs/KORONOS_CPL3_FAILURE_TRIAGE_2026-12-17.md` at commit `e7c63b0c7d7ae1949ebd68fe8528c30a7b529d48`.
+
+This is verified kernel smoke-init acceptance, not proof of a complete graphical desktop, a functional installer transaction, a recovery/repair environment, general process scheduling, or SMP. The kernel still explicitly initializes one scheduler CPU and reports AP startup as not implemented. Full ISO candidate and release publication remain separate gates.
