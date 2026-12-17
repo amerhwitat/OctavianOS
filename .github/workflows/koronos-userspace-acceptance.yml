@@ -148,7 +148,7 @@ jobs:
           set -euo pipefail
           ISO="$PWD/build/userspace-acceptance/live/koronos-live.iso"
           LOG="$PWD/build/userspace-acceptance/live/qemu-keyboard-bios.log"
-          MONITOR="$PWD/build/userspace-acceptance/live/qemu-keyboard-monitor.sock"
+          MONITOR="/tmp/koronos-kbd-${GITHUB_RUN_ID}.sock"
           DISK="$PWD/build/userspace-acceptance/live/virtio-keyboard-test.img"
           truncate -s 64M "$DISK"
           rm -f "$LOG" "$MONITOR"
@@ -277,5 +277,6 @@ jobs:
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/CANDIDATE-STATUS.txt
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/iso/boot/grub/grub.cfg
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/qemu-${{ matrix.firmware }}.log
+            vendor/chimera-ii-os/source/build/userspace-acceptance/live/qemu-keyboard-bios.log
             vendor/chimera-ii-os/source/build/userspace-acceptance/timeout/qemu-timeout.log
           if-no-files-found: warn
