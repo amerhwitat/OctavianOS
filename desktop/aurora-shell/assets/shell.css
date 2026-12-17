@@ -724,3 +724,6 @@ html[dir="rtl"] #desktopGadgets .meta { direction: ltr; text-align: end; unicode
 }
 #desktopIcons::-webkit-scrollbar-corner,
 .window .body::-webkit-scrollbar-corner { background: transparent; }
+
+/* VoiceConnect attached-artifact icon tiles (voice/assets/icons/apps) */
+.vc-icon { flex: none; width: 16px; height: 16px; object-fit: contain; }
