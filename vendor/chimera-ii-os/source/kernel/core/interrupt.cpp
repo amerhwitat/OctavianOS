@@ -118,12 +118,12 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
     }
     g_last = (uint32_t)vector;
     if (is_exception((uint32_t)vector)) ++g_exceptions;
-    else if (vector >= 32u && vector != CHIMERA_SYSCALL_VECTOR) ++g_irqs;
+    else if (vector >= CHIMERA_IRQ_BASE && vector < CHIMERA_IRQ_BASE + 16u) ++g_irqs;
     else ++g_soft;
-    /* IRQ1 is PS/2 keyboard; IRQ4 is COM1 receive. Both feed the bounded
-     * kernel-owned console ring and acknowledge the PIC before returning. */
-    if (vector == 0x21u) koronos_keyboard_input_irq();
-    if (vector == 0x24u) koronos_console_input_irq();
+    /* IRQ4 is COM1 receive. Drain the UART into the kernel-owned console ring
+     * and acknowledge the PIC before returning to the interrupted context. */
+    if (vector == 0x31u) koronos_keyboard_input_irq();
+    if (vector == 0x34u) koronos_console_input_irq();
     if (vector == CHIMERA_SYSCALL_VECTOR || vector == CHIMERA_WINDOWS_INT_VECTOR ||
         vector == CHIMERA_DOS_INT_VECTOR) {
         ++g_syscalls;
@@ -133,7 +133,6 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
          * frame[16] is RIP and frame[17] is CS. INT 0x80's IDT gate is DPL3;
          * still check the CPU-saved RPL explicitly before acknowledging. */
         const uint64_t *saved = reinterpret_cast<const uint64_t *>(static_cast<uintptr_t>(frame));
-        koronos_target_log("[SYSC] INT80 interrupt dispatch reached");
         (void)koronos_target_note_user_syscall(saved[16], saved[17]);
     }
     chimera_interrupt_identity identity{};
@@ -159,11 +158,11 @@ extern "C" int koronos_user_timeout_arm(uint32_t ticks) {
     __asm__ volatile("cli" ::: "memory");
     if (chimera_interrupt_init() != 0) return -2;
 
-    // Remap the legacy PIC to vectors 0x20..0x2f, then expose only IRQ0.
+    // Remap the legacy PIC to vectors 0x30..0x3f, then expose only IRQ0.
     port_out8(0x20, 0x11); io_wait();
     port_out8(0xA0, 0x11); io_wait();
-    port_out8(0x21, 0x20); io_wait();
-    port_out8(0xA1, 0x28); io_wait();
+    port_out8(0x21, 0x30); io_wait();
+    port_out8(0xA1, 0x38); io_wait();
     port_out8(0x21, 0x04); io_wait();
     port_out8(0xA1, 0x02); io_wait();
     port_out8(0x21, 0x01); io_wait();
