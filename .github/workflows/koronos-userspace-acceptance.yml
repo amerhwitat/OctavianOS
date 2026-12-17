@@ -184,12 +184,33 @@ jobs:
           ! grep -Fq "USERSPACE READY: live" "$LOG"
           echo "Accepted in-kernel non-cooperative timeout (outer QEMU exit=$qemu_rc)"
 
-      - name: Upload boot diagnostics
+      - name: Generate candidate ISO checksum and metadata
+        if: always()
+        run: |
+          set -euo pipefail
+          ROOT=vendor/chimera-ii-os/source/build/userspace-acceptance
+          ISO="$ROOT/${{ matrix.target }}/koronos-${{ matrix.target }}.iso"
+          if [ -s "$ISO" ]; then
+            sha256sum "$ISO" > "$ISO.sha256"
+            file "$ISO" > "$ISO.file.txt"
+            cat > "$ROOT/${{ matrix.target }}/CANDIDATE-STATUS.txt" <<EOF
+          Koronos ${{ matrix.target }} candidate ISO
+          Firmware validation lane: ${{ matrix.firmware }}
+          This ISO is a CI candidate, not a production release.
+          Userspace/SMP acceptance must pass independently before release.
+          EOF
+          fi
+      - name: Upload candidate ISO and boot diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: userspace-${{ matrix.target }}-${{ matrix.firmware }}-logs
+          name: koronos-${{ matrix.target }}-${{ matrix.firmware }}-candidate-${{ github.sha }}
           path: |
+            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/koronos-${{ matrix.target }}.iso
+            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/koronos-${{ matrix.target }}.iso.sha256
+            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/koronos-${{ matrix.target }}.iso.file.txt
+            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/CANDIDATE-STATUS.txt
+            vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/iso/boot/grub/grub.cfg
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/qemu-${{ matrix.firmware }}.log
             vendor/chimera-ii-os/source/build/userspace-acceptance/timeout/qemu-timeout.log
           if-no-files-found: warn
