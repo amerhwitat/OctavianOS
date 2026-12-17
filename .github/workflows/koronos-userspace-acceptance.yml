@@ -105,7 +105,7 @@ jobs:
           LOG="$OUT/qemu-$FIRMWARE.log"
           DISK="$OUT/virtio-test-disk.img"
           truncate -s 64M "$DISK"
-          QEMU=(qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -drive "file:$DISK,if=virtio,format=raw" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
+          QEMU=(qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$OUT/koronos-$TARGET.iso" -drive "file=$DISK,if=virtio,format=raw" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9)
           if [ "$FIRMWARE" = uefi ]; then
             OVMF_CODE=""
             OVMF_VARS=""
