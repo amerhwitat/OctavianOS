@@ -139,6 +139,65 @@ jobs:
           grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
           grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
           echo "Candidate ring-3 launch smoke passed target=$TARGET firmware=$FIRMWARE qemu_exit=$qemu_rc (production payload acceptance remains separate)"
+      - name: Inject PS/2 keyboard input into the Live PID 1 console
+        if: matrix.target == 'live' && matrix.firmware == 'bios'
+        run: |
+          cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
+          set -euo pipefail
+          ISO="$PWD/build/userspace-acceptance/live/koronos-live.iso"
+          LOG="$PWD/build/userspace-acceptance/live/qemu-keyboard-bios.log"
+          MONITOR="$PWD/build/userspace-acceptance/live/qemu-keyboard-monitor.sock"
+          rm -f "$LOG" "$MONITOR"
+          qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$ISO" -boot d \
+            -display none -serial none -no-reboot -no-shutdown \
+            -monitor "unix:$MONITOR,server,nowait" \
+            -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9 &
+          QEMU_PID=$!
+          cleanup() { kill "$QEMU_PID" 2>/dev/null || true; wait "$QEMU_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          ready=0
+          for _ in $(seq 1 300); do
+            if grep -Fq "[KBD ] PS/2 Set-1 keyboard initialized" "$LOG" 2>/dev/null && \
+               grep -Fq "koronos:/#" "$LOG" 2>/dev/null; then ready=1; break; fi
+            if ! kill -0 "$QEMU_PID" 2>/dev/null; then break; fi
+            sleep 0.1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat "$LOG" || true
+            echo "FAIL: PS/2 keyboard or Live PID 1 prompt did not become ready" >&2
+            exit 1
+          fi
+          python3 - "$MONITOR" <<'PY'
+          import socket, sys, time
+          path = sys.argv[1]
+          client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+          deadline = time.monotonic() + 5
+          while True:
+              try:
+                  client.connect(path)
+                  break
+              except OSError:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(0.05)
+          client.settimeout(1)
+          try:
+              client.recv(4096)
+          except TimeoutError:
+              pass
+          for key in ("p", "i", "d", "ret"):
+              client.sendall(("sendkey " + key + "\n").encode())
+              time.sleep(0.15)
+          client.close()
+          PY
+          accepted=0
+          for _ in $(seq 1 100); do
+            if grep -Fq "pid 1" "$LOG"; then accepted=1; break; fi
+            sleep 0.1
+          done
+          cat "$LOG"
+          test "$accepted" -eq 1 || { echo "FAIL: injected PS/2 'pid' command was not handled by PID 1" >&2; exit 1; }
+          echo "PS/2 Set-1 IRQ1 injection and ring-3 console command passed"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
         run: |
