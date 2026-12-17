@@ -37,7 +37,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
-          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
+          sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio xvfb
       - name: Build Koronos and high-address userspace probes
         run: cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source" && bash kernel/build-koronos.sh
       - name: Test Live and Recovery Multiboot2 module classification
@@ -84,7 +84,10 @@ jobs:
           cat > "$ISO_ROOT/boot/grub/grub.cfg" <<EOF
           set timeout=0
           set default=0
-          terminal_output console
+          insmod all_video
+          set gfxmode=1024x768x32
+          set gfxpayload=keep
+          terminal_output gfxterm
           menuentry "Koronos $TARGET userspace acceptance" {
             multiboot2 /boot/koronos.elf
             module2 /boot/target-init-$TARGET.elf chimera-user-init-elf target=$TARGET
@@ -148,12 +151,13 @@ jobs:
           set -euo pipefail
           ISO="$PWD/build/userspace-acceptance/live/koronos-live.iso"
           LOG="$PWD/build/userspace-acceptance/live/qemu-keyboard-bios.log"
+          SCREEN="$PWD/build/userspace-acceptance/live/qemu-live-screen.ppm"
           MONITOR="/tmp/koronos-kbd-${GITHUB_RUN_ID}.sock"
           DISK="$PWD/build/userspace-acceptance/live/virtio-keyboard-test.img"
           truncate -s 64M "$DISK"
-          rm -f "$LOG" "$MONITOR"
-          qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$ISO" -drive "file=$DISK,if=virtio,format=raw" -boot d \
-            -display none -serial none -no-reboot -no-shutdown \
+          rm -f "$LOG" "$SCREEN" "$MONITOR"
+          xvfb-run -a qemu-system-x86_64 -machine pc -smp 2 -m 512M -cdrom "$ISO" -drive "file=$DISK,if=virtio,format=raw" -boot d \
+            -display gtk -serial none -no-reboot -no-shutdown \
             -monitor "unix:$MONITOR,server,nowait" \
             -debugcon "file:$LOG" -global isa-debugcon.iobase=0xe9 &
           QEMU_PID=$!
@@ -161,7 +165,8 @@ jobs:
           trap cleanup EXIT
           ready=0
           for _ in $(seq 1 300); do
-            if grep -Fq "[KBD ] PS/2 Set-1 keyboard initialized" "$LOG" 2>/dev/null && \
+            if grep -Fq "[GFX ] FRAMEBUFFER graphical boot surface initialized" "$LOG" 2>/dev/null && \
+               grep -Fq "[KBD ] PS/2 Set-1 keyboard initialized" "$LOG" 2>/dev/null && \
                grep -Fq "koronos:/#" "$LOG" 2>/dev/null; then ready=1; break; fi
             if ! kill -0 "$QEMU_PID" 2>/dev/null; then break; fi
             sleep 0.1
@@ -171,9 +176,9 @@ jobs:
             echo "FAIL: PS/2 keyboard or Live PID 1 prompt did not become ready" >&2
             exit 1
           fi
-          python3 - "$MONITOR" <<'PY'
+          python3 - "$MONITOR" "$SCREEN" <<'PY'
           import socket, sys, time
-          path = sys.argv[1]
+          path, screenshot = sys.argv[1], sys.argv[2]
           client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
           deadline = time.monotonic() + 5
           while True:
@@ -278,5 +283,6 @@ jobs:
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/iso/boot/grub/grub.cfg
             vendor/chimera-ii-os/source/build/userspace-acceptance/${{ matrix.target }}/qemu-${{ matrix.firmware }}.log
             vendor/chimera-ii-os/source/build/userspace-acceptance/live/qemu-keyboard-bios.log
+            vendor/chimera-ii-os/source/build/userspace-acceptance/live/qemu-live-screen.ppm
             vendor/chimera-ii-os/source/build/userspace-acceptance/timeout/qemu-timeout.log
           if-no-files-found: warn
