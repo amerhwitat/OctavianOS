@@ -190,11 +190,14 @@ jobs:
         if: always()
         run: |
           cat > build/native-iso/RELEASE-STATUS.txt <<'EOF'
-          ISO candidate build and payload checks are not production release acceptance.
-          Production Live/Installer/Recovery userspace handoff remains BLOCKED until
-          six independent BIOS/UEFI traces pass tests/migration/verify-userspace-handoff.py
-          with real CPL3-originated syscall acknowledgement and matching nonzero PID.
-          Aurora startup, installer write/reboot, recovery operations and SMP are separate gates.
+          ISO candidate build, payload checks and kernel boot smoke are not by themselves production release acceptance.
+          The six BIOS/UEFI x Live/Installer/Recovery CPL3 smoke-init traces passed
+          on 2026-12-17 in workflow run 50016031053, with matching nonzero PID,
+          user-originated syscall acknowledgement, readiness and persistent PID 1.
+          The smoke init is not the production desktop/service manager, installer
+          transaction, or recovery/repair environment. Aurora interactive startup,
+          installer disk-write/reboot acceptance, recovery operations, real AP
+          startup/SMP and hardware compatibility remain separate release gates.
           This workflow does not publish a GitHub Release.
           EOF
 
