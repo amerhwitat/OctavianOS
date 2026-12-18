@@ -20,7 +20,6 @@ char translate_set1(uint8_t code,bool upper){
 void echo_byte(uint8_t byte){koronos_console_write_bytes(&byte,1u);}
 
 volatile uint8_t keyboard_ready=0;
-volatile uint32_t keyboard_trace_count=0;
 inline void pause_io(){__asm__ volatile("pause");}
 bool ps2_wait_input_empty(){
     for(uint32_t n=0;n<100000u;++n){if((in8(0x64u)&0x02u)==0u)return true;pause_io();}
@@ -101,14 +100,6 @@ extern "C" void koronos_keyboard_input_irq(void){
         char ch=translate_set1(code,upper);
         if(ch) {
             koronos_console_input_push((uint8_t)ch);
-            if(keyboard_trace_count++<16u) {
-                static const char hex[]="0123456789ABCDEF";
-                char trace[]="[KBD] scancode=0x00 key=?";
-                trace[17]=hex[(code>>4u)&15u];
-                trace[18]=hex[code&15u];
-                trace[24]=(ch>=0x20&&ch<=0x7Eu)?ch:'?';
-                koronos_syscall_trace(trace);
-            }
         }
     }
     out8(0x20u,0x20u);
