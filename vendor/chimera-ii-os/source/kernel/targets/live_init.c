@@ -33,6 +33,30 @@ static void print_uint(long value) {
     }
 }
 
+static void print_pid_acceptance_marker(long pid) {
+    char line[48];
+    char digits[24];
+    const char prefix[] = "PID1_COMMAND_RESULT pid=";
+    int used = 0;
+    for (int i = 0; prefix[i] != '\0' && used < (int)sizeof(line); ++i) {
+        line[used++] = prefix[i];
+    }
+    int count = 0;
+    if (pid == 0) {
+        digits[count++] = '0';
+    } else {
+        while (pid > 0 && count < (int)sizeof(digits)) {
+            digits[count++] = (char)('0' + (pid % 10));
+            pid /= 10;
+        }
+    }
+    while (count > 0 && used < (int)sizeof(line) - 1) {
+        line[used++] = digits[--count];
+    }
+    if (used < (int)sizeof(line)) line[used++] = '\n';
+    (void)init_write(1, line, used);
+}
+
 static void print_hex64(unsigned long value) {
     static const char digits[] = "0123456789abcdef";
     char buf[16];
@@ -105,6 +129,9 @@ __attribute__((noreturn)) static void repl(long pid) {
             print("pid ");
             print_uint(pid);
             print("\n");
+            /* One contiguous write gives QEMU acceptance a stable marker that
+             * cannot be confused with the kernel's per-syscall debug trace. */
+            print_pid_acceptance_marker(pid);
         } else if (token_eq(tok, len, "yield")) {
             init_yield();
             print("yield returned\n");
