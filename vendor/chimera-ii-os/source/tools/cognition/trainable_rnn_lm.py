@@ -36,7 +36,7 @@ class CharRNN:
         sequences=[]
         for line in corpus:
             seq=[self.index[c] for c in line if c in self.index]
-            if len(seq)>=2: sequences.append(seq[:96])
+            if len(seq)>=2: sequences.append(seq[:160])
         if not sequences: raise ValueError("no usable training sequences")
         history=[]
         for _epoch in range(max(1,min(epochs,100))):
@@ -86,18 +86,32 @@ class CharRNN:
     @classmethod
     def load(cls,path):
         d=json.loads(Path(path).read_text(encoding="utf-8"))
-        if d.get("schema")!="CHIMERA-CHAR-RNN-LM-1": raise ValueError("unsupported model schema")
-        obj=cls(d["vocabulary"],d["hidden_size"])
-        for key in ("Wxh","Whh","Why","bh","by"): setattr(obj,key,d[key])
-        if len(obj.Wxh)!=obj.h or len(obj.Why)!=obj.v: raise ValueError("model dimensions invalid")
+        if not isinstance(d,dict) or d.get("schema")!="CHIMERA-CHAR-RNN-LM-1":
+            raise ValueError("unsupported model schema")
+        vocabulary=d.get("vocabulary")
+        hidden=d.get("hidden_size")
+        if (not isinstance(vocabulary,list) or len(vocabulary)<2
+                or not all(isinstance(c,str) and len(c)==1 for c in vocabulary)
+                or len(set(vocabulary))!=len(vocabulary)
+                or not isinstance(hidden,int) or isinstance(hidden,bool) or not 2<=hidden<=64):
+            raise ValueError("model vocabulary or hidden size invalid")
+        obj=cls(vocabulary,hidden)
+        shapes={"Wxh":(obj.h,obj.v),"Whh":(obj.h,obj.h),"Why":(obj.v,obj.h),"bh":(obj.h,),"by":(obj.v,)}
+        for key,shape in shapes.items():
+            value=d.get(key)
+            if len(shape)==2:
+                valid=(isinstance(value,list) and len(value)==shape[0]
+                       and all(isinstance(row,list) and len(row)==shape[1] for row in value))
+                flat=[x for row in value for x in row] if valid else []
+            else:
+                valid=isinstance(value,list) and len(value)==shape[0]
+                flat=value if valid else []
+            if not valid or not all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) for x in flat):
+                raise ValueError(f"model tensor invalid: {key}")
+            setattr(obj,key,value)
+        if not isinstance(d.get("metadata",{}),dict):
+            raise ValueError("model metadata invalid")
         return obj
-
-def select_training_sequences(corpus, limit=64):
-    """Select a deterministic, evenly distributed subset for bounded CPU training."""
-    values=list(dict.fromkeys(x for x in corpus if isinstance(x,str) and len(x)>=2))
-    if limit<2: raise ValueError("max sequences must be at least 2")
-    if len(values)<=limit: return values
-    return [values[round(i*(len(values)-1)/(limit-1))] for i in range(limit)]
 
 def extract_strings(value, out, depth=0):
     if depth>8 or len(out)>=20000: return
@@ -108,12 +122,12 @@ def extract_strings(value, out, depth=0):
         for x in value: extract_strings(x,out,depth+1)
     elif isinstance(value,dict):
         for k,v in value.items():
-            if k in {"source_ref","url","source_url","source","provenance","retrieved_at","license_status","content_hash"}: continue
+            if k in {"source_ref","url","description","summary","provenance"}: continue
             extract_strings(k,out,depth+1); extract_strings(v,out,depth+1)
 
 def main():
     p=argparse.ArgumentParser(); sub=p.add_subparsers(dest="command",required=True)
-    t=sub.add_parser("train");t.add_argument("--source",type=Path,action="append",required=True);t.add_argument("--output",type=Path,required=True);t.add_argument("--epochs",type=int,default=12);t.add_argument("--hidden",type=int,default=16);t.add_argument("--seed",type=int,default=7);t.add_argument("--max-sequences",type=int,default=64)
+    t=sub.add_parser("train");t.add_argument("--source",type=Path,action="append",required=True);t.add_argument("--output",type=Path,required=True);t.add_argument("--epochs",type=int,default=12);t.add_argument("--hidden",type=int,default=16);t.add_argument("--seed",type=int,default=7)
     s=sub.add_parser("score");s.add_argument("--model",type=Path,required=True);s.add_argument("--text",required=True)
     a=p.parse_args()
     if a.command=="train":
@@ -124,12 +138,10 @@ def main():
             try: extract_strings(json.loads(raw),corpus)
             except json.JSONDecodeError: corpus.extend(x.strip() for x in raw.splitlines() if x.strip())
         corpus=list(dict.fromkeys(corpus))
-        available_sequences=len(corpus)
-        corpus=select_training_sequences(corpus,a.max_sequences)
         chars=sorted(set("".join(corpus)+" \n"))
         model=CharRNN(chars,a.hidden,a.seed);loss=model.train(corpus,a.epochs)
-        model.save(a.output,{"sources":[str(x) for x in a.source],"training_sequences":len(corpus),"available_training_sequences":available_sequences,"max_sequences":a.max_sequences,"epochs":len(loss),"initial_mean_nll":loss[0],"final_mean_nll":loss[-1],"seed":a.seed})
-        print(json.dumps({"status":"trained","model_type":"trained-character-level-vanilla-RNN","training_sequences":len(corpus),"available_training_sequences":available_sequences,"vocabulary":len(chars),"hidden_size":a.hidden,"loss_first":loss[0],"loss_last":loss[-1],"model":str(a.output)}))
+        model.save(a.output,{"sources":[str(x) for x in a.source],"training_sequences":len(corpus),"epochs":len(loss),"final_mean_nll":loss[-1],"seed":a.seed})
+        print(json.dumps({"status":"trained","model_type":"trained-character-level-vanilla-RNN","training_sequences":len(corpus),"vocabulary":len(chars),"hidden_size":a.hidden,"loss_first":loss[0],"loss_last":loss[-1],"model":str(a.output)}))
     else:
         model=CharRNN.load(a.model);print(json.dumps({"score":model.score(a.text),"model_type":"trained-character-level-vanilla-RNN"}))
 if __name__=="__main__": main()
