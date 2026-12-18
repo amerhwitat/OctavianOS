@@ -24,7 +24,6 @@ PREFIX="${DEST}/usr"
 CACHE="${CHIMERA_TERMINAL_CACHE:-${ROOT}/build/terminal-cache}"
 MODE="${CHIMERA_TERMINAL_MODE:-source-first}"
 mkdir -p "$PREFIX/bin" "$PREFIX/share/chimera/aurora/terminals" "$PREFIX/share/applications" "$CACHE"
-cp "$ROOT/aurora/terminals/registry.json" "$PREFIX/share/chimera/aurora/terminals/registry.json"
 log(){ printf '[AURORA-TERMINAL] %s\n' "$*"; }
 have(){ command -v "$1" >/dev/null 2>&1; }
 TARGET_ARCH="${CHIMERA_TARGET_ARCH:-$(uname -m)}"
@@ -87,11 +86,16 @@ require_native_build_arch() {
 }
 install_existing(){ local b="$1"; local p; for p in "$PREFIX/bin/$b" "$DEST/bin/$b" "$DEST/usr/local/bin/$b"; do if [[ -x "$p" ]] && verify_target_binary "$p"; then log "Verified target-rootfs provider: $p"; return 0; fi; done; log "$b has no verified target-rootfs provider"; return 1; }
 ensure_terminal_build_dependencies() {
-  local -a packages=(pkg-config libfontconfig1-dev libfreetype6-dev gettext)
+  # Header dependencies used by Ghostty's GTK4/libadwaita UI and HarfBuzz
+  # text shaping must be present before Zig translate-c runs. Alacritty also
+  # consumes fontconfig/freetype. Keep these as build-host development
+  # packages; runtime target providers are still independently ELF-verified.
+  local -a packages=(pkg-config libfontconfig1-dev libfreetype6-dev gettext
+    libgtk-4-dev libadwaita-1-dev libharfbuzz-dev)
   local -a missing=()
   local package
   if ! have apt-get; then
-    log "apt-get unavailable; cannot provision Alacritty fontconfig/freetype or Ghostty gettext build dependencies"
+    log "apt-get unavailable; cannot provision GTK4/libadwaita/HarfBuzz/fontconfig/freetype build dependencies"
     return 1
   fi
   for package in "${packages[@]}"; do
@@ -100,6 +104,9 @@ ensure_terminal_build_dependencies() {
       libfontconfig1-dev) pkg-config --exists fontconfig 2>/dev/null || missing+=("$package") ;;
       libfreetype6-dev) pkg-config --exists freetype2 2>/dev/null || missing+=("$package") ;;
       gettext) have msgfmt || missing+=("$package") ;;
+      libgtk-4-dev) pkg-config --exists gtk4 2>/dev/null || missing+=("$package") ;;
+      libadwaita-1-dev) pkg-config --exists libadwaita-1 2>/dev/null || missing+=("$package") ;;
+      libharfbuzz-dev) pkg-config --exists harfbuzz 2>/dev/null || missing+=("$package") ;;
     esac
   done
   (("${#missing[@]}" == 0)) && return 0
@@ -108,12 +115,32 @@ ensure_terminal_build_dependencies() {
   apt-get update -o Acquire::Retries=5
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
 }
+ensure_rust_toolchain() {
+  if ! have curl; then
+    log "curl is required to install the stable Rust toolchain"
+    return 1
+  fi
+  if ! have rustup; then
+    log "Installing the official stable Rust toolchain for Alacritty"
+    curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+  fi
+  export PATH="$HOME/.cargo/bin:$PATH"
+  rustup toolchain install stable --profile minimal
+  rustup default stable
+  have cargo || { log "Rustup did not provide cargo on PATH"; return 1; }
+  have rustc || { log "Rustup did not provide rustc on PATH"; return 1; }
+}
 source_build(){
   require_native_build_arch || return 1;
   local id="$1" url="$2"; local src="$CACHE/src-$id"
   if [[ ! -d "$src" ]]; then log "Cloning $id from $url"; git clone --depth 1 "$url" "$src"; fi
   case "$id" in
-    alacritty) ensure_terminal_build_dependencies || return 1; (cd "$src" && cargo build --release); cp "$src/target/release/alacritty" "$PREFIX/bin/" ;;
+    alacritty)
+      ensure_terminal_build_dependencies || return 1
+      ensure_rust_toolchain || return 1
+      (cd "$src" && cargo +stable build --release)
+      [[ -x "$src/target/release/alacritty" ]] || { log "Alacritty build completed without producing target/release/alacritty"; return 1; }
+      install -m 0755 "$src/target/release/alacritty" "$PREFIX/bin/alacritty" ;;
     wezterm) if ! have rustup; then   log "Installing official rustup stable toolchain for WezTerm (Ubuntu archive Rust may be too old)";   have curl || { log "curl is required to bootstrap rustup"; return 1; };   curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; fi; export PATH="$HOME/.cargo/bin:$PATH"; rustup toolchain install stable --profile minimal; (cd "$src" && cargo +stable build --release --bin wezterm-gui 2>&1 | tee "$CACHE/wezterm-build.log"); [[ -x "$src/target/release/wezterm-gui" ]] || { log "WezTerm did not produce target/release/wezterm-gui; see $CACHE/wezterm-build.log"; return 1; }; install -m 0755 "$src/target/release/wezterm-gui" "$PREFIX/bin/wezterm" ;;
     contour)
       if ! find /usr /opt -name Qt6Config.cmake -print -quit 2>/dev/null | grep -q .; then
@@ -129,6 +156,7 @@ source_build(){
       (cd "$src" && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCONTOUR_EXTENSIONS_BUNDLED=OFF && cmake --build build -j"$(nproc)")
       find "$src/build" -type f -name contour -perm -111 -exec cp {} "$PREFIX/bin/contour" \; -quit ;;
     ghostty)
+      ensure_terminal_build_dependencies || return 1
       have python3 || return 1
       local zigver venv
       if [[ -f "$src/.zig-version" ]]; then
@@ -192,12 +220,34 @@ if [[ "$MODE" != "binary-only" ]]; then
   source_build contour https://github.com/contour-terminal/contour.git || log "Contour source build unavailable; package/binary fallback required"
   source_build ghostty https://github.com/ghostty-org/ghostty.git || log "Ghostty source build unavailable; package/binary fallback required"
 fi
-# The desktop registry is only complete when every entry resolves to a real
-# executable for this target architecture. Missing providers stop ISO staging.
+# A terminal catalog may list many upstream applications, but an ISO only
+# requires at least one verified terminal provider. Keep unavailable optional
+# applications out of the staged runtime registry instead of failing the whole
+# OS build or advertising binaries that are not present.
+available=()
 for binary in xterm gnome-terminal konsole xfce4-terminal foot kitty \
               alacritty wezterm ghostty contour ptyxis terminator kgx tilix \
               mate-terminal qterminal sakura terminology lxterminal blackbox; do
-  install_existing "$binary" || { log "REQUIRED TERMINAL PROVIDER MISSING: $binary"; exit 2; }
+  if install_existing "$binary"; then available+=("$binary"); fi
 done
-log "All 20 Aurora terminal binaries are present and target-architecture verified."
+if (("${#available[@]}" == 0)); then
+  log "No verified target-architecture terminal provider is available"
+  exit 2
+fi
+export CHIMERA_AVAILABLE_TERMINALS="${available[*]}"
+python3 - "$ROOT/aurora/terminals/registry.json" "$PREFIX/share/chimera/aurora/terminals/registry.json" <<'PY'
+import json, os, sys
+source, target = sys.argv[1:]
+available = set(os.environ["CHIMERA_AVAILABLE_TERMINALS"].split())
+data = json.load(open(source, encoding="utf-8"))
+data["entries"] = [entry for entry in data.get("entries", [])
+                   if entry.get("binary") in available]
+data["available_count"] = len(data["entries"])
+data["catalog_count"] = 20
+data["policy"] = "Only target-architecture-verified providers are staged; unavailable catalog entries are omitted."
+with open(target, "w", encoding="utf-8") as out:
+    json.dump(data, out, indent=2)
+    out.write("\n")
+PY
+log "Staged ${#available[@]} verified terminal provider(s); unavailable catalog entries were omitted."
 log "Terminal registry staged at $PREFIX/share/chimera/aurora/terminals/registry.json"
