@@ -28,8 +28,8 @@
       "sha256": "e730da2bcf1e99cdec466327ed83baa55db8d90bbf60b5515e551917b356aada"
     },
     "assets/apps-gadgets.js": {
-      "bytes": 7994,
-      "sha256": "e575107f7c95bf511f8f34e6a52f3c0bf880556d3f4e3124a9ff27321ae0927f"
+      "bytes": 7807,
+      "sha256": "b213e3e2ecb6658bcd0a46e422d73b7217a31f8361246e51b94d0afc40b8fd53"
     },
     "assets/apps-voiceconnect.js": {
       "bytes": 25390,
@@ -40,8 +40,8 @@
       "sha256": "4f7bc97b041c95cfbe44efa79e37938f83885434e4ee0f1f78e16569f8857fc3"
     },
     "index.html": {
-      "bytes": 2866,
-      "sha256": "663b0cc73829dcf4a24df2b073c885df7410868346bb941866699163f4e93e0f"
+      "bytes": 2788,
+      "sha256": "b45d10484d958ff06b94b2c08c17e7d1e458d77c2d6f656f0f796005049fba79"
     }
   },
   "checks": {
@@ -172,7 +172,7 @@
     "desktop_gadgets": {
       "first": {
         "cards": 4,
-        "clock": "Dec 18, 2026, 9:48:54 AM",
+        "clock": "Dec 18, 2026, 10:27:55 AM",
         "session": "12 cores · 16 GB memory class · 1280×900 viewport · LTR",
         "weather": "Press the button to request browser location permission",
         "place": "Not shared — requested only when you press the button",
@@ -181,7 +181,7 @@
         "dir": "ltr"
       },
       "later": {
-        "clock": "Dec 18, 2026, 9:48:55 AM",
+        "clock": "Dec 18, 2026, 10:27:57 AM",
         "geo": 0
       },
       "clicked": {
@@ -239,14 +239,14 @@
     "desktop": {
       "path": "evidence/clicks-octavian.png",
       "filename": "clicks-octavian.png",
-      "bytes": 148664,
-      "sha256": "737f25473c5aa292ddbdd55bda82554543655c64828186aff17b329fa643c83c"
+      "bytes": 148605,
+      "sha256": "7f7da8c7473d2b0f99fdd733d50f13d5e2327d9419bdf47453d80bb987e7f005"
     },
     "compact_scrollbars": {
       "path": "evidence/clicks-octavian-compact.png",
       "filename": "clicks-octavian-compact.png",
-      "bytes": 120611,
-      "sha256": "1bbf013cdeee54c46fd3c670c7592bed48da5d90f6a03a6dc6f19c9c3ff12e71"
+      "bytes": 120570,
+      "sha256": "c276b7ca1f9c6e36384d797f2df94a5cfc206fb19ffcc9e0372f8106f58d9328"
     }
   }
 }
