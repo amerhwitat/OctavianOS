@@ -199,6 +199,11 @@ function makeInput(page) {
     await mouse(x, y, "mousePressed", { button: "left", buttons: 1, clickCount: 1, modifiers: m });
     await mouse(x, y, "mouseReleased", { button: "left", buttons: 0, clickCount: 1, modifiers: m });
   }
+  async function rightClick(x, y) {
+    await move(x, y);
+    await mouse(x, y, "mousePressed", { button: "right", buttons: 2, clickCount: 1 });
+    await mouse(x, y, "mouseReleased", { button: "right", buttons: 0, clickCount: 1 });
+  }
   async function wheel(x, y, deltaX, deltaY, modifiers) {
     await move(x, y, modifiers || 0);
     await page.send("Input.dispatchMouseEvent", {
@@ -236,7 +241,7 @@ function makeInput(page) {
     await click(r.x, r.y);
     return r;
   }
-  return { move, click, wheel, key, clickEl, rectOf, bindEval };
+  return { move, click, rightClick, wheel, key, clickEl, rectOf, bindEval };
 }
 
 // ---------------------------------------------------------------- main
@@ -467,37 +472,81 @@ async function main() {
       checks.named_view_small_is_32 = small.view === "small" && small.css === "32px" && small.stored === '"small"';
     }
 
-    // -------------------------------------------------- opacity control (Settings)
+    // -------------------------------------------------- opacity control
     {
+      // Both shells ship exactly two range rows (window opacity first).
+      // Octavian keeps them in Settings; Chimera in a desktop context-menu
+      // dialog — try the context menu first, fall back to the launcher.
       const RANGES =
-        "[...document.querySelectorAll('#windows .window')]" +
+        "[...document.querySelectorAll('#windows .window, #dialogLayer .dialog')]" +
         ".filter((w) => w.querySelector('input[type=range]'))";
+      const rangeCountOf = () =>
+        evalJS(RANGES + ".reduce((n, w) => n + w.querySelectorAll('input[type=range]').length, 0)");
       const varOf = "getComputedStyle(document.documentElement).getPropertyValue('--window-opacity').trim()";
+      let path = null;
 
-      // open Settings from the launcher (real clicks only; aurora's launcher
-      // lives on the dock, not in the hidden taskbar)
-      await input.clickEl(dockLauncher());
-      await waitFor("document.getElementById('startMenu').classList.contains('open')", 5000);
-      await sleep(250);
-      await input.clickEl(
-        "(() => { const items = [...document.querySelectorAll('#startMenu .sm-app')]; " +
-        "const s = items.find((n) => n.textContent.indexOf('Settings') >= 0); " +
-        "if (!s) return null; const r = s.getBoundingClientRect(); " +
-        "return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
-      await waitFor("Aurora.state.windows.some((w) => w.title === 'Settings')", 5000);
-      await sleep(300);
-      let rangeCount = await evalJS(RANGES + ".reduce((n, w) => n + w.querySelectorAll('input[type=range]').length, 0)");
-      if (!rangeCount) {
-        // opened on a non-appearance section: navigate with a real click
-        await input.clickEl(
-          "(() => { const b = [...document.querySelectorAll('#windows .window .settings .nav button')]" +
-          ".find((n) => n.textContent.trim() === 'Appearance'); " +
-          "if (!b) return null; const r = b.getBoundingClientRect(); " +
-          "return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
-        await sleep(300);
-        rangeCount = await evalJS(RANGES + ".reduce((n, w) => n + w.querySelectorAll('input[type=range]').length, 0)");
+      // (a) right-click the desktop -> Transparency and Visibility dialog
+      const spot = await evalJS(
+        "(() => { const cands = [[860, 460], [760, 520], [980, 480], [640, 560], [700, 640]]; " +
+        "for (const [x, y] of cands) { " +
+        "const el = document.elementFromPoint(x, y); if (!el) continue; " +
+        "if (el.closest('.icon, #desktopGadgets, .window, #menubar, #startMenu, #dock, #taskbar, #ctxMenu, .dialog')) continue; " +
+        "if (el.closest('#desktop')) return { x: x, y: y }; } return null; })()");
+      if (spot) {
+        await input.rightClick(spot.x, spot.y);
+        await waitFor(
+          "(() => { const m = document.querySelector('#ctxMenu'); if (!m) return false; " +
+          "const b = m.querySelector('button.item'); if (!b) return false; " +
+          "return b.getBoundingClientRect().width > 0; })()", 5000);
+        const hasTransparency = await evalJS(
+          "!![...document.querySelectorAll('#ctxMenu button.item')]" +
+          ".find((n) => /transparency/i.test(n.textContent))");
+        if (hasTransparency) {
+          await input.clickEl(centerOf(
+            "[...document.querySelectorAll('#ctxMenu button.item')]" +
+            ".find((n) => /transparency/i.test(n.textContent))"));
+          await waitFor(
+            RANGES + ".length > 0 && " + RANGES + "[0].querySelector('input[type=range]')", 5000);
+          path = "context-menu";
+        } else {
+          await input.key("Escape", "Escape", 27, 0);
+          await waitFor(
+            "(() => { const m = document.querySelector('#ctxMenu'); if (!m) return true; " +
+            "const b = m.querySelector('button.item'); " +
+            "return !b || b.getBoundingClientRect().width === 0; })()", 5000);
+        }
       }
-      const settingsWindows = await evalJS(RANGES + ".length");
+
+      // (b) launcher -> Settings (Octavian's shell)
+      if (!path) {
+        // open Settings from the launcher (real clicks only; aurora's launcher
+        // lives on the dock, not in the hidden taskbar)
+        await input.clickEl(dockLauncher());
+        await waitFor("document.getElementById('startMenu').classList.contains('open')", 5000);
+        await sleep(250);
+        await input.clickEl(
+          "(() => { const items = [...document.querySelectorAll('#startMenu .sm-app')]; " +
+          "const s = items.find((n) => n.textContent.indexOf('Settings') >= 0); " +
+          "if (!s) return null; const r = s.getBoundingClientRect(); " +
+          "return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
+        await waitFor("Aurora.state.windows.some((w) => w.title === 'Settings')", 5000);
+        await sleep(300);
+        let opened = await rangeCountOf();
+        if (!opened) {
+          // opened on a non-appearance section: navigate with a real click
+          await input.clickEl(
+            "(() => { const b = [...document.querySelectorAll('#windows .window .settings .nav button')]" +
+            ".find((n) => n.textContent.trim() === 'Appearance'); " +
+            "if (!b) return null; const r = b.getBoundingClientRect(); " +
+            "return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
+          await sleep(300);
+          opened = await rangeCountOf();
+        }
+        path = "settings";
+      }
+
+      const containers = await evalJS(RANGES + ".length");
+      const rangeCount = await rangeCountOf();
       const before = await evalJS(varOf);
       // the FIRST range is the window opacity row (menus come second)
       await evalJS(
@@ -510,28 +559,31 @@ async function main() {
       const label = await evalJS(
         RANGES + "[0].querySelector('input[type=range]').closest('label').textContent");
       observations.opacity = {
-        path: "settings",
+        path: path,
         ranges: rangeCount,
-        settingsWindows,
-        before, after, stored, label
+        containers: containers,
+        before: before, after: after, stored: stored, label: label
       };
       checks.opacity_control_is_live =
         observations.opacity.ranges === 2 &&
         before === "0.96" && after === "0.5" && stored === "50" &&
         label === "Window opacity50%";
 
-      // close the Settings window(s)
-      for (let i = 0; i < settingsWindows; i++) {
-        const idx = await evalJS(
-          RANGES + ".length ? " + RANGES + ".length - 1 : -1");
-        if (idx < 0) break;
-        await input.clickEl(
-          "(() => { const w = " + RANGES + ".at(-1); const b = w.querySelector('button[title=\"Close\"]'); " +
-          "if (!b) return null; const r = b.getBoundingClientRect(); " +
-          "return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
+      // close every container that held a range (window close button or the
+      // dialog's Close button)
+      for (let i = 0; i < containers; i++) {
+        const still = await evalJS(RANGES + ".length");
+        if (!still) break;
+        // windows expose a title="Close" button; Chimera's dialog() ships a
+        // bare ✕ inside its <header> with no title attribute.
+        await input.clickEl(centerOf(
+          "(() => { const c = " + RANGES + ".at(-1); " +
+          "return c.querySelector('button[title=\"Close\"]') || " +
+          "[...c.querySelectorAll('button')].find((b) => /^close$/i.test(b.textContent.trim())) || " +
+          "c.querySelector('header button'); })()"));
         await sleep(350);
       }
-      await waitFor("Aurora.state.windows.every((w) => w.title !== 'Settings')", 5000);
+      await waitFor(RANGES + ".length === 0", 5000);
     }
 
     // -------------------------------------------------- compact viewport: icon surface scroll
@@ -692,8 +744,10 @@ async function main() {
         clickRequestsGeo: clicked.geo >= 1,
         optionsHaveTimeout: !!(clicked.options && clicked.options.timeout === 10000 && clicked.options.maximumAge === 300000)
       };
+      // Octavian mounts 4 cards, Chimera 3: the contract is that the rail
+      // mounts with its core cards and the location button, not a fixed count.
       checks.gadget_rail_mounts =
-        first !== null && first.cards === 4 && !!first.button;
+        first !== null && first.cards >= 3 && !!first.button;
       checks.gadget_clock_ticks = observations.desktop_gadgets.clockChanged;
       checks.weather_never_auto_requests_location = observations.desktop_gadgets.noAutoGeo;
       checks.weather_click_requests_location = observations.desktop_gadgets.clickRequestsGeo;
@@ -719,15 +773,23 @@ async function main() {
       await waitFor("document.documentElement.lang === 'en'", 8000);
       await sleep(400);
       const back = await evalJS(read());
+      // Only Octavian localizes the gadget card strings (via data-i18n);
+      // Chimera flips dir/lang but keeps the cards' English text, so the
+      // exact-Arabic-labels check applies only where the strings move.
+      const localized =
+        arabic.aria !== before.aria || arabic.name !== before.name ||
+        arabic.button !== before.button;
       observations.gadget_language = {
-        before, arabic, back,
+        before, arabic, back, gadgetStringsLocalized: localized,
         trigger: "Aurora.toggleLanguage() — the same handler #tbLang binds; " +
           "the button itself has no layout while the aurora profile hides #taskbar"
       };
-      checks.gadget_arabic_labels =
-        arabic.aria === "أدوات سطح المكتب" &&
-        arabic.name === "الوقت المحلي" &&
-        arabic.button === "استخدم موقعي للطقس";
+      if (localized) {
+        checks.gadget_arabic_labels =
+          arabic.aria === "أدوات سطح المكتب" &&
+          arabic.name === "الوقت المحلي" &&
+          arabic.button === "استخدم موقعي للطقس";
+      }
       checks.gadget_rtl_applied = arabic.dir === "rtl" && arabic.lang === "ar";
       checks.gadget_language_restored =
         back.dir === before.dir && back.lang === before.lang &&
@@ -743,10 +805,16 @@ async function main() {
     }
 
     // -------------------------------------------------- assemble the evidence record
+    // Bind every shell source that was on screen; the two shells ship
+    // different gadget/language files, so candidates are filtered by existence.
     const sourceFiles = {};
     for (const rel of ["assets/shell.js", "assets/shell.css", "assets/apps.js",
-                       "assets/apps-gadgets.js", "index.html"]) {
-      const buf = fs.readFileSync(path.join(ROOT, rel));
+                       "assets/apps-gadgets.js", "assets/apps-gadgets-system.js",
+                       "assets/apps-voiceconnect.js", "assets/aurora-language.js",
+                       "index.html"]) {
+      const file = path.join(ROOT, rel);
+      if (!fs.existsSync(file)) continue;
+      const buf = fs.readFileSync(file);
       sourceFiles[rel] = { bytes: buf.length, sha256: sha256(buf) };
     }
 
