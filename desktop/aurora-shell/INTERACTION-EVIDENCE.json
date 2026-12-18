@@ -1,242 +1,243 @@
 {
- "schema": "aurora-shell-interaction-evidence/1",
- "scope": "browser checkout served over http://127.0.0.1 — not native GUI or Koronos acceptance",
- "harness": {
-  "chrome": "chrome Chrome/158.0.8127.89",
-  "driver": "Headless Chrome DevTools Protocol (real mouse, wheel and key events)",
-  "script": "verify_click_semantics.cjs",
-  "viewport_default": [
-   1280,
-   900
-  ],
-  "viewport_compact": [
-   520,
-   420
-  ]
- },
- "source_files": {
-  "assets/shell.js": {
-   "bytes": 43223,
-   "sha256": "46fd9a3255e603b222bcbbd2003faee0a9afecab5f7acf3ef553698ca62b8c08"
+  "schema": "aurora-shell-interaction-evidence/1",
+  "scope": "browser checkout served over http://127.0.0.1 — not native GUI or Koronos acceptance",
+  "harness": {
+    "chrome": "chrome Chrome/159.0.8154.107",
+    "driver": "Headless Chrome DevTools Protocol (real mouse, wheel and key events)",
+    "script": "verify_click_semantics.cjs",
+    "viewport_default": [
+      1280,
+      900
+    ],
+    "viewport_compact": [
+      520,
+      420
+    ]
   },
-  "assets/shell.css": {
-   "bytes": 35310,
-   "sha256": "efd3f3e74be320fe6ca53913059e93fdf2c5c8b968feae83254c2ab29ec82938"
-  },
-  "assets/apps.js": {
-   "bytes": 16316,
-   "sha256": "e730da2bcf1e99cdec466327ed83baa55db8d90bbf60b5515e551917b356aada"
-  },
-  "assets/apps-gadgets.js": {
-   "bytes": 7807,
-   "sha256": "b213e3e2ecb6658bcd0a46e422d73b7217a31f8361246e51b94d0afc40b8fd53"
-  },
-  "index.html": {
-   "bytes": 2788,
-   "sha256": "b45d10484d958ff06b94b2c08c17e7d1e458d77c2d6f656f0f796005049fba79"
-  }
- },
- "checks": {
-  "single_click_selects_without_opening": true,
-  "double_click_opens_window": true,
-  "triple_click_shows_properties": true,
-  "ctrl_wheel_scales_icons": true,
-  "icon_size_clamps_at_24": true,
-  "named_view_large_is_96": true,
-  "named_view_small_is_32": true,
-  "opacity_control_is_live": true,
-  "launcher_scrolls_vertically": true,
-  "icon_surface_scrolls_horizontally": true,
-  "gadget_rail_mounts": true,
-  "gadget_clock_ticks": true,
-  "weather_never_auto_requests_location": true,
-  "weather_click_requests_location": true,
-  "geolocation_request_is_bounded": true,
-  "gadget_arabic_labels": true,
-  "gadget_rtl_applied": true,
-  "gadget_language_restored": true
- },
- "all_checks_passed": true,
- "observations": {
-  "single_click": {
-   "windows": [],
-   "selected": [
-    "files"
-   ],
-   "dialog": null,
-   "iconCount": 18
-  },
-  "double_click": {
-   "windows": [
-    {
-     "title": "Files",
-     "min": false
+  "source_files": {
+    "assets/shell.js": {
+      "bytes": 43304,
+      "sha256": "756a7976fd8988bca9ba517f8f565ad2f0acce17bbdceab1fc14a1b34b5c2dd1"
+    },
+    "assets/shell.css": {
+      "bytes": 35462,
+      "sha256": "114f114fcb47921c592400d0c506a23381185086e28203e76ea00310e477efcd"
+    },
+    "assets/apps.js": {
+      "bytes": 16316,
+      "sha256": "e730da2bcf1e99cdec466327ed83baa55db8d90bbf60b5515e551917b356aada"
+    },
+    "assets/apps-gadgets.js": {
+      "bytes": 7994,
+      "sha256": "e575107f7c95bf511f8f34e6a52f3c0bf880556d3f4e3124a9ff27321ae0927f"
+    },
+    "index.html": {
+      "bytes": 2866,
+      "sha256": "663b0cc73829dcf4a24df2b073c885df7410868346bb941866699163f4e93e0f"
     }
-   ],
-   "selected": [
-    "files"
-   ],
-   "dialog": null,
-   "iconCount": 18
   },
-  "triple_click": {
-   "windows": [],
-   "selected": [
-    "files"
-   ],
-   "dialog": "“Files” Properties✕NameFilesTypeApplication shortcutTargetfilesIdentifierfilesIcon glyph🗂Location/opt/aurora/desktop/aurora-shellPermissionsread-only image · w",
-   "iconCount": 18
+  "checks": {
+    "single_click_selects_without_opening": true,
+    "double_click_opens_window": true,
+    "triple_click_shows_properties": true,
+    "ctrl_wheel_scales_icons": true,
+    "icon_size_clamps_at_24": true,
+    "named_view_large_is_96": true,
+    "named_view_small_is_32": true,
+    "opacity_control_is_live": true,
+    "icon_surface_scrolls_horizontally": true,
+    "window_body_scroll_styles_are_auto": true,
+    "launcher_scrolls_vertically": true,
+    "gadget_rail_mounts": true,
+    "gadget_clock_ticks": true,
+    "weather_never_auto_requests_location": true,
+    "weather_click_requests_location": true,
+    "geolocation_request_is_bounded": true,
+    "gadget_arabic_labels": true,
+    "gadget_rtl_applied": true,
+    "gadget_language_restored": true
   },
-  "ctrl_wheel": {
-   "start": {
-    "css": "56px",
-    "state": 56
-   },
-   "up": {
-    "css": "60px",
-    "state": 60
-   },
-   "clamped": {
-    "css": "24px",
-    "state": 24
-   },
-   "changed": true,
-   "clampOk": true
-  },
-  "named_icon_views": {
-   "large": {
-    "view": "large",
-    "css": "96px",
-    "stored": "\"large\""
-   },
-   "small": {
-    "view": "small",
-    "css": "32px",
-    "stored": "\"small\""
-   }
-  },
-  "opacity": {
-   "path": "settings",
-   "ranges": 2,
-   "before": "0.96",
-   "after": "0.5",
-   "stored": "50",
-   "label": "Window opacity50%"
-  },
-  "icon_surface_scroll_compact_520x420": {
-   "overflowX": 442,
-   "overflowY": 0,
-   "before": [
-    0,
-    0
-   ],
-   "after": [
-    442,
-    0
-   ],
-   "moved": true,
-   "overflowXStyle": "auto",
-   "overflowYStyle": "auto"
-  },
-  "window_body_compact_520x420": {
-   "sh": 480,
-   "ch": 480,
-   "sw": 758,
-   "cw": 758,
-   "overflowX": 0,
-   "overflowY": 0,
-   "overflowXStyle": "auto",
-   "overflowYStyle": "auto",
-   "scrollLeft": 0,
-   "scrollTop": 0
-  },
-  "launcher_scroll_1280x900": {
-   "open": true,
-   "sh": 948,
-   "ch": 592,
-   "overflowY": 356,
-   "overflowYStyle": "auto",
-   "scrollTop": 356
-  },
-  "desktop_gadgets": {
-   "first": {
-    "cards": 4,
-    "clock": "Dec 7, 2026, 8:24:08 PM",
-    "session": "12 cores · 16 GB memory class · 1280×900 viewport · LTR",
-    "weather": "Press the button to request browser location permission",
-    "place": "Not shared — requested only when you press the button",
-    "button": "Use my location for weather",
-    "geo": 0,
-    "dir": "ltr"
-   },
-   "later": {
-    "clock": "Dec 7, 2026, 8:24:09 PM",
-    "geo": 0
-   },
-   "clicked": {
-    "geo": 1,
-    "options": {
-     "maximumAge": 300000,
-     "timeout": 10000
+  "all_checks_passed": true,
+  "observations": {
+    "single_click": {
+      "windows": [],
+      "selected": [
+        "files"
+      ],
+      "dialog": null,
+      "iconCount": 18
     },
-    "weather": "Waiting for permission…"
-   },
-   "at": {
-    "x": 1126,
-    "y": 383,
-    "rect": {
-     "left": 990,
-     "top": 368.828125,
-     "width": 272,
-     "height": 28
+    "double_click": {
+      "windows": [
+        {
+          "title": "Files",
+          "min": false
+        }
+      ],
+      "selected": [
+        "files"
+      ],
+      "dialog": null,
+      "iconCount": 18
     },
-    "hit": "BUTTON.btn small",
-    "isButton": true
-   },
-   "clockChanged": true,
-   "noAutoGeo": true,
-   "clickRequestsGeo": true,
-   "optionsHaveTimeout": true
+    "triple_click": {
+      "windows": [],
+      "selected": [
+        "files"
+      ],
+      "dialog": "“Files” Properties✕NameFilesTypeApplication shortcutTargetfilesIdentifierfilesIcon glyph🗂Location/opt/aurora/desktop/aurora-shellPermissionsread-only image · writable overlayRename…Close",
+      "iconCount": 18
+    },
+    "ctrl_wheel": {
+      "start": {
+        "css": "56px",
+        "state": 56
+      },
+      "up": {
+        "css": "60px",
+        "state": 60
+      },
+      "clamped": {
+        "css": "24px",
+        "state": 24
+      },
+      "changed": true,
+      "clampOk": true
+    },
+    "named_icon_views": {
+      "large": {
+        "view": "large",
+        "css": "96px",
+        "stored": "\"large\""
+      },
+      "small": {
+        "view": "small",
+        "css": "32px",
+        "stored": "\"small\""
+      }
+    },
+    "opacity": {
+      "path": "settings",
+      "ranges": 2,
+      "settingsWindows": 1,
+      "before": "0.96",
+      "after": "0.5",
+      "stored": "50",
+      "label": "Window opacity50%"
+    },
+    "icon_surface_scroll_compact_520x420": {
+      "overflowX": 126,
+      "overflowY": 0,
+      "before": [
+        0,
+        0
+      ],
+      "after": [
+        126,
+        0
+      ],
+      "moved": true,
+      "overflowXStyle": "auto",
+      "overflowYStyle": "auto"
+    },
+    "window_body_compact_520x420": {
+      "sh": 480,
+      "ch": 480,
+      "sw": 758,
+      "cw": 758,
+      "overflowX": 0,
+      "overflowY": 0,
+      "overflowXStyle": "auto",
+      "overflowYStyle": "auto",
+      "scrollLeft": 0,
+      "scrollTop": 0,
+      "closed_via": "Alt+F4 (close button outside viewport)"
+    },
+    "launcher_scroll_1280x900": {
+      "open": true,
+      "sh": 948,
+      "ch": 592,
+      "overflowY": 356,
+      "overflowYStyle": "auto",
+      "scrollTop": 356
+    },
+    "desktop_gadgets": {
+      "first": {
+        "cards": 4,
+        "clock": "Dec 18, 2026, 8:17:26 AM",
+        "session": "12 cores · 16 GB memory class · 1280×900 viewport · LTR",
+        "weather": "Press the button to request browser location permission",
+        "place": "Not shared — requested only when you press the button",
+        "button": "Use my location for weather",
+        "geo": 0,
+        "dir": "ltr"
+      },
+      "later": {
+        "clock": "Dec 18, 2026, 8:17:27 AM",
+        "geo": 0
+      },
+      "clicked": {
+        "geo": 1,
+        "options": {
+          "maximumAge": 300000,
+          "timeout": 10000
+        },
+        "weather": "Location permission denied or unavailable: User denied Geolocation"
+      },
+      "at": {
+        "x": 1126,
+        "y": 382.828125,
+        "rect": {
+          "left": 990,
+          "top": 368.828125,
+          "width": 272,
+          "height": 28
+        },
+        "hit": "BUTTON.btn small",
+        "isButton": true
+      },
+      "clockChanged": true,
+      "noAutoGeo": true,
+      "clickRequestsGeo": true,
+      "optionsHaveTimeout": true
+    },
+    "gadget_language": {
+      "before": {
+        "dir": "ltr",
+        "lang": "en",
+        "aria": "Desktop Gadgets",
+        "name": "Local time",
+        "button": "Use my location for weather"
+      },
+      "arabic": {
+        "dir": "rtl",
+        "lang": "ar",
+        "aria": "أدوات سطح المكتب",
+        "name": "الوقت المحلي",
+        "button": "استخدم موقعي للطقس"
+      },
+      "back": {
+        "dir": "ltr",
+        "lang": "en",
+        "aria": "Desktop Gadgets",
+        "name": "Local time",
+        "button": "Use my location for weather"
+      },
+      "trigger": "Aurora.toggleLanguage() — the same handler #tbLang binds; the button itself has no layout while the aurora profile hides #taskbar"
+    }
   },
-  "gadget_language": {
-   "before": {
-    "dir": "ltr",
-    "lang": "en",
-    "aria": "Desktop Gadgets",
-    "name": "Local time",
-    "button": "Use my location for weather"
-   },
-   "arabic": {
-    "dir": "rtl",
-    "lang": "ar",
-    "aria": "أدوات سطح المكتب",
-    "name": "الوقت المحلي",
-    "button": "استخدم موقعي للطقس"
-   },
-   "back": {
-    "dir": "ltr",
-    "lang": "en",
-    "aria": "Desktop Gadgets",
-    "name": "Local time",
-    "button": "Use my location for weather"
-   },
-   "arabicLocalized": true,
-   "rtlApplied": true,
-   "restored": true
+  "screenshots": {
+    "desktop": {
+      "path": "evidence/clicks-octavian.png",
+      "filename": "clicks-octavian.png",
+      "bytes": 148458,
+      "sha256": "aa4b13a688f0ddab2d92187ab28a511bd5b9d2902a1c8d6108421cddf324d709"
+    },
+    "compact_scrollbars": {
+      "path": "evidence/clicks-octavian-compact.png",
+      "filename": "clicks-octavian-compact.png",
+      "bytes": 120490,
+      "sha256": "08e27dc27c0c6443ab171089aec8d125dad1117c00adc4380795fe82c648b1a6"
+    }
   }
- },
- "screenshots": {
-  "desktop": {
-   "path": "evidence/clicks-octavian.png",
-   "filename": "clicks-octavian.png",
-   "bytes": 619571,
-   "sha256": "edded372626b000ba4fb65ec5e3f0bada872ed5acf93027ae11c0b1ee96ed72b"
-  },
-  "compact_scrollbars": {
-   "path": "evidence/clicks-octavian-compact.png",
-   "filename": "clicks-octavian-compact.png",
-   "bytes": 198483,
-   "sha256": "f3275d9e03f7b7571ce73c3fd89bc147a1f14416c67f62011d095558455abdb0"
-  }
- }
 }
