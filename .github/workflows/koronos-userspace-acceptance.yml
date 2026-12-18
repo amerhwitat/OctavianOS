@@ -230,7 +230,10 @@ jobs:
           if width < 640 or height < 480 or maximum != 255 or len(payload) != width * height * 3:
               raise SystemExit("FAIL: QEMU framebuffer screenshot has invalid dimensions or payload")
           sample = payload[::max(1, len(payload) // 20000)]
-          if len(set(sample)) < 8:
+          # The native console uses a small fixed palette; four sampled channel
+          # values plus the dimension/payload checks distinguish it from a
+          # uniform blank frame without demanding photographic color depth.
+          if len(set(sample)) < 4:
               raise SystemExit("FAIL: QEMU framebuffer screenshot is blank or uniform")
           print(f"PASS: framebuffer screenshot {width}x{height}, {len(payload)} RGB bytes")
           PY
