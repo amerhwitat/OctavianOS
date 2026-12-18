@@ -239,11 +239,11 @@ jobs:
           PY
           accepted=0
           for _ in $(seq 1 100); do
-            if grep -Fq "pid 1" "$LOG"; then accepted=1; break; fi
+            if grep -Fq "PID1_COMMAND_RESULT pid=1" "$LOG"; then accepted=1; break; fi
             sleep 0.1
           done
           cat "$LOG"
-          test "$accepted" -eq 1 || { echo "FAIL: injected PS/2 'pid' command was not handled by PID 1" >&2; exit 1; }
+          test "$accepted" -eq 1 || { echo "FAIL: injected PS/2 'pid' command did not produce the PID1 acceptance marker" >&2; exit 1; }
           echo "PS/2 Set-1 IRQ1 injection and ring-3 console command passed"
       - name: Prove in-kernel timeout aborts a non-returning ring-3 process
         if: matrix.firmware == 'bios'
