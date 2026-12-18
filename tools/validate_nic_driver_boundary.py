@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -22,7 +23,12 @@ boot = boot_source.read_text(encoding='utf-8')
 build = build_script.read_text(encoding='utf-8')
 assert 'e1000_init_' in cpp and 'virtio_init_' in cpp
 assert 'koronos_native_net_selftest' in cpp and 'koronos_native_net_selftest' in boot
-assert 'native_net)' in build
-assert 'koronos_native_net_selftest' in build
+# The canonical build script compiles every entry in its sources array and
+# links the resulting objects in the matching loop. Validate that real build
+# graph rather than requiring an obsolete literal object-list fragment.
+match = re.search(r'^sources=\(([^)]*)\)', build, re.MULTILINE)
+assert match and 'native_net' in match.group(1).split()
+assert 'for src in "${sources[@]}"; do' in build
+assert 'link_objects+=( "$BUILD/$src.o" )' in build or 'link_objects+=("$BUILD/$src.o")' in build
 assert 'QEMU packet-I/O acceptance' in (root / 'docs/NIC_DRIVER_SUPPORT.md').read_text(encoding='utf-8')
 print('OctavianOS NIC support: PASS (native E1000 + legacy VirtIO source, boot hook and QEMU gate present; Wi-Fi not claimed)')
