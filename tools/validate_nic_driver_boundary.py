@@ -31,6 +31,5 @@ assert sources_match is not None, "Koronos source list is missing"
 assert "native_net" in sources_match.group(1).split(), "native_net.cpp is not in the compile source list"
 assert 'for src in "${sources[@]}"; do' in build, "Koronos source compile loop is missing"
 assert '"$BUILD/$src.o"' in build, "Koronos source objects are not added to the link list"
-assert 'native_net' in sources_match.group(1).split(), "native_net.cpp is not in the compile source list"
 assert 'QEMU packet-I/O acceptance' in (root / 'docs/NIC_DRIVER_SUPPORT.md').read_text(encoding='utf-8')
 print('OctavianOS NIC support: PASS (native E1000 + legacy VirtIO source, boot hook and QEMU gate present; Wi-Fi not claimed)')
