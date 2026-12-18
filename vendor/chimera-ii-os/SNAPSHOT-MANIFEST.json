@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_repository": "https://github.com/amerhwitat/ChimeraIIOS",
   "source_ref": "fix/native-live-framebuffer-session-20261217",
-  "source_commit": "3767badb37d69f898e6db8c7497ddf2cebfcfdc2",
+  "source_commit": "c67b7f346ecae241b5c1658f19d65a5588f46f83",
   "snapshot_file_count": 2965,
   "includes_media": true,
   "scope": "source snapshot; not yet a compiled or runtime-integrated port",
