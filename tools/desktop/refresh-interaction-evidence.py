@@ -2,7 +2,7 @@
 """Refresh hashes binding browser interaction evidence to the shipped shell files."""
 import hashlib, json
 from pathlib import Path
-root=Path(__file__).resolve().parents[1]
+root=Path(__file__).resolve().parents[2]
 base=root/"desktop/aurora-shell"
 path=base/"INTERACTION-EVIDENCE.json"
 data=json.loads(path.read_text(encoding="utf-8"))
