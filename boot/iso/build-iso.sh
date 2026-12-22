@@ -127,6 +127,30 @@ done
 test -s "$ISO_ROOT/boot/grub/Init.mp4"
 test -s "$ISO_ROOT/boot/visual/init-frames/frame-12.png"
 
+# Preserve the user's existing Aurora library artwork in the live/installed
+# runtime so wallpaper selection can use the real Library assets (not generated
+# placeholder art). Keep a small early-boot subset under /boot/visual as well.
+LIBRARY_ASSETS="$VENDOR/desktop/aurora/assets/library"
+if [[ -d "$LIBRARY_ASSETS" ]]; then
+  mkdir -p "$ISO_ROOT/boot/visual/library" "$ISO_ROOT/usr/share/chimera/aurora/assets/library"
+  cp -a "$LIBRARY_ASSETS/." "$ISO_ROOT/usr/share/chimera/aurora/assets/library/"
+  for asset in \
+    "Aurora Wayland Desktop - boot background.jpg" \
+    "Aurora Wayland Desktop Showcase.png" \
+    "Aurora-Wayland-Glass-Desktop.png" \
+    "Aurora-Wayland-Glass-Desktop.png(1).jpg"; do
+    if [[ -s "$LIBRARY_ASSETS/$asset" ]]; then
+      cp -f "$LIBRARY_ASSETS/$asset" "$ISO_ROOT/boot/visual/library/$asset"
+    fi
+  done
+  cat > "$ISO_ROOT/usr/share/chimera/aurora/assets/library/wallpaper-catalog.json" <<'EOF'
+{"schema":"AURORA-WALLPAPER-CATALOG-1","default":"Aurora Wayland Desktop - boot background.jpg","items":[{"id":"aurora-wayland-boot","file":"Aurora Wayland Desktop - boot background.jpg","role":"boot-and-desktop-wallpaper"},{"id":"aurora-wayland-glass","file":"Aurora-Wayland-Glass-Desktop.png(1).jpg","role":"desktop-wallpaper"},{"id":"aurora-wayland-showcase","file":"Aurora Wayland Desktop Showcase.png","role":"desktop-reference"},{"id":"aurora-wayland-glass-full","file":"Aurora-Wayland-Glass-Desktop.png","role":"desktop-wallpaper"}]}
+EOF
+  echo "[native-iso] staged Aurora Library wallpapers and showcase assets"
+else
+  echo "[native-iso] WARNING: vendored Aurora Library artwork directory is missing" >&2
+fi
+
 cp -f "$ROOT/boot/iso/grub.cfg" "$ISO_ROOT/boot/grub/grub.cfg"
 for cfg in boot/jasper/live.cfg boot/jasper/install.cfg boot/jasper/recovery.cfg boot/jasper/diagnostics.cfg \
            boot/jasper/safe.cfg boot/jasper/retro.cfg boot/jasper/jasper.cfg boot/installation/menu.cfg \
