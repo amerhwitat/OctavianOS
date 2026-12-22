@@ -11,16 +11,53 @@ on:
       - 'desktop/**'
       - 'tests/desktop/**'
       - '.github/workflows/desktop-artwork.yml'
+      - 'vendor/chimera-ii-os/source/desktop/aurora-shell/**'
+      - 'vendor/chimera-ii-os/source/tests/desktop/**'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   desktop-contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install headless Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+      - name: Replay real desktop interactions and regenerate evidence
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          node desktop/aurora-shell/verify_click_semantics.cjs \
+            --root vendor/chimera-ii-os/source/desktop/aurora-shell \
+            --out vendor/chimera-ii-os/source/desktop/aurora-shell/INTERACTION-EVIDENCE.json \
+            --evidence-dir vendor/chimera-ii-os/source/desktop/aurora-shell/evidence \
+            --name clicks-octavian \
+            --chrome "$CHROME_PATH"
+      - name: Commit regenerated browser evidence to the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/chimera-ii-os/source/desktop/aurora-shell/INTERACTION-EVIDENCE.json \
+                  vendor/chimera-ii-os/source/desktop/aurora-shell/evidence/
+          if ! git diff --cached --quiet; then
+            git commit -m "test: regenerate real browser interaction evidence"
+            git push origin "HEAD:$PR_BRANCH"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
