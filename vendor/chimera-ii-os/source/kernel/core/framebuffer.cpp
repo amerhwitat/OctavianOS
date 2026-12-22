@@ -119,6 +119,29 @@ extern "C" int chimera_framebuffer_init(void){
     write_text("Framebuffer validated; VGA/serial fallback remains active.\n");
     return 0;
 }
+extern "C" int chimera_framebuffer_set_external(uint64_t address,uint32_t width,uint32_t height,
+ uint32_t pitch,uint32_t bpp,uint8_t rp,uint8_t rm,uint8_t gp,uint8_t gm,uint8_t bp,uint8_t bm){
+ chimera_mb2_framebuffer external{};
+ external.address=address;external.width=width;external.height=height;external.pitch=pitch;
+ external.bpp=(uint8_t)bpp;external.type=1;external.red_position=rp;external.red_mask_size=rm;
+ external.green_position=gp;external.green_mask_size=gm;external.blue_position=bp;external.blue_mask_size=bm;external.valid=1;
+ const uint32_t bpp_bytes=(bpp+7u)/8u;
+ if(bpp!=32u||!width||!height||width<320u||height<200u||width>4096u||height>2160u||
+    !rm||!gm||!bm||rm>8u||gm>8u||bm>8u||rp+rm>bpp||gp+gm>bpp||bp+bm>bpp||
+    pitch<width*bpp_bytes||pitch>4096u*4u||channel_masks_overlap(external))return -1;
+ const uint64_t length=(uint64_t)pitch*height;
+ if(!range_ok(address,length))return -2;
+ info=external;bytes_per_pixel=bpp_bytes;
+ pixels=reinterpret_cast<volatile uint8_t*>(static_cast<uintptr_t>(address));
+ fill(0,0,info.width,info.height,0x101827);
+ fill(0,0,info.width,56,0x172b45);
+ fill(LEFT,76,info.width-2*LEFT,3,0x36b7a0);
+ fill(LEFT,104,info.width-2*LEFT,info.height>128?info.height-128:0,BG);
+ text_x=LEFT;text_y=TOP;
+ write_text("CHIMERA II OS - NATIVE PCI DISPLAY\n");
+ write_text("Bochs VBE mode set; VGA/serial fallback remains active.\n");
+ return 0;
+}
 extern "C" int chimera_framebuffer_present_boot_ui(const char *title,const char *status){
     if(!pixels)return -1;
     fill(LEFT,76,info.width-2*LEFT,3,0x36b7a0);
