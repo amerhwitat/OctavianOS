@@ -579,7 +579,7 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
         if (fb_init == 0) {
             (void)chimera_framebuffer_present_boot_ui("Chimera II OS", "Native graphical boot surface");
             console_write(display_bindings > 0
-                ? "[GFX ] Bochs VBE PCI driver mode-set backend ready"
+                ? "[GFX ] Native PCI display driver mode-set backend ready"
                 : "[GFX ] Multiboot framebuffer fallback initialized");
         } else {
             console_write("[GFX ] FRAMEBUFFER unavailable; retaining VGA/serial console");
