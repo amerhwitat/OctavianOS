@@ -168,6 +168,19 @@ jobs:
             echo "Koronos kernel-ready marker was not observed before QEMU exited or timed out" >&2
             exit 1
           fi
+          # The QEMU default VGA device is the Bochs-compatible PCI adapter.
+          # Require the guest to report a successful DISPI mode set, not merely
+          # a firmware framebuffer handoff or a PCI inventory entry.
+          if ! grep -Fq "[GFX ] Bochs VBE PCI driver mode-set backend ready" build/native-iso/qemu-debugcon.log; then
+            cat build/native-iso/qemu-debugcon.log
+            echo "Native Bochs VBE mode-set was not confirmed by the guest" >&2
+            exit 1
+          fi
+          if ! grep -Fq "800 x 600" build/native-iso/qemu-debugcon.log; then
+            cat build/native-iso/qemu-debugcon.log
+            echo "Guest did not report the expected 800x600 mode after VBE initialization" >&2
+            exit 1
+          fi
           python3 - "$monitor" <<'PY'
           import socket, sys
           s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
