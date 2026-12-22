@@ -62,24 +62,29 @@
           item.setAttribute("aria-selected", "true");
           selected = item;
           notify(item.innerText.trim() + " selected · double-click to open");
-        }, 260);
+        }, 280);
       } else if (count === 2) {
-        selected = item;
-        window.location.assign(item.href);
+        /* Defer the double-click action briefly so a third click can be
+           distinguished instead of navigating away before triple-click. */
+        pendingClick = setTimeout(() => {
+          selected = item;
+          window.location.assign(item.href);
+        }, 280);
       } else {
         selected = item;
         shortcuts.forEach(node => node.setAttribute("aria-selected", String(node === item)));
-        notify("Selected " + item.innerText.trim() + " · drag to reposition, Ctrl+wheel to resize");
+        notify("Triple-click: " + item.innerText.trim() + " selected · drag to reposition, Ctrl+wheel to resize");
       }
     });
     item.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || event.target.closest("button")) return;
-      const parentRect = desktop.getBoundingClientRect();
+      const parentRect = item.parentElement.getBoundingClientRect();
       const rect = item.getBoundingClientRect();
+      try { item.setPointerCapture(event.pointerId); } catch (_) {}
       drag = {
         item, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-        left: rect.left - parentRect.left + desktop.scrollLeft,
-        top: rect.top - parentRect.top + desktop.scrollTop,
+        left: rect.left - parentRect.left + item.parentElement.scrollLeft,
+        top: rect.top - parentRect.top + item.parentElement.scrollTop,
         parentRect
       };
       moved = false;
