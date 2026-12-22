@@ -16,4 +16,4 @@ jobs:
       - name: Validate shell syntax
         run: bash -n tests/virtualization/run-hypervisor-acceptance.sh
       - name: Validate help path
-        run: tests/virtualization/run-hypervisor-acceptance.sh --help
+        run: bash tests/virtualization/run-hypervisor-acceptance.sh --help
