@@ -8,6 +8,7 @@ on:
       - "kernel/**"
       - "docs/NIC_DRIVER_SUPPORT.md"
       - "tools/validate_nic_driver_boundary.py"
+      - "tools/validate_display_driver_boundary.py"
       - "tools/runtime/check-koronos-native-net.sh"
       - "vendor/chimera-ii-os/source/**"
       - "desktop/**"
@@ -27,6 +28,7 @@ on:
       - "kernel/**"
       - "docs/NIC_DRIVER_SUPPORT.md"
       - "tools/validate_nic_driver_boundary.py"
+      - "tools/validate_display_driver_boundary.py"
       - "vendor/chimera-ii-os/source/**"
       - "desktop/**"
       - "tools/iso/**"
@@ -59,6 +61,7 @@ jobs:
       - name: Validate native ISO build inputs
         run: |
           python3 tools/validate_nic_driver_boundary.py
+          python3 tools/validate_display_driver_boundary.py
           set -euo pipefail
           test -s boot/iso/grub.cfg
           test -s vendor/chimera-ii-os/source/kernel/build-koronos.sh
