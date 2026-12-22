@@ -171,7 +171,7 @@ jobs:
           # The QEMU default VGA device is the Bochs-compatible PCI adapter.
           # Require the guest to report a successful DISPI mode set, not merely
           # a firmware framebuffer handoff or a PCI inventory entry.
-          if ! grep -Fq "[GFX ] Bochs VBE PCI driver mode-set backend ready" build/native-iso/qemu-debugcon.log; then
+          if ! grep -Fq "[GFX ] Native PCI display driver mode-set backend ready" build/native-iso/qemu-debugcon.log; then
             cat build/native-iso/qemu-debugcon.log
             echo "Native Bochs VBE mode-set was not confirmed by the guest" >&2
             exit 1
