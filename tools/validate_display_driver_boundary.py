@@ -28,7 +28,7 @@ def must(condition: bool, msg: str) -> None:
 
 
 def main() -> int:
-    for p in (BUILD, KORONOS, DISPLAY, DRIVER_HEADER, DOC):
+    for p in (BUILD, KORONOS, DISPLAY, DRIVER_HEADER, DOC, LOCAL_DOC):
         must(p.is_file(), f"missing required file: {p.relative_to(ROOT)}")
 
     build = BUILD.read_text(encoding="utf-8", errors="replace")
@@ -40,7 +40,12 @@ def main() -> int:
     # Generic display boundary: builtin generic VGA descriptor registered.
     must("CHM_DRV_DISPLAY" in header, "driver class CHM_DRV_DISPLAY missing")
     must("chimera_register_display_drivers" in display, "display driver registration function missing")
-    must('generic-vga' in display or "generic_vga" in display, "generic VGA fallback descriptor missing")
+    must(
+        "firmware-framebuffer-vga" in display or "generic-vga" in display or "generic_vga" in display,
+        "generic/firmware-framebuffer VGA fallback descriptor missing",
+    )
+    must("probe_firmware_framebuffer" in display, "firmware framebuffer probe missing")
+    must("chimera_framebuffer_get_info" in display, "validated framebuffer handoff missing")
     must("CHM_DRV_DISPLAY" in display, "display descriptor not marked as display class")
 
     # Wired into kernel init/build.

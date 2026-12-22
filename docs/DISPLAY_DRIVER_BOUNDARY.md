@@ -4,7 +4,7 @@ Status: **source/contract boundary only**. Not physical-hardware display/GPU acc
 
 ## What exists now
 
-- The vendored freestanding Koronos kernel registers a generic VGA display descriptor (`kernel/drivers/builtin/pc-display.cpp`, class `CHM_DRV_DISPLAY`, name `generic-vga`).
+- The vendored freestanding Koronos kernel registers a firmware-framebuffer VGA fallback descriptor (`kernel/drivers/builtin/pc-display.cpp`, class `CHM_DRV_DISPLAY`, name `firmware-framebuffer-vga`) with a probe that binds only to a validated bootloader-handoff RGB 24/32-bpp framebuffer.
 - The kernel build compiles/links the display driver and `koronos.cpp` registers it during init.
 - The CI gate `tools/validate_display_driver_boundary.py` checks this wiring and fails if the generic registration/build hook disappears.
 
