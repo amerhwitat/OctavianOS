@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "project": "OctavianOS",
+  "edition": "native-kernel-and-desktop",
+  "status": "scaffold-only",
+  "artifacts": [
+    {
+      "name": "native-amd64-iso",
+      "formats": [
+        "iso",
+        "sha256",
+        "boot-report"
+      ],
+      "gate": "BIOS+UEFI boot; init acknowledged at CPL3; SMP online; desktop session smoke"
+    },
+    {
+      "name": "desktop-components",
+      "formats": [
+        "tar.gz",
+        "zip"
+      ],
+      "gate": "Aurora and Marine launch; input, display, audio and session lifecycle tests"
+    },
+    {
+      "name": "mobile-debug",
+      "formats": [
+        "apk"
+      ],
+      "gate": "build, install, launch, backup/restore integration tests"
+    }
+  ],
+  "features": [
+    [
+      "boot-chain",
+      "Spit Fire → Jasper/GRUB → Koronos ELF → init",
+      "existing implementation; production acceptance blocked by userspace/SMP evidence"
+    ],
+    [
+      "SMP-and-scheduler",
+      "AP bring-up, per-CPU scheduler, interrupt routing",
+      "known acceptance gap; do not mark complete"
+    ],
+    [
+      "hardware-drivers",
+      "PCI discovery, driver matching, safe fallback, SVGA/VBE/EFI framebuffer",
+      "inventory and tests required per device class"
+    ],
+    [
+      "desktop-shell",
+      "Aurora and Marine, windowing, scrolling, click/double/triple-click, icon assets",
+      "separate shell and native input acceptance"
+    ],
+    [
+      "system-manager",
+      "process/resource KPIs, controls, environment and registry/config views",
+      "implement privilege-checked read/write APIs and audit logs"
+    ],
+    [
+      "mobile-flashing",
+      "device detection, compatibility, OEM-authorized flashing, backup/restore and rollback",
+      "no lock/FRP/verified-boot bypass; signed image verification required"
+    ],
+    [
+      "media-wallpapers",
+      "wallpaper assets, boot log, Init.mp4 image-sequence fallback",
+      "deterministic asset manifest and fallback tests"
+    ],
+    [
+      "toolchain",
+      "W2K-ASM, compilers, shells, UTF-8/RTL",
+      "source corpus and PDF integration inputs must be supplied/verified"
+    ]
+  ],
+  "acceptance": [
+    "Build reproducibly from clean checkout",
+    "Publish artifact + SHA-256 + SBOM + build provenance",
+    "QEMU BIOS and UEFI traces attached",
+    "CPL3 init acknowledgement and all configured CPUs online",
+    "Live/installer/recovery tested separately",
+    "Hardware fallback tests run on declared targets"
+  ],
+  "security": [
+    "Verified firmware/signature checks remain enabled",
+    "Only documented OEM-authorized unlock/flash paths",
+    "Backups encrypted and restore-tested",
+    "No credential/FRP bypass"
+  ]
+}

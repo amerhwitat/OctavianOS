@@ -83,11 +83,11 @@ __attribute__((noreturn, used)) void _start(void) {
                      : "D"(fd), "S"(buffer), "d"(length)
                      : "rcx", "r11", "memory");
 
-    /* Keep the acceptance PID 1 resident after its genuine userspace
-     * readiness handshake. The kernel disarms the startup deadline only after
-     * validating the CPL3-originated INT 0x80 acknowledgement and this write.
-     * Returning via exit here would test a short-lived probe, not persistent
-     * init semantics; the separate CHIMERA_TEST_HANG image still exercises
-     * the kernel's in-kernel timeout/abort path. */
+    number = 60; /* Linux x86-64 exit */
+    fd = 0;
+    __asm__ volatile("syscall"
+                     : "+a"(number)
+                     : "D"(fd)
+                     : "rcx", "r11", "memory");
     for (;;) __asm__ volatile("pause" ::: "memory");
 }

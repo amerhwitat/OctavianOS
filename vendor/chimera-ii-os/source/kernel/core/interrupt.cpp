@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include "chimera/interrupt.h"
 #include "chimera/compat.h"
+#include "chimera/console_input.h"
 
 /* Defined by kernel/arch/x86_64/interrupts.asm.  Keep this declaration at
  * global scope: placing it inside the anonymous namespace gives the symbol
@@ -117,8 +118,12 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
     }
     g_last = (uint32_t)vector;
     if (is_exception((uint32_t)vector)) ++g_exceptions;
-    else if (vector >= 32u && vector != CHIMERA_SYSCALL_VECTOR) ++g_irqs;
+    else if (vector >= CHIMERA_IRQ_BASE && vector < CHIMERA_IRQ_BASE + 16u) ++g_irqs;
     else ++g_soft;
+    /* IRQ4 is COM1 receive. Drain the UART into the kernel-owned console ring
+     * and acknowledge the PIC before returning to the interrupted context. */
+    if (vector == 0x31u) koronos_keyboard_input_irq();
+    if (vector == 0x34u) koronos_console_input_irq();
     if (vector == CHIMERA_SYSCALL_VECTOR || vector == CHIMERA_WINDOWS_INT_VECTOR ||
         vector == CHIMERA_DOS_INT_VECTOR) {
         ++g_syscalls;
@@ -138,22 +143,26 @@ extern "C" void chimera_interrupt_dispatch(uint64_t vector, uint64_t frame) {
 namespace {
 static volatile uint32_t user_timeout_ticks = 0;
 static volatile uint32_t user_timeout_active = 0;
+static volatile uint64_t kernel_ticks = 0;
 static inline void port_out8(uint16_t port, uint8_t value) {
     __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 static inline void io_wait() { port_out8(0x80, 0); }
 }
 
+extern "C" uint64_t koronos_uptime_ticks(void) { return kernel_ticks; }
+extern "C" void koronos_uptime_tick(void) { ++kernel_ticks; }
+
 extern "C" int koronos_user_timeout_arm(uint32_t ticks) {
     if (ticks == 0) return -1;
     __asm__ volatile("cli" ::: "memory");
     if (chimera_interrupt_init() != 0) return -2;
 
-    // Remap the legacy PIC to vectors 0x20..0x2f, then expose only IRQ0.
+    // Remap the legacy PIC to vectors 0x30..0x3f, then expose only IRQ0.
     port_out8(0x20, 0x11); io_wait();
     port_out8(0xA0, 0x11); io_wait();
-    port_out8(0x21, 0x20); io_wait();
-    port_out8(0xA1, 0x28); io_wait();
+    port_out8(0x21, 0x30); io_wait();
+    port_out8(0xA1, 0x38); io_wait();
     port_out8(0x21, 0x04); io_wait();
     port_out8(0xA1, 0x02); io_wait();
     port_out8(0x21, 0x01); io_wait();
@@ -184,6 +193,7 @@ extern "C" int koronos_user_timeout_irq(void) {
     // Acknowledge IRQ0 before checking the deadline so the PIC can deliver
     // subsequent ticks while the user task is still within its time budget.
     port_out8(0x20, 0x20);
+    ++kernel_ticks;
     if (!user_timeout_active) return 0;
     if (user_timeout_ticks > 0) --user_timeout_ticks;
     if (user_timeout_ticks == 0) {
