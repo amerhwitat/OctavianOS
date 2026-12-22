@@ -43,4 +43,18 @@ static int vmware_probe(const void *raw){
 static chimera_driver_descriptor bochs{KORONOS_DRIVER_ABI,CHM_BUS_PCI,CHM_DRV_DISPLAY,0,0x1234u,0x1111u,0,"bochs-vbe-dispi","bochs-vbe","1",3u,0,0,0,"native",bochs_probe};
 static chimera_driver_descriptor vmware{KORONOS_DRIVER_ABI,CHM_BUS_PCI,CHM_DRV_DISPLAY,0,0x15ADu,0x0405u,0,"vmware-svga-ii","vmware-svga","2",3u,0,0,0,"native",vmware_probe};
 }
-extern "C" void chimera_register_display_drivers(void){chimera_driver_register(&bochs);chimera_driver_register(&vmware);}
+/* Firmware framebuffer fallback: bind only when the bootloader handed off a
+ * validated RGB framebuffer. This is a console/display fallback, not a GPU
+ * acceleration driver or a replacement for a native mode-setting adapter. */
+static int probe_firmware_framebuffer(const void *raw){
+ const auto*d=static_cast<const chimera_device*>(raw);
+ if(!d||d->class_code!=3u)return -1;
+ const chimera_framebuffer_info *fb=chimera_framebuffer_get_info();
+ if(!fb||!fb->valid||fb->address==0u||fb->width==0u||fb->height==0u||
+    fb->pitch<fb->width*4u||fb->bpp!=32u)return -2;
+ return 0;
+}
+static chimera_driver_descriptor firmware_vga{KORONOS_DRIVER_ABI,CHM_BUS_PCI,CHM_DRV_DISPLAY,0,0xFFFFu,0xFFFFu,0,
+ "firmware-framebuffer-vga","bootloader-framebuffer","1",3u,0,0,0,"fallback",probe_firmware_framebuffer};
+
+extern "C" void chimera_register_display_drivers(void){chimera_driver_register(&bochs);chimera_driver_register(&vmware);chimera_driver_register(&firmware_vga);}
