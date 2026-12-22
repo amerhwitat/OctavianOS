@@ -101,6 +101,32 @@ if [ ! -f "$ISO_ROOT/boot/grub/octavian-octopus-background.png" ]; then
   fi
 fi
 
+# Stage the intro video and its firmware-independent SVGA fallback. GRUB
+# does not decode MP4, so the frame sequence is the actual pre-menu animation.
+MEDIA_ASSETS="$VENDOR/desktop/aurora/assets"
+if [[ ! -s "$MEDIA_ASSETS/Init.mp4" && -s "$ROOT/desktop/aurora/assets/Init.mp4" ]]; then
+  MEDIA_ASSETS="$ROOT/desktop/aurora/assets"
+fi
+if [[ -s "$MEDIA_ASSETS/Init.mp4" ]]; then
+  mkdir -p "$ISO_ROOT/boot/grub" "$ISO_ROOT/boot/visual/init-frames" "$ISO_ROOT/desktop/aurora/assets"
+  cp -f "$MEDIA_ASSETS/Init.mp4" "$ISO_ROOT/boot/grub/Init.mp4"
+  cp -f "$MEDIA_ASSETS/Init.mp4" "$ISO_ROOT/boot/visual/Init.mp4"
+  cp -f "$MEDIA_ASSETS/Init.mp4" "$ISO_ROOT/desktop/aurora/assets/Init.mp4"
+else
+  echo "ERROR: Init.mp4 missing from the Octavian or vendored Aurora asset library." >&2
+  exit 2
+fi
+for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  src="$MEDIA_ASSETS/init-frames/frame-$frame.png"
+  if [[ ! -s "$src" ]]; then
+    echo "ERROR: SVGA intro fallback frame missing: $src" >&2
+    exit 2
+  fi
+  cp -f "$src" "$ISO_ROOT/boot/visual/init-frames/frame-$frame.png"
+done
+test -s "$ISO_ROOT/boot/grub/Init.mp4"
+test -s "$ISO_ROOT/boot/visual/init-frames/frame-12.png"
+
 cp -f "$ROOT/boot/iso/grub.cfg" "$ISO_ROOT/boot/grub/grub.cfg"
 for cfg in boot/jasper/live.cfg boot/jasper/install.cfg boot/jasper/recovery.cfg boot/jasper/diagnostics.cfg \
            boot/jasper/safe.cfg boot/jasper/retro.cfg boot/jasper/jasper.cfg boot/installation/menu.cfg \
