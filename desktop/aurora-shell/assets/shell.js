@@ -496,15 +496,15 @@
 
     const bar = el("div", "titlebar");
     const lights = el("div", "lights");
-    const closeBtn = el("button", "close", ""); closeBtn.title = "Close";
-    const minBtn = el("button", "min", ""); minBtn.title = "Minimise";
-    const maxBtn = el("button", "max", ""); maxBtn.title = "Maximise";
+    const closeBtn = el("button", "close", ""); closeBtn.title = "Close"; closeBtn.setAttribute("aria-label", "Close window");
+    const minBtn = el("button", "min", ""); minBtn.title = "Minimise"; minBtn.setAttribute("aria-label", "Minimise window");
+    const maxBtn = el("button", "max", ""); maxBtn.title = "Maximise"; maxBtn.setAttribute("aria-label", "Maximise window");
     lights.append(closeBtn, minBtn, maxBtn);
     const title = el("div", "title", opts.title || opts.app);
     const ctl = el("div", "winctl");
-    const cMin = el("button", "", "—"); cMin.title = "Minimise";
-    const cMax = el("button", "", "□"); cMax.title = "Maximise";
-    const cClose = el("button", "close", "✕"); cClose.title = "Close";
+    const cMin = el("button", "", "—"); cMin.title = "Minimise"; cMin.setAttribute("aria-label", "Minimise window");
+    const cMax = el("button", "", "□"); cMax.title = "Maximise"; cMax.setAttribute("aria-label", "Maximise window");
+    const cClose = el("button", "close", "✕"); cClose.title = "Close"; cClose.setAttribute("aria-label", "Close window");
     ctl.append(cMin, cMax, cClose);
     bar.append(lights, title, ctl);
 
@@ -632,45 +632,85 @@
   }
 
   function makeDraggable(node, handle, record) {
-    let startX = 0, startY = 0, originX = 0, originY = 0, dragging = false;
-    handle.addEventListener("mousedown", (event) => {
-      if (event.target.closest("button")) return;
-      if (record.maximized) return;
+    let startX = 0, startY = 0, originX = 0, originY = 0;
+    let activePointer = null, dragging = false;
+    handle.style.touchAction = "none";
+
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("button") || record.maximized) return;
+      activePointer = event.pointerId;
       dragging = true;
       startX = event.clientX; startY = event.clientY;
       originX = node.offsetLeft; originY = node.offsetTop;
       document.body.style.cursor = "grabbing";
+      if (typeof handle.setPointerCapture === "function") {
+        try { handle.setPointerCapture(event.pointerId); } catch (err) { /* window listeners remain as fallback */ }
+      }
       event.preventDefault();
     });
-    window.addEventListener("mousemove", (event) => {
-      if (!dragging) return;
+
+    const move = (event) => {
+      if (!dragging || event.pointerId !== activePointer) return;
       const x = originX + event.clientX - startX;
       const y = Math.max(0, originY + event.clientY - startY);
       node.style.left = Math.max(-node.offsetWidth + 80, Math.min(x, window.innerWidth - 80)) + "px";
       node.style.top = y + "px";
-    });
-    window.addEventListener("mouseup", () => {
-      if (!dragging) return;
+    };
+    const finish = (event) => {
+      if (!dragging || (event && event.pointerId !== activePointer)) return;
       dragging = false;
+      activePointer = null;
       document.body.style.cursor = "";
-    });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    handle.addEventListener("lostpointercapture", finish);
   }
 
   function makeResizable(node, grip, record) {
-    let startX = 0, startY = 0, startW = 0, startH = 0, resizing = false;
-    grip.addEventListener("mousedown", (event) => {
+    let startX = 0, startY = 0, startW = 0, startH = 0;
+    let activePointer = null, resizing = false;
+    grip.style.touchAction = "none";
+    grip.setAttribute("role", "separator");
+    grip.setAttribute("aria-label", "Resize window");
+    grip.setAttribute("aria-orientation", "horizontal");
+    grip.tabIndex = 0;
+    grip.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || record.maximized) return;
+      activePointer = event.pointerId;
       resizing = true;
       startX = event.clientX; startY = event.clientY;
       startW = node.offsetWidth; startH = node.offsetHeight;
+      if (typeof grip.setPointerCapture === "function") {
+        try { grip.setPointerCapture(event.pointerId); } catch (err) { /* window listeners remain as fallback */ }
+      }
       event.preventDefault();
       event.stopPropagation();
     });
-    window.addEventListener("mousemove", (event) => {
-      if (!resizing) return;
+    const move = (event) => {
+      if (!resizing || event.pointerId !== activePointer) return;
       node.style.width = Math.max(320, startW + event.clientX - startX) + "px";
       node.style.height = Math.max(180, startH + event.clientY - startY) + "px";
+    };
+    const finish = (event) => {
+      if (!resizing || (event && event.pointerId !== activePointer)) return;
+      resizing = false;
+      activePointer = null;
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    grip.addEventListener("lostpointercapture", finish);
+    grip.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" &&
+          event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      const width = Math.max(320, node.offsetWidth + (event.key === "ArrowRight" ? 16 : event.key === "ArrowLeft" ? -16 : 0));
+      const height = Math.max(180, node.offsetHeight + (event.key === "ArrowDown" ? 16 : event.key === "ArrowUp" ? -16 : 0));
+      node.style.width = width + "px";
+      node.style.height = height + "px";
     });
-    window.addEventListener("mouseup", () => { resizing = false; });
   }
 
   // ------------------------------------------------------------------ chrome
