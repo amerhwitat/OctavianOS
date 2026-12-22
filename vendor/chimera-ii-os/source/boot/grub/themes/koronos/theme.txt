@@ -1,12 +1,10 @@
 # Koronos Aurora GRUB 2 theme — 1024x768 SVGA reference layout.
 # The builder stages the background image and unicode font at these paths.
-desktop-image: "/boot/grub/aurora-wayland-glass.png"
+desktop-image: "/boot/grub/octavian-octopus-background.png"
 title-text: "CHIMERA II OS"
 title-color: "#E8F4FF"
 message-color: "#A9C8E6"
 message-bg-color: "#071321"
-terminal-font: "unicode"
-terminal-box: "terminal_*.png"
 + boot_menu {
   left = 4%
   top = 24%
