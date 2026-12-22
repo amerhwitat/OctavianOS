@@ -1,0 +1,31 @@
+name: OctavianOS SVGA intro media checks
+on:
+  push:
+    paths:
+      - "boot/iso/build-iso.sh"
+      - "boot/iso/grub.cfg"
+      - "vendor/chimera-ii-os/source/desktop/aurora/assets/init-frames/**"
+      - "tests/boot/test_octavian_init_media_fallback.py"
+      - ".github/workflows/svga-intro-media.yml"
+  pull_request:
+    paths:
+      - "boot/iso/build-iso.sh"
+      - "boot/iso/grub.cfg"
+      - "vendor/chimera-ii-os/source/desktop/aurora/assets/init-frames/**"
+      - "tests/boot/test_octavian_init_media_fallback.py"
+      - ".github/workflows/svga-intro-media.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intro-media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Shell syntax
+        run: bash -n boot/iso/build-iso.sh
+      - name: SVGA intro media contract
+        run: python -m unittest tests.boot.test_octavian_init_media_fallback -v
