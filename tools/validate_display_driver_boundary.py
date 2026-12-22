@@ -19,6 +19,7 @@ DISPLAY = SOURCE / "kernel/drivers/builtin/pc-display.cpp"
 DRIVER_HEADER = SOURCE / "kernel/include/chimera/driver.h"
 DOC = ROOT / "docs/NIC_DRIVER_SUPPORT.md"
 DISPLAY_DOC = SOURCE / "docs/CHIMERA_DISPLAY_GPU.md"
+LOCAL_DOC = ROOT / "docs/DISPLAY_DRIVER_BOUNDARY.md"
 
 
 def must(condition: bool, msg: str) -> None:
@@ -60,6 +61,9 @@ def main() -> int:
         # confuse it with native Koronos GPU acceleration.
         must("xorg" in d or "wayland" in d or "aurora" in d, "vendored display doc unexpected shape")
 
+    local = LOCAL_DOC.read_text(encoding="utf-8", errors="replace").lower()
+    must("generic" in local and "fallback" in local, "local display boundary doc must describe generic fallback boundary")
+    must("not physical-hardware" in local or "not physical hardware" in local, "local display boundary doc must disclaim physical-hardware acceptance")
     print("OctavianOS display boundary: PASS (generic VGA registration + build/init wiring present; no native GPU acceleration claim)")
     return 0
 
