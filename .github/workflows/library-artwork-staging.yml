@@ -1,0 +1,27 @@
+name: OctavianOS Library artwork staging checks
+on:
+  push:
+    paths:
+      - "boot/iso/build-iso.sh"
+      - "vendor/chimera-ii-os/source/desktop/aurora/assets/library/**"
+      - "tests/boot/test_octavian_library_artwork.py"
+      - ".github/workflows/library-artwork-staging.yml"
+  pull_request:
+    paths:
+      - "boot/iso/build-iso.sh"
+      - "vendor/chimera-ii-os/source/desktop/aurora/assets/library/**"
+      - "tests/boot/test_octavian_library_artwork.py"
+      - ".github/workflows/library-artwork-staging.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  library-artwork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Library artwork contract
+        run: python -m unittest discover -s tests/boot -p 'test_octavian_library_artwork.py' -v
