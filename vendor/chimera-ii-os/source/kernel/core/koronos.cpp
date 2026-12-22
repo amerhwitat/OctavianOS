@@ -575,10 +575,11 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
            only when no supported Bochs VBE adapter initialized. */
         chimera_register_display_drivers();
         display_bindings = chimera_driver_probe_all();
-        const int fb_init = chimera_framebuffer_get_info() ? 0 : chimera_framebuffer_init();
+        const bool native_display_ready = chimera_framebuffer_get_info() != nullptr;
+        const int fb_init = native_display_ready ? 0 : chimera_framebuffer_init();
         if (fb_init == 0) {
             (void)chimera_framebuffer_present_boot_ui("Chimera II OS", "Native graphical boot surface");
-            console_write(display_bindings > 0
+            console_write(native_display_ready
                 ? "[GFX ] Native PCI display driver mode-set backend ready"
                 : "[GFX ] Multiboot framebuffer fallback initialized");
         } else {
