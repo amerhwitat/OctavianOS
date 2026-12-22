@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "delivery": "remote-prototype",
-  "note": "Images are remote and are not vendored into the repository or ISO by this catalog.",
+  "delivery": "vendored-build-assets-with-licensed-fallbacks",
+  "note": "Wallpaper catalog is packaged with the desktop source; remote source URLs are attribution/reference only. Build-time packaging must vendor licensed artwork and preserve the recorded attribution.",
   "wallpapers": [
     {
       "id": "aurora-ocean-night",
