@@ -11,7 +11,7 @@ def need(path, terms):
     return s
 
 if (root/"vendor/chimera-ii-os/source/boot/iso/grub.cfg").is_file():
-    need("boot/iso/grub.cfg",["/boot/grub/themes/koronos/theme.txt","--id install","--id recovery","--id diagnostics","set timeout=8"])
+    need("boot/iso/grub.cfg",["/boot/grub/themes/koronos/theme.txt","--id install","--id recovery","--id diagnostics","set timeout=300"])
     need("boot/grub/themes/koronos/theme.txt",["boot_menu","selected_item_color"])
     need("boot/grub/themes/koronos/recovery-theme.txt",["RECOVERY TARGET"])
     need("boot/jasper/recovery.cfg",["recovery-theme.txt","target-init-recovery.elf"])
