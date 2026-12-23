@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include "chimera/target_launch.h"
 #include "chimera/multiboot_modules.h"
-#include "chimera/initramfs_fs.h"
+#include "chimera/vfs.h"
 #include "chimera/process_loader.h"
 #include "chimera/process.h"
 #include "chimera/user_entry.h"
@@ -184,10 +184,6 @@ extern "C" int koronos_target_note_user_write(const char *bytes, uint64_t length
            COM1 RX (IRQ4) and the tick (IRQ0) so read(0) can block and be
            woken by the UART instead of spinning. */
         koronos_console_start();
-        if (koronos_keyboard_input_ready())
-            koronos_target_log("[KBD ] PS/2 Set-1 keyboard initialized; IRQ1 input enabled");
-        else
-            koronos_target_log("[KBD ] PS/2 keyboard unavailable; retaining serial console input");
         log_pid1_active(static_cast<Target>(active_target), active_pid);
         return 1;
     }
@@ -227,7 +223,7 @@ extern "C" int koronos_launch_selected_userspace(void) {
         return -16;
     }
     const void *root_archive = koronos_phys_to_virt(root_module->base,root_module->size);
-    if (!root_archive || koronos_initramfs_mount(root_archive,root_module->size)!=0) {
+    if (!root_archive || koronos_vfs_mount_initramfs(root_archive,root_module->size)!=0) {
         koronos_target_log("[RUN ] ERROR: target initramfs failed newc validation or RAM namespace mount");
         return -17;
     }
