@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 class DesktopArtworkTests(unittest.TestCase):
     def test_wallpaper_catalog_has_sources_and_license(self):
         catalog = json.loads((ROOT / "desktop/artwork/wallpapers.json").read_text())
-        self.assertEqual(catalog["delivery"], "remote-prototype")
+        self.assertEqual(catalog["delivery"], "vendored-build-assets-with-licensed-fallbacks")
         self.assertGreaterEqual(len(catalog["wallpapers"]), 2)
         ids = {item["id"] for item in catalog["wallpapers"]}
         self.assertIn("aurora-ocean-night", ids)

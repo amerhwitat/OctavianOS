@@ -569,11 +569,19 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
     } else {
         console_write("[MM  ] ERROR: bootstrap physical mapping contract is invalid");
     }
+    int display_bindings = 0;
     if (physmap_init == 0) {
-        const int fb_init = chimera_framebuffer_init();
+        /* Prefer a native PCI mode-set driver; use the firmware framebuffer
+           only when no supported Bochs VBE adapter initialized. */
+        chimera_register_display_drivers();
+        display_bindings = chimera_driver_probe_all();
+        const bool native_display_ready = chimera_framebuffer_get_info() != nullptr;
+        const int fb_init = native_display_ready ? 0 : chimera_framebuffer_init();
         if (fb_init == 0) {
-            (void)chimera_framebuffer_present_boot_ui("Chimera II OS", "Native Live graphical boot surface");
-            console_write("[GFX ] FRAMEBUFFER graphical boot surface initialized");
+            (void)chimera_framebuffer_present_boot_ui("Chimera II OS", "Native graphical boot surface");
+            console_write(native_display_ready
+                ? "[GFX ] Native PCI display driver mode-set backend ready"
+                : "[GFX ] Multiboot framebuffer fallback initialized");
         } else {
             console_write("[GFX ] FRAMEBUFFER unavailable; retaining VGA/serial console");
         }
@@ -631,7 +639,6 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
 
     console_write("[IO  ] Initializing virtual I/O drivers...");
     chimera_register_virtio_drivers();
-    chimera_register_display_drivers();
     chimera_register_pci_generic_drivers();
     console_progress(45, "Display and PCI driver registries populated");
 

@@ -62,6 +62,20 @@ bash "$VENDOR/tools/chimera-stage-installer-media.sh" "$ISO_ROOT" >"$WORK/instal
 test -s "$ISO_ROOT/install/installer/installation.cpio" || {
   echo "ERROR: uncompressed installer initramfs missing after staging" >&2; exit 2; }
 
+# Stage Aurora's intro media at the paths consumed by the boot UI.
+# GRUB cannot decode MP4, so the ordered PNG sequence is the firmware-safe
+# visual fallback; keep the MP4 in the ISO for later userspace playback.
+MEDIA="$VENDOR/desktop/aurora/assets"
+test -s "$MEDIA/Init.mp4" || { echo "ERROR: Aurora Init.mp4 missing: $MEDIA/Init.mp4" >&2; exit 2; }
+mkdir -p "$ISO_ROOT/boot/visual/init-frames"
+cp -f "$MEDIA/Init.mp4" "$ISO_ROOT/boot/grub/Init.mp4"
+cp -f "$MEDIA/Init.mp4" "$ISO_ROOT/boot/visual/Init.mp4"
+for frame in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  src="$MEDIA/init-frames/frame-$frame.png"
+  test -s "$src" || { echo "ERROR: SVGA intro fallback frame missing: $src" >&2; exit 2; }
+  cp -f "$src" "$ISO_ROOT/boot/visual/init-frames/frame-$frame.png"
+done
+
 log "3b/6 staging the AI knowledge database"
 KB="$ROOT/config/ai/knowledge-db.json"
 test -s "$KB" || { echo "ERROR: knowledge database missing: $KB" >&2; exit 2; }

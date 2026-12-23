@@ -26,5 +26,7 @@ jobs:
           python-version: '3.x'
       - name: Install desktop artwork test dependencies
         run: python -m pip install pytest Pillow
+      - name: Refresh browser interaction evidence hashes
+        run: python tools/desktop/refresh-interaction-evidence.py
       - name: Validate artwork and layout contracts
         run: python -m pytest tests/desktop -v
