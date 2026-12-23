@@ -24,6 +24,7 @@ PREFIX="${DEST}/usr"
 CACHE="${CHIMERA_TERMINAL_CACHE:-${ROOT}/build/terminal-cache}"
 MODE="${CHIMERA_TERMINAL_MODE:-source-first}"
 mkdir -p "$PREFIX/bin" "$PREFIX/share/chimera/aurora/terminals" "$PREFIX/share/applications" "$CACHE"
+cp "$ROOT/aurora/terminals/registry.json" "$PREFIX/share/chimera/aurora/terminals/registry.json"
 log(){ printf '[AURORA-TERMINAL] %s\n' "$*"; }
 have(){ command -v "$1" >/dev/null 2>&1; }
 TARGET_ARCH="${CHIMERA_TARGET_ARCH:-$(uname -m)}"
@@ -91,7 +92,10 @@ ensure_terminal_build_dependencies() {
   # consumes fontconfig/freetype. Keep these as build-host development
   # packages; runtime target providers are still independently ELF-verified.
   local -a packages=(pkg-config libfontconfig1-dev libfreetype6-dev gettext
-    libgtk-4-dev libadwaita-1-dev libharfbuzz-dev)
+    libgtk-4-dev libadwaita-1-dev libharfbuzz-dev
+    libx11-dev libx11-xcb-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+    libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-util-dev libxcb-ewmh-dev
+    libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libegl1-mesa-dev libssl-dev)
   local -a missing=()
   local package
   if ! have apt-get; then
@@ -107,6 +111,23 @@ ensure_terminal_build_dependencies() {
       libgtk-4-dev) pkg-config --exists gtk4 2>/dev/null || missing+=("$package") ;;
       libadwaita-1-dev) pkg-config --exists libadwaita-1 2>/dev/null || missing+=("$package") ;;
       libharfbuzz-dev) pkg-config --exists harfbuzz 2>/dev/null || missing+=("$package") ;;
+      libx11-dev) pkg-config --exists x11 2>/dev/null || missing+=("$package") ;;
+      libx11-xcb-dev) pkg-config --exists x11-xcb 2>/dev/null || missing+=("$package") ;;
+      libxcb1-dev) pkg-config --exists xcb 2>/dev/null || missing+=("$package") ;;
+      libxcb-render0-dev) pkg-config --exists xcb-render 2>/dev/null || missing+=("$package") ;;
+      libxcb-shape0-dev) pkg-config --exists xcb-shape 2>/dev/null || missing+=("$package") ;;
+      libxcb-xfixes0-dev) pkg-config --exists xcb-xfixes 2>/dev/null || missing+=("$package") ;;
+      libxcb-icccm4-dev) pkg-config --exists xcb-icccm 2>/dev/null || missing+=("$package") ;;
+      libxcb-image0-dev) pkg-config --exists xcb-image 2>/dev/null || missing+=("$package") ;;
+      libxcb-keysyms1-dev) pkg-config --exists xcb-keysyms 2>/dev/null || missing+=("$package") ;;
+      libxcb-randr0-dev) pkg-config --exists xcb-randr 2>/dev/null || missing+=("$package") ;;
+      libxcb-util-dev) pkg-config --exists xcb-util 2>/dev/null || missing+=("$package") ;;
+      libxcb-ewmh-dev) pkg-config --exists xcb-ewmh 2>/dev/null || missing+=("$package") ;;
+      libxkbcommon-dev) pkg-config --exists xkbcommon 2>/dev/null || missing+=("$package") ;;
+      libxkbcommon-x11-dev) pkg-config --exists xkbcommon-x11 2>/dev/null || missing+=("$package") ;;
+      libwayland-dev) pkg-config --exists wayland-client 2>/dev/null || missing+=("$package") ;;
+      libegl1-mesa-dev) pkg-config --exists egl 2>/dev/null || missing+=("$package") ;;
+      libssl-dev) pkg-config --exists openssl 2>/dev/null || missing+=("$package") ;;
     esac
   done
   (("${#missing[@]}" == 0)) && return 0
@@ -141,7 +162,18 @@ source_build(){
       (cd "$src" && cargo +stable build --release)
       [[ -x "$src/target/release/alacritty" ]] || { log "Alacritty build completed without producing target/release/alacritty"; return 1; }
       install -m 0755 "$src/target/release/alacritty" "$PREFIX/bin/alacritty" ;;
-    wezterm) if ! have rustup; then   log "Installing official rustup stable toolchain for WezTerm (Ubuntu archive Rust may be too old)";   have curl || { log "curl is required to bootstrap rustup"; return 1; };   curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; fi; export PATH="$HOME/.cargo/bin:$PATH"; rustup toolchain install stable --profile minimal; (cd "$src" && cargo +stable build --release --bin wezterm-gui 2>&1 | tee "$CACHE/wezterm-build.log"); [[ -x "$src/target/release/wezterm-gui" ]] || { log "WezTerm did not produce target/release/wezterm-gui; see $CACHE/wezterm-build.log"; return 1; }; install -m 0755 "$src/target/release/wezterm-gui" "$PREFIX/bin/wezterm" ;;
+    wezterm)
+      ensure_terminal_build_dependencies || return 1
+      if ! have rustup; then
+        log "Installing official rustup stable toolchain for WezTerm (Ubuntu archive Rust may be too old)"
+        have curl || { log "curl is required to bootstrap rustup"; return 1; }
+        curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+      fi
+      export PATH="$HOME/.cargo/bin:$PATH"
+      rustup toolchain install stable --profile minimal
+      (cd "$src" && cargo +stable build --release --bin wezterm-gui 2>&1 | tee "$CACHE/wezterm-build.log")
+      [[ -x "$src/target/release/wezterm-gui" ]] || { log "WezTerm did not produce target/release/wezterm-gui; see $CACHE/wezterm-build.log"; return 1; }
+      install -m 0755 "$src/target/release/wezterm-gui" "$PREFIX/bin/wezterm" ;;
     contour)
       if ! find /usr /opt -name Qt6Config.cmake -print -quit 2>/dev/null | grep -q .; then
         if have apt-get; then
@@ -220,34 +252,12 @@ if [[ "$MODE" != "binary-only" ]]; then
   source_build contour https://github.com/contour-terminal/contour.git || log "Contour source build unavailable; package/binary fallback required"
   source_build ghostty https://github.com/ghostty-org/ghostty.git || log "Ghostty source build unavailable; package/binary fallback required"
 fi
-# A terminal catalog may list many upstream applications, but an ISO only
-# requires at least one verified terminal provider. Keep unavailable optional
-# applications out of the staged runtime registry instead of failing the whole
-# OS build or advertising binaries that are not present.
-available=()
+# The desktop registry is only complete when every entry resolves to a real
+# executable for this target architecture. Missing providers stop ISO staging.
 for binary in xterm gnome-terminal konsole xfce4-terminal foot kitty \
               alacritty wezterm ghostty contour ptyxis terminator kgx tilix \
               mate-terminal qterminal sakura terminology lxterminal blackbox; do
-  if install_existing "$binary"; then available+=("$binary"); fi
+  install_existing "$binary" || { log "REQUIRED TERMINAL PROVIDER MISSING: $binary"; exit 2; }
 done
-if (("${#available[@]}" == 0)); then
-  log "No verified target-architecture terminal provider is available"
-  exit 2
-fi
-export CHIMERA_AVAILABLE_TERMINALS="${available[*]}"
-python3 - "$ROOT/aurora/terminals/registry.json" "$PREFIX/share/chimera/aurora/terminals/registry.json" <<'PY'
-import json, os, sys
-source, target = sys.argv[1:]
-available = set(os.environ["CHIMERA_AVAILABLE_TERMINALS"].split())
-data = json.load(open(source, encoding="utf-8"))
-data["entries"] = [entry for entry in data.get("entries", [])
-                   if entry.get("binary") in available]
-data["available_count"] = len(data["entries"])
-data["catalog_count"] = 20
-data["policy"] = "Only target-architecture-verified providers are staged; unavailable catalog entries are omitted."
-with open(target, "w", encoding="utf-8") as out:
-    json.dump(data, out, indent=2)
-    out.write("\n")
-PY
-log "Staged ${#available[@]} verified terminal provider(s); unavailable catalog entries were omitted."
+log "All 20 Aurora terminal binaries are present and target-architecture verified."
 log "Terminal registry staged at $PREFIX/share/chimera/aurora/terminals/registry.json"
