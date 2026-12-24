@@ -1,13 +1,11 @@
 #include "chimera/driver.h"
 #include "chimera/device.h"
-#include "chimera/framebuffer.h"
+#include "chimera/display.h"
 
 /*
  * Firmware-framebuffer fallback for PCI VGA-compatible display controllers.
- * This does not pretend to program an arbitrary GPU: it binds only when the
- * bootloader handed the kernel a validated, directly addressable RGB surface.
- * The framebuffer remains the actual display transport; unknown PCI display
- * hardware without that handoff stays unbound.
+ * This only binds after the Multiboot2 framebuffer has been validated and
+ * mapped by the native display backend. It does not claim GPU acceleration.
  */
 static int probe_firmware_framebuffer(const void *opaque) {
     const auto *device = static_cast<const chimera_device *>(opaque);
@@ -16,17 +14,19 @@ static int probe_firmware_framebuffer(const void *opaque) {
     if (device->subclass != 0x00u && device->subclass != 0x80u)
         return -1;
 
-    const chimera_framebuffer_info *fb = chimera_framebuffer_get_info();
-    if (!fb || !fb->valid || !fb->address || fb->width < 320u ||
-        fb->height < 200u || fb->pitch / fb->width < 3u ||
-        (fb->bpp != 24u && fb->bpp != 32u))
+    const koronos_display_info *fb = koronos_display_get_info();
+    if (!fb || !fb->ready || !fb->framebuffer_physical ||
+        fb->width < 320u || fb->height < 200u ||
+        fb->width > 8192u || fb->height > 8192u ||
+        fb->bpp != 32u || fb->format != 1u ||
+        fb->pitch < fb->width * 4u)
         return -1;
     return 0;
 }
 
 static const chimera_driver_descriptor vga{
     KORONOS_DRIVER_ABI, CHM_BUS_PCI, CHM_DRV_DISPLAY, 0,
-    0xFFFF, 0xFFFF, 0, "firmware-framebuffer-vga", "bootloader-framebuffer", "1",
+    0xFFFF, 0xFFFF, 0, "firmware-framebuffer-vga", "multiboot2-rgb-framebuffer", "1",
     0x03, 0, 0, 0, "builtin", probe_firmware_framebuffer
 };
 

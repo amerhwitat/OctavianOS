@@ -727,3 +727,6 @@ html[dir="rtl"] #desktopGadgets .meta { direction: ltr; text-align: end; unicode
 
 /* VoiceConnect attached-artifact icon tiles (voice/assets/icons/apps) */
 .vc-icon { flex: none; width: 16px; height: 16px; object-fit: contain; }
+
+/* Arabic locale: prefer installed Arabic UI families across native Aurora surfaces. */
+html[lang="ar"],html[lang="ar"] body,html[lang="ar"] button,html[lang="ar"] input,html[lang="ar"] textarea,html[lang="ar"] select{font-family:"Noto Sans Arabic","Noto Naskh Arabic",var(--font-ui),sans-serif}

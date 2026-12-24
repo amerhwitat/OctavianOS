@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'kernel/overlays/chimera-smp/**'
+      - 'tools/migration/apply-koronos-smp-overlay.sh'
       - 'vendor/chimera-ii-os/source/tools/isa/**'
       - 'vendor/chimera-ii-os/source/tests/isa/**'
       - 'vendor/chimera-ii-os/source/tools/cognition/**'
@@ -53,6 +55,8 @@ on:
   pull_request:
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'kernel/overlays/chimera-smp/**'
+      - 'tools/migration/apply-koronos-smp-overlay.sh'
       - 'vendor/chimera-ii-os/source/tools/isa/**'
       - 'vendor/chimera-ii-os/source/data/isa/**'
       - 'vendor/chimera-ii-os/source/tests/isa/**'
@@ -98,6 +102,8 @@ jobs:
     steps:
       - name: Checkout OctavianOS
         uses: actions/checkout@v4
+      - name: Apply versioned AP startup and CPU-local overlay
+        run: bash tools/migration/apply-koronos-smp-overlay.sh
       - name: Install native kernel build dependencies
         run: |
           set -euo pipefail
@@ -146,7 +152,7 @@ jobs:
           GRUB
           grub-mkrescue -o "$smoke/koronos-smoke.iso" "$smoke/iso"
           set +e
-          timeout 20s qemu-system-x86_64 -machine q35 -m 512M -cdrom "$smoke/koronos-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/debugcon.log" -global isa-debugcon.iobase=0xe9
+          timeout 60s qemu-system-x86_64 -machine q35 -cpu qemu64 -smp 2 -m 512M -cdrom "$smoke/koronos-smoke.iso" -boot d -display none -serial none -monitor none -no-reboot -no-shutdown -debugcon "file:$smoke/debugcon.log" -global isa-debugcon.iobase=0xe9
           qemu_status=$?
           set -e
           # A running idle kernel is intentionally stopped by timeout (124).
@@ -154,6 +160,9 @@ jobs:
           if [[ ! -f "$smoke/debugcon.log" ]]; then echo "::error::QEMU produced no debugcon log"; exit 1; fi
           cat "$smoke/debugcon.log"
           grep -Fq '[KRN ] KORONOS READY' "$smoke/debugcon.log" || { echo "::error::Koronos did not reach its readiness marker (QEMU exit $qemu_status)"; exit 1; }
+          grep -Fq '[SMP ] SELFTEST PASS' "$smoke/debugcon.log" || { echo "::error::Two-vCPU AP startup/CPU-local DPC selftest did not pass"; exit 1; }
+          grep -Fq '[SMP ] ap_dpc_status=2' "$smoke/debugcon.log"
+          grep -Fq '[SMP ] ap_dpc_cpu=1' "$smoke/debugcon.log"
       - name: Upload QEMU kernel smoke trace
         if: always()
         uses: actions/upload-artifact@v4

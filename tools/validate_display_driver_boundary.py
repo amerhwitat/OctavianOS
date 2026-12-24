@@ -45,7 +45,7 @@ def main() -> int:
         "generic/firmware-framebuffer VGA fallback descriptor missing",
     )
     must("probe_firmware_framebuffer" in display, "firmware framebuffer probe missing")
-    must("chimera_framebuffer_get_info" in display, "validated framebuffer handoff missing")
+    must("koronos_display_get_info" in display, "validated framebuffer handoff missing")
     must("CHM_DRV_DISPLAY" in display, "display descriptor not marked as display class")
 
     # Wired into kernel init/build.

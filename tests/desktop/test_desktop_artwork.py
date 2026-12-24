@@ -6,17 +6,23 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 class DesktopArtworkTests(unittest.TestCase):
-    def test_wallpaper_catalog_has_sources_and_license(self):
+    def test_wallpaper_catalog_has_bundled_art_and_licensed_remote_options(self):
         catalog = json.loads((ROOT / "desktop/artwork/wallpapers.json").read_text())
-        self.assertEqual(catalog["delivery"], "remote-prototype")
-        self.assertGreaterEqual(len(catalog["wallpapers"]), 2)
-        ids = {item["id"] for item in catalog["wallpapers"]}
-        self.assertIn("aurora-ocean-night", ids)
-        self.assertIn("marine-turtle-reef", ids)
-        for item in catalog["wallpapers"]:
+        self.assertEqual(catalog["delivery"], "bundled-local-with-licensed-remote-options")
+        self.assertGreaterEqual(len(catalog["wallpapers"]), 3)
+        by_id = {item["id"]: item for item in catalog["wallpapers"]}
+        self.assertIn("aurora-mountain-dusk", by_id)
+        self.assertIn("aurora-ocean-night", by_id)
+        self.assertIn("marine-turtle-reef", by_id)
+        local = by_id["aurora-mountain-dusk"]
+        self.assertTrue((ROOT / "desktop/artwork" / local["local_file"]).is_file())
+        self.assertIn("Original", local["license"])
+        for wallpaper_id in ("aurora-ocean-night", "marine-turtle-reef"):
+            item = by_id[wallpaper_id]
             self.assertTrue(item["image_url"].startswith("https://images.unsplash.com/"))
             self.assertTrue(item["source_page"].startswith("https://unsplash.com/"))
             self.assertEqual(item["license"], "Unsplash License")
+            self.assertTrue(item["license_url"].startswith("https://unsplash.com/"))
             self.assertTrue(item["fallback"])
 
     def test_aurora_name_and_macos_layout_contract(self):
@@ -36,7 +42,7 @@ class DesktopArtworkTests(unittest.TestCase):
         self.assertIn('url("assets/marine-desktop.svg")', page)
         self.assertIn('data-wallpaper="marine"', page)
         self.assertIn('data-wallpaper="aurora"', page)
-        self.assertIn('wallpaperPicker', page)
+        self.assertIn("wallpaperPicker", page)
         self.assertNotIn("images.unsplash.com/photo-1717293520171-b1d8b5d5e3f2", page)
         self.assertTrue((ROOT / "desktop/marine/assets/marine-desktop.svg").is_file())
         self.assertIn("no session launched", page)
