@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1440" role="img" aria-labelledby="title desc">
+<title id="title">Aurora mountain dusk</title><desc id="desc">Original layered mountain silhouettes around a warm sunset lake, with evergreen forests and a quiet deer silhouette.</desc>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#172a50"/><stop offset=".42" stop-color="#7c4169"/><stop offset=".72" stop-color="#f28a55"/><stop offset="1" stop-color="#38264d"/></linearGradient><radialGradient id="sun"><stop stop-color="#fff5c7"/><stop offset=".35" stop-color="#ffc16c"/><stop offset="1" stop-color="#f47b55" stop-opacity="0"/></radialGradient><linearGradient id="lake" x2="0" y2="1"><stop stop-color="#f9a06c"/><stop offset="1" stop-color="#593b62"/></linearGradient></defs>
+<rect width="2560" height="1440" fill="url(#sky)"/><circle cx="1300" cy="790" r="420" fill="url(#sun)"/><circle cx="1300" cy="790" r="32" fill="#fff5d5"/>
+<path d="M0 870 260 690 430 820 680 570 900 820 1110 620 1300 820 1510 590 1740 840 1960 650 2180 840 2390 610 2560 780V1440H0Z" fill="#583552"/>
+<path d="M0 990 260 820 440 930 700 720 920 940 1120 770 1310 940 1540 750 1760 970 1980 790 2190 960 2400 760 2560 900V1440H0Z" fill="#382b4c"/>
+<path d="M1030 960 Q1300 900 1570 960 Q1710 1030 1580 1140 Q1300 1260 1040 1130 Q930 1050 1030 960Z" fill="url(#lake)" opacity=".92"/><path d="M1080 1010 Q1300 980 1510 1010 M1120 1060 Q1300 1040 1480 1060 M1200 1110 Q1300 1100 1410 1110" fill="none" stroke="#ffd19b" stroke-opacity=".35" stroke-width="8"/>
+<path d="M0 720 70 560 140 720 110 720 110 800 90 800 90 720Z M90 850 190 600 290 850 250 850 250 930 220 930 220 850Z M2200 850 2300 560 2400 850 2360 850 2360 940 2330 940 2330 850Z M2380 780 2460 590 2540 780 2510 780 2510 860 2480 860 2480 780Z" fill="#171e37"/>
+<path d="M0 1110 Q400 990 760 1110 T1500 1120 T2560 1060V1440H0Z" fill="#171b35"/>
+<g fill="#121a31"><path d="M1060 1170q-50-110-4-190 24 48 30 88 8-80 42-125 24 65 6 132 35-56 70-68-10 73-64 132l-5 80h-40l-8-76q-20-18-27-33Z"/><path d="M0 1060q70-160 140-310 70 150 140 310h-60v110H70v-110Z M170 1100q70-180 140-350 70 170 140 350h-70v110H240v-110Z M2160 1050q80-190 160-380 80 190 160 380h-70v130h-180v-130Z"/></g>
+<path d="M0 1300 Q650 1190 1200 1320 T2560 1270V1440H0Z" fill="#12172f"/>
+</svg>
