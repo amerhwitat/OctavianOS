@@ -5,7 +5,7 @@ the native AP startup and CPU-local DPC bring-up. It is separate from
 `vendor/chimera-ii-os/source` so the strict upstream path/SHA parity audit
 continues to describe the upstream snapshot without local modifications.
 
-Source revision: `c5c72e5a573a9c730edf40595ce1b369fd395388`
+Source revision: `94a53e97f055f535f7d181829433bb2ba81fe437`
 
 Apply it before a native kernel, ISO, or QEMU acceptance build:
 
@@ -20,7 +20,7 @@ The overlay currently replaces:
 - `kernel/core/dpc.cpp` and `kernel/include/chimera/dpc.h`: per-CPU DPC queues.
 - `kernel/core/Kbuild` and `kernel/build-koronos.sh`: object inclusion and link-symbol checks.
 
-The overlay is not an SMP scheduler, per-CPU IRQL, full interrupt lifecycle,
+The overlay includes per-CPU IRQL state and APIC TPR updates, but is not an SMP scheduler or full interrupt lifecycle,
 FPU/XSAVE context switching, or production hardware support. CI must still
 prove AP online, 256 overlap rounds, AP C-entry/DPC completion, and ring-3
 userspace readiness under two-vCPU QEMU before those claims are made.
