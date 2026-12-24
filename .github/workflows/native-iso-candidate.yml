@@ -228,7 +228,7 @@ jobs:
             build/native-iso/qemu-debugcon.log
             build/native-iso/qemu.log
             build/native-iso/qemu-serial.log
-build/native-iso/qemu-trace.log
+            build/native-iso/qemu-trace.log
             build/native-iso/RELEASE-STATUS.txt
             build/native-iso/kernel-build.log
             build/koronos-native-net/result.txt
