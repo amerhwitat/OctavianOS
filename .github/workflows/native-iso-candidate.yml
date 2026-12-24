@@ -193,7 +193,7 @@ jobs:
           grep -Fq "[SMP ] SELFTEST PASS" build/native-iso/qemu-debugcon.log
           grep -Fq "[SMP ] ap_dpc_status=2" build/native-iso/qemu-debugcon.log
           grep -Fq "[SMP ] ap_dpc_cpu=1" build/native-iso/qemu-debugcon.log
-          echo "QEMU reached KORONOS READY and passed two-vCPU AP/DPC selftest; this remains kernel smoke, not target userspace acceptance."
+          echo "QEMU passed two-vCPU AP/C-entry/DPC selftest; this remains kernel smoke, not target userspace acceptance."
 
       - name: Exercise native E1000 and legacy VirtIO packet I/O in QEMU
         run: |
