@@ -1,8 +1,16 @@
 {
   "schema_version": 1,
-  "delivery": "remote-prototype",
-  "note": "Images are remote and are not vendored into the repository or ISO by this catalog.",
+  "delivery": "bundled-local-with-licensed-remote-options",
+  "note": "The original Aurora dusk wallpaper is bundled locally; remote Unsplash options remain optional.",
   "wallpapers": [
+    {
+      "id": "aurora-mountain-dusk",
+      "desktop": "all",
+      "title": "Aurora mountain dusk",
+      "local_file": "aurora-mountain-dusk.svg",
+      "license": "Original OctavianOS artwork",
+      "fallback": "radial-gradient(ellipse at 51% 56%, #f7a05f 0, transparent 34%), linear-gradient(180deg,#172a50,#874765 58%,#171b35)"
+    },
     {
       "id": "aurora-ocean-night",
       "desktop": "aurora-wayland-glass",
