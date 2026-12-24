@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VENDOR="$ROOT/vendor/chimera-ii-os/source"
 OVERLAY="$ROOT/kernel/overlays/chimera-smp"
-EXPECTED_REVISION="257d6ec6993fc8d4d262c73bb48556933ec9a8a2"
+EXPECTED_REVISION="95cfa496b1e8f642f9987d60b41dd9b20dc2b686"
 
 test -d "$VENDOR/kernel"
 test "$(tr -d '\r\n' < "$OVERLAY/UPSTREAM_REVISION")" = "$EXPECTED_REVISION" || {
@@ -14,6 +14,8 @@ test "$(tr -d '\r\n' < "$OVERLAY/UPSTREAM_REVISION")" = "$EXPECTED_REVISION" || 
 }
 files=(
   kernel/core/smp.cpp
+  kernel/core/interrupt.cpp
+  kernel/include/chimera/interrupt.h
   kernel/arch/x86_64/ap_trampoline.asm
   kernel/core/cpu_local.cpp
   kernel/include/chimera/cpu_local.h
