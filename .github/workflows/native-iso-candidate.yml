@@ -171,6 +171,14 @@ jobs:
             echo "Koronos kernel-ready marker was not observed before QEMU exited or timed out" >&2
             exit 1
           fi
+          # Require an actual Bochs VBE DISPI mode-set with register readback
+          # and framebuffer pixel readback, not just a bootloader handoff.
+          if ! grep -Eq '\[GFX \] Bochs VBE DISPI mode verified: (800x600|1024x768|640x480)x32 @ [0-9A-Fa-f]+ .*pixel readback PASS' build/native-iso/qemu-debugcon.log; then
+            cat build/native-iso/qemu-debugcon.log
+            echo "Bochs VBE DISPI mode-set and pixel readback were not verified" >&2
+            exit 1
+          fi
+          grep -Fq '[GFX ] FRAMEBUFFER graphical boot surface initialized' build/native-iso/qemu-debugcon.log
           python3 - "$monitor" <<'PY'
           import socket, sys
           s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

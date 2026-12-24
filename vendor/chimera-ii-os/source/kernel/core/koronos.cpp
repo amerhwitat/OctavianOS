@@ -176,6 +176,17 @@ static void console_u32_raw(uint32_t v) {
     console_raw(&s[i]);
 }
 
+static void console_hex32_raw(uint32_t v) {
+    static const char h[] = "0123456789ABCDEF";
+    char s[9];
+    for (int i = 7; i >= 0; --i) {
+        s[i] = h[v & 15u];
+        v >>= 4;
+    }
+    s[8] = 0;
+    console_raw(s);
+}
+
 static void console_progress(uint32_t percent, const char *label) {
     if (percent > 100u) percent = 100u;
     const uint32_t filled = (percent * 20u) / 100u;
@@ -570,7 +581,35 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
         console_write("[MM  ] ERROR: bootstrap physical mapping contract is invalid");
     }
     if (physmap_init == 0) {
-        const int fb_init = chimera_framebuffer_init();
+        int fb_init = -1;
+        chimera_bochs_vbe_mode vbe{};
+        const int vbe_init = chimera_bochs_vbe_set_mode(&vbe);
+        if (vbe_init == 0) {
+            console_raw("[GFX ] Bochs VBE DISPI mode verified: ");
+            console_u32_raw(vbe.width);
+            console_raw("x");
+            console_u32_raw(vbe.height);
+            console_raw("x");
+            console_u32_raw(vbe.bpp);
+            console_raw(" @ ");
+            console_hex32_raw(static_cast<uint32_t>(vbe.address));
+            console_raw(" (PCI ");
+            console_hex32_raw((vbe.bdf >> 16) & 0xFFu);
+            console_raw(":");
+            console_hex32_raw((vbe.bdf >> 11) & 0x1Fu);
+            console_raw(".");
+            console_hex32_raw((vbe.bdf >> 8) & 0x7u);
+            console_raw(", ID ");
+            console_hex32_raw(vbe.id);
+            console_raw(", pixel readback PASS)");
+            console_endline();
+            fb_init = chimera_framebuffer_init_bochs(&vbe);
+        } else {
+            console_write("[GFX ] Bochs VBE mode-set unavailable (rc=");
+            console_u32(static_cast<uint32_t>(-vbe_init));
+            console_write("); trying bootloader framebuffer");
+            fb_init = chimera_framebuffer_init();
+        }
         if (fb_init == 0) {
             (void)chimera_framebuffer_present_boot_ui("Chimera II OS", "Native Live graphical boot surface");
             console_write("[GFX ] FRAMEBUFFER graphical boot surface initialized");
