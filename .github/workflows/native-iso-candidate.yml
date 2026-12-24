@@ -6,6 +6,8 @@ on:
     paths:
       - "boot/**"
       - "kernel/**"
+      - "kernel/overlays/chimera-smp/**"
+      - "tools/migration/apply-koronos-smp-overlay.sh"
       - "docs/NIC_DRIVER_SUPPORT.md"
       - "tools/validate_nic_driver_boundary.py"
       - "tools/validate_display_driver_boundary.py"
@@ -26,6 +28,8 @@ on:
     paths:
       - "boot/**"
       - "kernel/**"
+      - "kernel/overlays/chimera-smp/**"
+      - "tools/migration/apply-koronos-smp-overlay.sh"
       - "docs/NIC_DRIVER_SUPPORT.md"
       - "tools/validate_nic_driver_boundary.py"
       - "tools/validate_display_driver_boundary.py"
@@ -52,6 +56,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Apply versioned AP startup and CPU-local overlay
+        run: bash tools/migration/apply-koronos-smp-overlay.sh
 
       - name: Install native ISO and QEMU dependencies
         run: |
@@ -117,7 +124,7 @@ jobs:
           monitor="$RUNNER_TEMP/octavian-qemu-monitor.sock"
           rm -f "$monitor" build/native-iso/qemu-debugcon.log
           timeout 35s qemu-system-x86_64 \
-            -machine pc -m 1024 -smp 1 -accel tcg -boot order=d,menu=on \
+            -machine pc -m 1024 -smp 2 -accel tcg -boot order=d,menu=on \
             -display none -serial file:build/native-iso/qemu-serial.log -monitor "unix:$monitor,server,nowait" \
             -no-reboot -no-shutdown -cdrom build/native-iso/octavian-os-native-amd64.iso \
             -debugcon file:build/native-iso/qemu-debugcon.log \
@@ -182,7 +189,10 @@ jobs:
           s.sendall(b"quit\n")
           s.close()
           PY
-          echo "QEMU reached KORONOS READY; this is a kernel boot smoke only, not target userspace acceptance."
+          grep -Fq "[SMP ] SELFTEST PASS" build/native-iso/qemu-debugcon.log
+          grep -Fq "[SMP ] ap_dpc_status=2" build/native-iso/qemu-debugcon.log
+          grep -Fq "[SMP ] ap_dpc_cpu=1" build/native-iso/qemu-debugcon.log
+          echo "QEMU reached KORONOS READY and passed two-vCPU AP/DPC selftest; this remains kernel smoke, not target userspace acceptance."
 
       - name: Exercise native E1000 and legacy VirtIO packet I/O in QEMU
         run: |
