@@ -570,7 +570,34 @@ extern "C" void koronos_boot(const koronos_boot_context *ctx) {
         console_write("[MM  ] ERROR: bootstrap physical mapping contract is invalid");
     }
     if (physmap_init == 0) {
-        const int fb_init = chimera_framebuffer_init();
+        int fb_init = -1;
+        chimera_bochs_vbe_mode vbe{};
+        const int vbe_init = chimera_bochs_vbe_set_mode(&vbe);
+        if (vbe_init == 0) {
+            console_write("[GFX ] Bochs VBE DISPI mode verified: ");
+            console_u32(vbe.width);
+            console_write("x");
+            console_u32(vbe.height);
+            console_write("x");
+            console_u32(vbe.bpp);
+            console_write(" @ ");
+            console_hex32(static_cast<uint32_t>(vbe.address));
+            console_write(" (PCI ");
+            console_hex32((vbe.bdf >> 16) & 0xFFu);
+            console_write(":");
+            console_hex32((vbe.bdf >> 11) & 0x1Fu);
+            console_write(".");
+            console_hex32((vbe.bdf >> 8) & 0x7u);
+            console_write(", ID ");
+            console_hex32(vbe.id);
+            console_write(", pixel readback PASS)");
+            fb_init = chimera_framebuffer_init_bochs(&vbe);
+        } else {
+            console_write("[GFX ] Bochs VBE mode-set unavailable (rc=");
+            console_u32(static_cast<uint32_t>(-vbe_init));
+            console_write("); trying bootloader framebuffer");
+            fb_init = chimera_framebuffer_init();
+        }
         if (fb_init == 0) {
             (void)chimera_framebuffer_present_boot_ui("Chimera II OS", "Native Live graphical boot surface");
             console_write("[GFX ] FRAMEBUFFER graphical boot surface initialized");
