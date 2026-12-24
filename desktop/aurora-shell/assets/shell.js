@@ -117,6 +117,11 @@
     img.draggable = false;
     img.loading = "lazy";
     img.decoding = "async";
+    img.addEventListener("error", () => {
+      if (img.dataset.fallbackApplied === "true") return;
+      img.dataset.fallbackApplied = "true";
+      img.replaceWith(appGlyphNode(icon.glyph, ICON_SYMBOLS[icon.id]));
+    }, { once: true });
     return img;
   }
 
@@ -194,19 +199,26 @@
   }
 
   async function loadWallpapers() {
-    const candidates = ["../../wallpapers/index.json", "../wallpapers/index.json", "wallpapers/index.json"];
-    for (const url of candidates) {
+    const candidates = [
+      { url: "../artwork/wallpapers.json", kind: "catalog" },
+      { url: "../../wallpapers/index.json", kind: "index" },
+      { url: "../wallpapers/index.json", kind: "index" },
+      { url: "wallpapers/index.json", kind: "index" }
+    ];
+    for (const candidate of candidates) {
       try {
-        const response = await fetch(url);
+        const response = await fetch(candidate.url);
         if (!response.ok) continue;
-        const list = await response.json();
-        const base = url.replace(/index\.json$/, "");
-        state.wallpaperList = list.map((item) => ({
-          name: item.name || "Artwork",
-          url: base + (item.file || item.url || "")
-        }));
+        const payload = await response.json();
+        const entries = Array.isArray(payload) ? payload : (payload.wallpapers || []);
+        const base = candidate.url.replace(/[^/]+$/, "");
+        state.wallpaperList = entries.map((item) => ({
+          name: item.title || item.name || "Artwork",
+          url: item.local_file ? base + item.local_file : (item.image_url || (base + (item.file || item.url || ""))),
+          fallback: item.fallback || ""
+        })).filter((item) => item.url || item.fallback);
         return;
-      } catch (err) { /* try next */ }
+      } catch (err) { /* try next catalog */ }
     }
     state.wallpaperList = [];
   }
@@ -354,12 +366,52 @@
     if (menu) menu.classList.remove("open");
   }
 
+  function openDisplayResolution() {
+    const bridge = window.chimeraDisplay;
+    if (bridge && typeof bridge.getModes === "function" && typeof bridge.setMode === "function") {
+      Promise.resolve(bridge.getModes()).then((modes) => {
+        if (!Array.isArray(modes) || !modes.length) throw new Error("No supported display modes were reported.");
+        const content = [row("Active mode", window.screen.width + " × " + window.screen.height)];
+        const actions = [];
+        modes.forEach((mode) => {
+          if (!mode || !Number.isInteger(mode.width) || !Number.isInteger(mode.height) || mode.width < 320 || mode.height < 200) return;
+          const label = mode.width + " × " + mode.height + (mode.refreshRate ? " @ " + mode.refreshRate + " Hz" : "");
+          const button = el("button", "btn", label);
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              const result = await bridge.setMode({ width: mode.width, height: mode.height, refreshRate: mode.refreshRate || null });
+              if (!result || result.ok !== true) throw new Error((result && result.error) || "The display backend rejected this mode.");
+              box.remove();
+              toast("Display mode changed to " + label);
+            } catch (error) {
+              button.disabled = false;
+              toast("Could not change resolution: " + error.message, 4200);
+            }
+          });
+          actions.push(button);
+        });
+        if (!actions.length) throw new Error("The display backend returned no valid modes.");
+        const close = el("button", "btn primary", "Close");
+        const box = dialog("Display resolution", content.concat(actions), [close]);
+        close.addEventListener("click", () => box.remove());
+      }).catch((error) => {
+        toast("Native resolution control unavailable: " + error.message, 4200);
+        openApp("settings", { section: "display" });
+      });
+      return;
+    }
+    toast("This desktop host does not expose a native display-mode service. Opening Display Settings.", 4200);
+    openApp("settings", { section: "display" });
+  }
+
   function desktopMenu() {
     return [
       { label: "New Folder", icon: "📁", run: () => createFolder() },
       { label: "Open Terminal", icon: "⌨", hint: "Ctrl+Alt+T", run: () => openApp("terminal") },
       "-",
       { label: "Change Background…", icon: "🖼", run: () => openApp("settings", { section: "appearance" }) },
+      { label: "Display resolution…", icon: "▣", hint: "Current: " + window.screen.width + " × " + window.screen.height, run: () => openDisplayResolution() },
       { label: "Display Settings…", icon: "🖥", run: () => openApp("settings", { section: "display" }) },
       { label: "Sort Icons", icon: "⇅", run: () => { setDesktopIcons(desktopIcons().slice().sort((a, b) => a.name.localeCompare(b.name))); toast("Icons sorted"); } },
       "-",
