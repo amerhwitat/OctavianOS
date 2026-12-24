@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VENDOR="$ROOT/vendor/chimera-ii-os/source"
 OVERLAY="$ROOT/kernel/overlays/chimera-smp"
-EXPECTED_REVISION="9df6bc7316220f13229f37c7b133bd45e73767ba"
+EXPECTED_REVISION="257d6ec6993fc8d4d262c73bb48556933ec9a8a2"
 
 test -d "$VENDOR/kernel"
 test "$(tr -d '\r\n' < "$OVERLAY/UPSTREAM_REVISION")" = "$EXPECTED_REVISION" || {
