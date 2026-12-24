@@ -5,7 +5,7 @@ the native AP startup and CPU-local DPC bring-up. It is separate from
 `vendor/chimera-ii-os/source` so the strict upstream path/SHA parity audit
 continues to describe the upstream snapshot without local modifications.
 
-Source revision: `9df6bc7316220f13229f37c7b133bd45e73767ba`
+Source revision: `257d6ec6993fc8d4d262c73bb48556933ec9a8a2`
 
 Apply it before a native kernel, ISO, or QEMU acceptance build:
 
