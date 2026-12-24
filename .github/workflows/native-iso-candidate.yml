@@ -122,13 +122,13 @@ jobs:
         run: |
           set -euo pipefail
           monitor="$RUNNER_TEMP/octavian-qemu-monitor.sock"
-          rm -f "$monitor" build/native-iso/qemu-debugcon.log
-          timeout 35s qemu-system-x86_64 \
+          rm -f "$monitor" build/native-iso/qemu-debugcon.log build/native-iso/qemu-trace.log
+          timeout 90s qemu-system-x86_64 \
             -machine pc -cpu qemu64 -m 1024 -smp 2 -accel tcg -boot order=d,menu=on \
             -display none -serial file:build/native-iso/qemu-serial.log -monitor "unix:$monitor,server,nowait" \
             -no-reboot -no-shutdown -cdrom build/native-iso/octavian-os-native-amd64.iso \
             -debugcon file:build/native-iso/qemu-debugcon.log \
-            -global isa-debugcon.iobase=0xe9 >build/native-iso/qemu.log 2>&1 &
+            -global isa-debugcon.iobase=0xe9 -d cpu_reset,guest_errors -D build/native-iso/qemu-trace.log >build/native-iso/qemu.log 2>&1 &
           qemu_pid=$!
           cleanup() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; }
           trap cleanup EXIT
@@ -158,13 +158,14 @@ jobs:
               time.sleep(1)
           client.close()
           PY
-          # Keep QEMU alive while the firmware menu and kernel boot. TCG can
-          # take several seconds; quitting after a fixed two-second delay raced
-          # the boot sequence and produced false negatives.
-          booted=false
-          for _ in $(seq 1 120); do
-            if grep -Fq "[KRN ] KORONOS READY" build/native-iso/qemu-debugcon.log 2>/dev/null; then
-              booted=true
+          # Wait for the complete two-vCPU AP/C-entry/DPC proof, not the
+          # earlier KORONOS READY banner which precedes the SMP self-test.
+          ap_ready=false
+          for _ in $(seq 1 240); do
+            if grep -Fq "[SMP ] SELFTEST PASS" build/native-iso/qemu-debugcon.log 2>/dev/null &&
+               grep -Fq "[SMP ] ap_dpc_status=2" build/native-iso/qemu-debugcon.log 2>/dev/null &&
+               grep -Fq "[SMP ] ap_dpc_cpu=1" build/native-iso/qemu-debugcon.log 2>/dev/null; then
+              ap_ready=true
               break
             fi
             if ! kill -0 "$qemu_pid" 2>/dev/null; then
@@ -172,10 +173,10 @@ jobs:
             fi
             sleep 0.25
           done
-          if [[ "$booted" != true ]]; then
+          if [[ "$ap_ready" != true ]]; then
             cat build/native-iso/qemu-debugcon.log 2>/dev/null || true
             cat build/native-iso/qemu.log
-            echo "Koronos kernel-ready marker was not observed before QEMU exited or timed out" >&2
+            echo "Two-vCPU AP/C-entry/DPC acceptance markers were not observed before QEMU exited or timed out" >&2
             exit 1
           fi
           python3 - "$monitor" <<'PY'
@@ -227,6 +228,7 @@ jobs:
             build/native-iso/qemu-debugcon.log
             build/native-iso/qemu.log
             build/native-iso/qemu-serial.log
+build/native-iso/qemu-trace.log
             build/native-iso/RELEASE-STATUS.txt
             build/native-iso/kernel-build.log
             build/koronos-native-net/result.txt
