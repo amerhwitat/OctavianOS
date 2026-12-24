@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'kernel/overlays/chimera-smp/**'
+      - 'tools/migration/apply-koronos-smp-overlay.sh'
       - 'vendor/chimera-ii-os/source/boot/iso/**'
       - 'vendor/chimera-ii-os/source/boot/jasper/**'
       - 'vendor/chimera-ii-os/source/kernel/targets/**'
@@ -16,6 +18,8 @@ on:
     branches: [main]
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'kernel/overlays/chimera-smp/**'
+      - 'tools/migration/apply-koronos-smp-overlay.sh'
       - '.github/workflows/koronos-userspace-acceptance.yml'
 
 permissions:
@@ -33,6 +37,8 @@ jobs:
         firmware: [bios, uefi]
     steps:
       - uses: actions/checkout@v4
+      - name: Apply versioned AP startup and CPU-local overlay
+        run: bash tools/migration/apply-koronos-smp-overlay.sh
       - name: Install kernel, ISO and QEMU tools
         run: |
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
@@ -135,6 +141,11 @@ jobs:
           grep -Fq "[KRN ] KORONOS READY" "$LOG"
           # The target ELF must itself originate the syscall and readiness markers.
           python3 tests/boot/verify-userspace-handoff.py "$TARGET" "$LOG"
+          grep -Fq "[SMP ] SELFTEST PASS" "$LOG"
+          grep -Fq "[SMP ] ap_online=1" "$LOG"
+          grep -Fq "[SMP ] overlap_samples=256" "$LOG"
+          grep -Fq "[SMP ] ap_dpc_status=2" "$LOG"
+          grep -Fq "[SMP ] ap_dpc_cpu=1" "$LOG"
           grep -Fq "USERSPACE SYSCALL RETURNED TO RING3" "$LOG"
           grep -Fq "USER INIT SYSCALL: target=$TARGET init_pid=" "$LOG"
           grep -Fq "KORONOS PID1 ACTIVE: target=$TARGET init_pid=" "$LOG"
