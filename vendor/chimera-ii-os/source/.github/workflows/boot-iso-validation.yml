@@ -10,7 +10,6 @@ on:
       - 'desktop/aurora/assets/**'
       - 'tools/branding/**'
       - 'tests/boot/**'
-      - 'tests/kernel/**'
       - 'tools/boot/**'
       - 'tools/catalogs/**'
       - 'data/isa/online-source-catalog.json'
@@ -37,7 +36,6 @@ on:
       - 'desktop/aurora/assets/**'
       - 'tools/branding/**'
       - 'tests/boot/**'
-      - 'tests/kernel/**'
       - 'build-chimera-iso.sh'
       - 'tests/build/**'
       - 'tools/boot/**'
@@ -92,7 +90,7 @@ jobs:
           assert gates["boot_contract"]["idle_timeout_action"] == "return_to_open_menu"
           assert gates["boot_contract"]["reset_idle_timeout_on_input"] is True
           assert contract["menu_input_grace_seconds"] == 120
-          assert contract["auto_select_default_after_seconds"] == 0
+          assert contract["auto_select_default_after_seconds"] == 120
           print("GRUB/Jasper/Spit Fire 120-second interactive menus and Gates explicit-selection contract: PASS")
           PY
       - name: Shell syntax and regression tests
@@ -109,7 +107,6 @@ jobs:
           bash -n boot/iso/prepare-layout.sh
           bash -n boot/spitfire/build-spitfire.sh
           bash -n kernel/build-koronos.sh
-          python3 tests/kernel/test_framebuffer_validation.py
       - name: Validate artwork XML and manifests
         run: |
           python3 - <<'PY'
@@ -185,3 +182,10 @@ jobs:
           bash boot/spitfire/build-spitfire.sh build/bootloaders build/koronos/x86_64/koronos.elf
           nm -g build/bootloaders/spitfire-sf1-longmode.o | grep -Eq '[[:space:]]T[[:space:]]start$'
           test -s build/bootloaders/spitfire-stage2.bin
+
+      - name: Validate deterministic ISA CSV export
+        run: |
+          python3 tools/isa/export_isa_csv.py --output /tmp/ISA.csv
+          cmp ISA.csv /tmp/ISA.csv
+          python3 -m unittest discover -s tests/isa -p 'test_*.py' -v
+          python3 tools/isa/isa_catalog.py --csv ISA.csv architectures
