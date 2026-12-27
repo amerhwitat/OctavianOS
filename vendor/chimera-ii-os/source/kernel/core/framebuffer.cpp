@@ -93,8 +93,7 @@ static void write_text(const char *text){
 extern "C" const chimera_framebuffer_info *chimera_framebuffer_get_info(void){
     return info.valid?&info:nullptr;
 }
-extern "C" int chimera_framebuffer_init(void){
-    const chimera_framebuffer_info *boot=chimera_multiboot_framebuffer();
+static int init_from(const chimera_framebuffer_info *boot){
     if(!boot||!boot->valid)return -1;
     const uint32_t bpp_bytes=(boot->bpp+7u)/8u;
     if((boot->bpp != 16 && boot->bpp != 24 && boot->bpp != 32)||boot->type != 1||
@@ -118,6 +117,26 @@ extern "C" int chimera_framebuffer_init(void){
     write_text("CHIMERA II OS - NATIVE GRAPHICAL CONSOLE\n");
     write_text("Framebuffer validated; VGA/serial fallback remains active.\n");
     return 0;
+}
+extern "C" int chimera_framebuffer_init(void){
+    return init_from(chimera_multiboot_framebuffer());
+}
+extern "C" int chimera_framebuffer_init_bochs(const chimera_bochs_vbe_mode *mode){
+    if(!mode||mode->bpp!=32u||mode->width<320u||mode->height<200u||
+       mode->width>4096u||mode->height>2160u||mode->pitch!=mode->width*4u)
+        return -1;
+    chimera_framebuffer_info selected{};
+    selected.address=mode->address;
+    selected.pitch=mode->pitch;
+    selected.width=mode->width;
+    selected.height=mode->height;
+    selected.bpp=32u;
+    selected.type=1u;
+    selected.red_position=16u;selected.red_mask_size=8u;
+    selected.green_position=8u;selected.green_mask_size=8u;
+    selected.blue_position=0u;selected.blue_mask_size=8u;
+    selected.valid=1u;
+    return init_from(&selected);
 }
 extern "C" int chimera_framebuffer_present_boot_ui(const char *title,const char *status){
     if(!pixels)return -1;
