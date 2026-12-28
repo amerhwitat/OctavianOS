@@ -1,6 +1,7 @@
 #include "chimera/preemptive_sched.h"
 #include "chimera/scheduler.h"
 #include "chimera/interrupt.h"
+#include "chimera/dpc.h"
 
 /* Read directly by arch/x86_64/interrupts.asm and context_switch.asm. */
 extern "C" {
@@ -17,8 +18,8 @@ constexpr uint32_t TIMER_QUANTUM_TICKS = 1u;
 constexpr uint32_t WATCHDOG_SWITCHES = 1024u;
 constexpr uint32_t TASK_ITERATIONS = 8u;
 constexpr uint32_t TASK_SPIN = 2000000u;
-constexpr uint64_t VECTOR_PIT = 48u;
-constexpr uint64_t VECTOR_YIELD = 240u;
+constexpr uint64_t VECTOR_PIT = 32u;
+constexpr uint64_t VECTOR_YIELD = 33u;
 constexpr uint32_t TASK_READY = 0u;
 constexpr uint32_t TASK_RUNNING = 1u;
 constexpr uint32_t TASK_EXITED = 2u;
@@ -200,8 +201,8 @@ static uint64_t select_next_context() {
 static void timer_setup() {
     out8(0x20, 0x11); io_wait();
     out8(0xA0, 0x11); io_wait();
-    out8(0x21, 0x30); io_wait();
-    out8(0xA1, 0x38); io_wait();
+    out8(0x21, 0x20); io_wait();
+    out8(0xA1, 0x28); io_wait();
     out8(0x21, 0x04); io_wait();
     out8(0xA1, 0x02); io_wait();
     out8(0x21, 0x01); io_wait();
@@ -224,7 +225,7 @@ static void timer_stop() {
 
 extern "C" void koronos_preempt_yield(void) {
     /* Dedicated supervisor software gate; no PIC EOI, unlike PIT vector 32. */
-    __asm__ volatile("int $0xF0" ::: "memory");
+    __asm__ volatile("int $0x21" ::: "memory");
 }
 
 extern "C" void koronos_uptime_tick(void);
@@ -236,6 +237,11 @@ extern "C" uint64_t koronos_preempt_irq_handler(uint64_t vector) {
     if (vector == VECTOR_PIT) {
         out8(0x20, 0x20);
         koronos_uptime_tick();
+        /* The current native interrupt runtime has one schedulable CPU (BSP).
+         * Drain a bounded amount of its deferred work after PIC EOI and before
+         * preemption decisions. AP startup currently parks the AP after its
+         * overlap self-test, so never pretend another CPU is servicing DPCs. */
+        (void)chimera_dpc_run_on_cpu(0u, 8u);
     }
     if (!running) return 0;
 
