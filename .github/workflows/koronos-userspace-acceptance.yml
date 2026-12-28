@@ -18,6 +18,7 @@ on:
     branches: [main]
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'vendor/chimera-ii-os/source/Mobile Microkernel/**'
       - 'tools/validate_display_driver_boundary.py'
       - '.github/workflows/koronos-userspace-acceptance.yml'
       - '.github/workflows/koronos-userspace-acceptance.yml'
