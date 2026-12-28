@@ -24,6 +24,7 @@ PREFIX="${DEST}/usr"
 CACHE="${CHIMERA_TERMINAL_CACHE:-${ROOT}/build/terminal-cache}"
 MODE="${CHIMERA_TERMINAL_MODE:-source-first}"
 mkdir -p "$PREFIX/bin" "$PREFIX/share/chimera/aurora/terminals" "$PREFIX/share/applications" "$CACHE"
+cp "$ROOT/aurora/terminals/registry.json" "$PREFIX/share/chimera/aurora/terminals/registry.json"
 log(){ printf '[AURORA-TERMINAL] %s\n' "$*"; }
 have(){ command -v "$1" >/dev/null 2>&1; }
 TARGET_ARCH="${CHIMERA_TARGET_ARCH:-$(uname -m)}"
@@ -90,8 +91,11 @@ ensure_terminal_build_dependencies() {
   # text shaping must be present before Zig translate-c runs. Alacritty also
   # consumes fontconfig/freetype. Keep these as build-host development
   # packages; runtime target providers are still independently ELF-verified.
-  local -a packages=(pkg-config libfontconfig1-dev libfreetype6-dev gettext
-    libgtk-4-dev libadwaita-1-dev libharfbuzz-dev)
+  local -a packages=(pkg-config meson ninja-build python3-gi libfontconfig1-dev libfreetype6-dev gettext
+    libgtk-4-dev libadwaita-1-dev libharfbuzz-dev
+    libx11-dev libx11-xcb-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+    libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-util-dev libxcb-ewmh-dev
+    libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libegl1-mesa-dev libssl-dev)
   local -a missing=()
   local package
   if ! have apt-get; then
@@ -106,7 +110,27 @@ ensure_terminal_build_dependencies() {
       gettext) have msgfmt || missing+=("$package") ;;
       libgtk-4-dev) pkg-config --exists gtk4 2>/dev/null || missing+=("$package") ;;
       libadwaita-1-dev) pkg-config --exists libadwaita-1 2>/dev/null || missing+=("$package") ;;
+      meson) have meson || missing+=("$package") ;;
+      ninja-build) have ninja || missing+=("$package") ;;
+      python3-gi) python3 -c 'import gi' >/dev/null 2>&1 || missing+=("$package") ;;
       libharfbuzz-dev) pkg-config --exists harfbuzz 2>/dev/null || missing+=("$package") ;;
+      libx11-dev) pkg-config --exists x11 2>/dev/null || missing+=("$package") ;;
+      libx11-xcb-dev) pkg-config --exists x11-xcb 2>/dev/null || missing+=("$package") ;;
+      libxcb1-dev) pkg-config --exists xcb 2>/dev/null || missing+=("$package") ;;
+      libxcb-render0-dev) pkg-config --exists xcb-render 2>/dev/null || missing+=("$package") ;;
+      libxcb-shape0-dev) pkg-config --exists xcb-shape 2>/dev/null || missing+=("$package") ;;
+      libxcb-xfixes0-dev) pkg-config --exists xcb-xfixes 2>/dev/null || missing+=("$package") ;;
+      libxcb-icccm4-dev) pkg-config --exists xcb-icccm 2>/dev/null || missing+=("$package") ;;
+      libxcb-image0-dev) pkg-config --exists xcb-image 2>/dev/null || missing+=("$package") ;;
+      libxcb-keysyms1-dev) pkg-config --exists xcb-keysyms 2>/dev/null || missing+=("$package") ;;
+      libxcb-randr0-dev) pkg-config --exists xcb-randr 2>/dev/null || missing+=("$package") ;;
+      libxcb-util-dev) pkg-config --exists xcb-util 2>/dev/null || missing+=("$package") ;;
+      libxcb-ewmh-dev) pkg-config --exists xcb-ewmh 2>/dev/null || missing+=("$package") ;;
+      libxkbcommon-dev) pkg-config --exists xkbcommon 2>/dev/null || missing+=("$package") ;;
+      libxkbcommon-x11-dev) pkg-config --exists xkbcommon-x11 2>/dev/null || missing+=("$package") ;;
+      libwayland-dev) pkg-config --exists wayland-client 2>/dev/null || missing+=("$package") ;;
+      libegl1-mesa-dev) pkg-config --exists egl 2>/dev/null || missing+=("$package") ;;
+      libssl-dev) pkg-config --exists openssl 2>/dev/null || missing+=("$package") ;;
     esac
   done
   (("${#missing[@]}" == 0)) && return 0
@@ -114,6 +138,78 @@ ensure_terminal_build_dependencies() {
   log "Installing missing terminal source-build dependencies: ${missing[*]}"
   apt-get update -o Acquire::Retries=5
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
+}
+ensure_blueprint_compiler() {
+  local found src="$CACHE/blueprint-compiler" module_dir
+  export PATH="/usr/local/bin:$PATH"
+  blueprint_module_path() {
+    local candidate
+    for candidate in /usr/local/lib/python*/site-packages/blueprintcompiler \
+                     /usr/local/lib/python*/dist-packages/blueprintcompiler \
+                     /usr/lib/python*/site-packages/blueprintcompiler \
+                     /usr/lib/python*/dist-packages/blueprintcompiler; do
+      [[ -d "$candidate" ]] && { printf '%s\n' "$candidate"; return 0; }
+    done
+    return 1
+  }
+  blueprint_version_ok() {
+    have blueprint-compiler || return 1
+    found="$(blueprint-compiler --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
+    [[ -n "$found" ]] || return 1
+    [[ "$(printf '%s\n' 0.20.0 "$found" | sort -V | head -n1)" == "0.20.0" ]]
+  }
+  if ! blueprint_version_ok; then
+    [[ "$(id -u)" == 0 ]] || { log "Ghostty Git builds require blueprint-compiler >=0.20.0; root privileges are needed to install it"; return 1; }
+    if ! have git || ! have meson || ! have ninja; then log "git, meson, and ninja are required to build blueprint-compiler"; return 1; fi
+    if [[ ! -d "$src/.git" ]]; then rm -rf "$src"; git clone --depth 1 https://gitlab.gnome.org/GNOME/blueprint-compiler.git "$src"; else git -C "$src" pull --ff-only; fi
+    if [[ -d "$src/build" ]]; then
+      (cd "$src" && meson setup --wipe build --prefix=/usr/local --buildtype=release && meson install -C build)
+    else
+      (cd "$src" && meson setup build --prefix=/usr/local --buildtype=release && meson install -C build)
+    fi
+    hash -r
+  fi
+  # Debian's /usr/bin/python3 may omit the site-packages directory selected
+  # by Meson. Add the installed module's parent to PYTHONPATH explicitly.
+  module_dir="$(blueprint_module_path)" || {
+    log "blueprint-compiler launcher exists but its blueprintcompiler Python module is missing"
+    return 1
+  }
+  # Preserve an existing PYTHONPATH with a separator; without this, the
+  # module path is concatenated to the previous entry and Python cannot find it.
+  export PYTHONPATH="$(dirname "$module_dir")${PYTHONPATH:+:$PYTHONPATH}"
+
+  # Meson may install the Python package under /usr/local while its generated
+  # launcher uses /usr/bin/python3, whose sys.path can omit that directory.
+  # Keep the generated entry point as .real and install a small stable wrapper
+  # that discovers the module directory on every invocation (including from a
+  # fresh interactive shell, where this function's exported PYTHONPATH is gone).
+  local launcher real_launcher
+  launcher="$(command -v blueprint-compiler)"
+  real_launcher="/usr/local/libexec/blueprint-compiler.real"
+  install -d /usr/local/libexec
+  if [[ ! -x "$real_launcher" && "$launcher" != "$real_launcher" && -f "$launcher" ]]; then
+    install -m 0755 "$launcher" "$real_launcher"
+  fi
+  cat > /usr/local/bin/blueprint-compiler <<'BLUEPRINT_LAUNCHER'
+#!/usr/bin/env bash
+set -e
+for module_dir in /usr/local/lib/python*/site-packages/blueprintcompiler \
+                  /usr/local/lib/python*/dist-packages/blueprintcompiler \
+                  /usr/lib/python*/site-packages/blueprintcompiler \
+                  /usr/lib/python*/dist-packages/blueprintcompiler; do
+  if [[ -d "$module_dir" ]]; then
+    export PYTHONPATH="$(dirname "$module_dir")${PYTHONPATH:+:$PYTHONPATH}"
+    break
+  fi
+done
+exec /usr/local/libexec/blueprint-compiler.real "$@"
+BLUEPRINT_LAUNCHER
+  chmod 0755 /usr/local/bin/blueprint-compiler
+  hash -r
+  blueprint_version_ok || { log "blueprint-compiler must be >=0.20.0 (detected: ${found:-unknown})"; return 1; }
+  blueprint-compiler --version >/dev/null 2>&1 || { log "blueprint-compiler cannot import its Python module from $module_dir"; return 1; }
+  log "Verified blueprint-compiler $found with module at $module_dir and persistent launcher wrapper"
 }
 ensure_rust_toolchain() {
   if ! have curl; then
@@ -141,7 +237,18 @@ source_build(){
       (cd "$src" && cargo +stable build --release)
       [[ -x "$src/target/release/alacritty" ]] || { log "Alacritty build completed without producing target/release/alacritty"; return 1; }
       install -m 0755 "$src/target/release/alacritty" "$PREFIX/bin/alacritty" ;;
-    wezterm) if ! have rustup; then   log "Installing official rustup stable toolchain for WezTerm (Ubuntu archive Rust may be too old)";   have curl || { log "curl is required to bootstrap rustup"; return 1; };   curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; fi; export PATH="$HOME/.cargo/bin:$PATH"; rustup toolchain install stable --profile minimal; (cd "$src" && cargo +stable build --release --bin wezterm-gui 2>&1 | tee "$CACHE/wezterm-build.log"); [[ -x "$src/target/release/wezterm-gui" ]] || { log "WezTerm did not produce target/release/wezterm-gui; see $CACHE/wezterm-build.log"; return 1; }; install -m 0755 "$src/target/release/wezterm-gui" "$PREFIX/bin/wezterm" ;;
+    wezterm)
+      ensure_terminal_build_dependencies || return 1
+      if ! have rustup; then
+        log "Installing official rustup stable toolchain for WezTerm (Ubuntu archive Rust may be too old)"
+        have curl || { log "curl is required to bootstrap rustup"; return 1; }
+        curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+      fi
+      export PATH="$HOME/.cargo/bin:$PATH"
+      rustup toolchain install stable --profile minimal
+      (cd "$src" && cargo +stable build --release --bin wezterm-gui 2>&1 | tee "$CACHE/wezterm-build.log")
+      [[ -x "$src/target/release/wezterm-gui" ]] || { log "WezTerm did not produce target/release/wezterm-gui; see $CACHE/wezterm-build.log"; return 1; }
+      install -m 0755 "$src/target/release/wezterm-gui" "$PREFIX/bin/wezterm" ;;
     contour)
       if ! find /usr /opt -name Qt6Config.cmake -print -quit 2>/dev/null | grep -q .; then
         if have apt-get; then
@@ -157,6 +264,7 @@ source_build(){
       find "$src/build" -type f -name contour -perm -111 -exec cp {} "$PREFIX/bin/contour" \; -quit ;;
     ghostty)
       ensure_terminal_build_dependencies || return 1
+      ensure_blueprint_compiler || return 1
       have python3 || return 1
       local zigver venv
       if [[ -f "$src/.zig-version" ]]; then
@@ -194,8 +302,21 @@ source_build(){
         return 1
       fi
       mkdir -p "$zig_python"
-      "${pip_cmd[@]}" install --disable-pip-version-check --no-warn-script-location --upgrade --target "$zig_python" "ziglang==$zigver"
-      (cd "$src" && PYTHONPATH="$zig_python${PYTHONPATH:+:$PYTHONPATH}" python3 -m ziglang build -Doptimize=ReleaseFast)
+      "${pip_cmd[@]}" install --root-user-action=ignore --disable-pip-version-check --no-warn-script-location --upgrade --target "$zig_python" "ziglang==$zigver"
+      local -a ghostty_build_args=(-Doptimize=ReleaseFast)
+      # A .pc file alone is insufficient: Zig translate-c needs the actual
+      # gtk4-layer-shell.h header. Prefer Ghostty's pinned bundled copy whenever
+      # pkg-config metadata or the development header is absent/incomplete.
+      local layer_shell_header=""
+      if pkg-config --exists gtk4-layer-shell-0 2>/dev/null; then
+        layer_shell_header="$(pkg-config --variable=includedir gtk4-layer-shell-0 2>/dev/null)/gtk4-layer-shell/gtk4-layer-shell.h"
+        [[ -f "$layer_shell_header" ]] || layer_shell_header="$(pkg-config --variable=includedir gtk4-layer-shell-0 2>/dev/null)/gtk4-layer-shell.h"
+      fi
+      if ! pkg-config --exists gtk4-layer-shell-0 2>/dev/null || [[ ! -f "$layer_shell_header" ]]; then
+        log "gtk4-layer-shell development header missing; forcing Ghostty bundled dependency"
+        ghostty_build_args+=(-fno-sys=gtk4-layer-shell)
+      fi
+      (cd "$src" && PYTHONPATH="$zig_python${PYTHONPATH:+:$PYTHONPATH}" python3 -m ziglang build "${ghostty_build_args[@]}")
       [[ -x "$src/zig-out/bin/ghostty" ]] || { log "Ghostty build completed without producing zig-out/bin/ghostty"; return 1; }
       install -m 0755 "$src/zig-out/bin/ghostty" "$PREFIX/bin/ghostty" ;;
 
@@ -220,34 +341,12 @@ if [[ "$MODE" != "binary-only" ]]; then
   source_build contour https://github.com/contour-terminal/contour.git || log "Contour source build unavailable; package/binary fallback required"
   source_build ghostty https://github.com/ghostty-org/ghostty.git || log "Ghostty source build unavailable; package/binary fallback required"
 fi
-# A terminal catalog may list many upstream applications, but an ISO only
-# requires at least one verified terminal provider. Keep unavailable optional
-# applications out of the staged runtime registry instead of failing the whole
-# OS build or advertising binaries that are not present.
-available=()
+# The desktop registry is only complete when every entry resolves to a real
+# executable for this target architecture. Missing providers stop ISO staging.
 for binary in xterm gnome-terminal konsole xfce4-terminal foot kitty \
               alacritty wezterm ghostty contour ptyxis terminator kgx tilix \
               mate-terminal qterminal sakura terminology lxterminal blackbox; do
-  if install_existing "$binary"; then available+=("$binary"); fi
+  install_existing "$binary" || { log "REQUIRED TERMINAL PROVIDER MISSING: $binary"; exit 2; }
 done
-if (("${#available[@]}" == 0)); then
-  log "No verified target-architecture terminal provider is available"
-  exit 2
-fi
-export CHIMERA_AVAILABLE_TERMINALS="${available[*]}"
-python3 - "$ROOT/aurora/terminals/registry.json" "$PREFIX/share/chimera/aurora/terminals/registry.json" <<'PY'
-import json, os, sys
-source, target = sys.argv[1:]
-available = set(os.environ["CHIMERA_AVAILABLE_TERMINALS"].split())
-data = json.load(open(source, encoding="utf-8"))
-data["entries"] = [entry for entry in data.get("entries", [])
-                   if entry.get("binary") in available]
-data["available_count"] = len(data["entries"])
-data["catalog_count"] = 20
-data["policy"] = "Only target-architecture-verified providers are staged; unavailable catalog entries are omitted."
-with open(target, "w", encoding="utf-8") as out:
-    json.dump(data, out, indent=2)
-    out.write("\n")
-PY
-log "Staged ${#available[@]} verified terminal provider(s); unavailable catalog entries were omitted."
+log "All 20 Aurora terminal binaries are present and target-architecture verified."
 log "Terminal registry staged at $PREFIX/share/chimera/aurora/terminals/registry.json"
