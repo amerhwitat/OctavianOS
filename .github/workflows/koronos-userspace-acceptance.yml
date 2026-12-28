@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'vendor/chimera-ii-os/source/kernel/**'
+      - 'vendor/chimera-ii-os/source/Mobile Microkernel/**'
       - 'vendor/chimera-ii-os/source/boot/iso/**'
       - 'vendor/chimera-ii-os/source/boot/jasper/**'
       - 'vendor/chimera-ii-os/source/kernel/targets/**'
@@ -41,6 +42,12 @@ jobs:
           cd "$GITHUB_WORKSPACE/vendor/chimera-ii-os/source"
           sudo apt-get update
           sudo apt-get install -y nasm gcc g++ binutils grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf busybox-static cpio
+      - name: Build and test mobile microkernel interrupt contracts
+        run: |
+          set -euo pipefail
+          cmake -S "vendor/chimera-ii-os/source/Mobile Microkernel" -B /tmp/octavian-mobile-build -DCHIMERA_MOBILE_BUILD_TESTS=ON
+          cmake --build /tmp/octavian-mobile-build --parallel 2
+          ctest --test-dir /tmp/octavian-mobile-build --output-on-failure
       - name: Validate native framebuffer and CPL3 launch wiring
         run: python3 tools/validate_display_driver_boundary.py
       - name: Build Koronos and high-address userspace probes
