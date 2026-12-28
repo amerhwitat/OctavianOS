@@ -16,12 +16,12 @@
   },
   "source_files": {
     "assets/shell.js": {
-      "bytes": 43304,
-      "sha256": "756a7976fd8988bca9ba517f8f565ad2f0acce17bbdceab1fc14a1b34b5c2dd1"
+      "bytes": 43891,
+      "sha256": "30ca20c193b22686320dfefc0d4d5d2c043f9a2680b4f09c1158ee87aec0364a"
     },
     "assets/shell.css": {
-      "bytes": 35462,
-      "sha256": "114f114fcb47921c592400d0c506a23381185086e28203e76ea00310e477efcd"
+      "bytes": 37982,
+      "sha256": "beb6dc916c6ac4eb94d7c7480d3a74e7f67735d9b0a6abc1bbab30563db8164c"
     },
     "assets/apps.js": {
       "bytes": 16316,
@@ -40,8 +40,8 @@
       "sha256": "4f7bc97b041c95cfbe44efa79e37938f83885434e4ee0f1f78e16569f8857fc3"
     },
     "index.html": {
-      "bytes": 2788,
-      "sha256": "b45d10484d958ff06b94b2c08c17e7d1e458d77c2d6f656f0f796005049fba79"
+      "bytes": 3176,
+      "sha256": "a3080a8bce0ab0b901504ff927644bfe458493620a0a1d2120938f0bd1742e92"
     }
   },
   "checks": {
