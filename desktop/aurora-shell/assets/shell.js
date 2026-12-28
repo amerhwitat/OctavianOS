@@ -17,7 +17,9 @@
     jasper: { name: "Jasper", skin: "Windows 12", glyph: "⊞", family: "windows" },
     gates: { name: "Gates", skin: "macOS", glyph: "", family: "mac", image: "assets/icons/sliced/s2-gates-desktop-r3c1.png" },
     aurora: { name: "Aurora", skin: "Linux 7.x", glyph: "◉", family: "linux", image: "assets/icons/sliced/s1-aurora-desktop-r1c1.png" },
-    marine: { name: "Marine", skin: "Windows 10", glyph: "≋", family: "windows", image: "assets/icons/sliced/s1-marine-desktop-r1c2.png" }
+    marine: { name: "Marine", skin: "Windows 10", glyph: "≋", family: "windows", image: "assets/icons/sliced/s1-marine-desktop-r1c2.png" },
+    sunset: { name: "Sunset", skin: "Warm forest desktop", glyph: "🌄", family: "linux" },
+    nonos: { name: "NØNOS Systems", skin: "Dark zero-state workstation", glyph: "Ø", family: "linux" }
   };
 
   const SHORTCUTS = {
@@ -1031,4 +1033,8 @@
 
   window.Aurora = api;
   api.boot = boot;
+  document.addEventListener("click", (event) => {
+    const launcher = event.target.closest("[data-launch-app]");
+    if (launcher && window.Aurora) window.Aurora.openApp(launcher.dataset.launchApp);
+  });
 })();
