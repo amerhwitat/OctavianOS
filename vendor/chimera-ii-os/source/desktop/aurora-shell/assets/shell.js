@@ -18,6 +18,8 @@
     gates: { name: "Gates", skin: "macOS-inspired", glyph: "", family: "mac", image: "assets/icons/sliced/s2-gates-desktop-r3c1.png" },
     aurora: { name: "Aurora", skin: "Linux-inspired", glyph: "◉", family: "linux", image: "assets/icons/sliced/s1-aurora-desktop-r1c1.png" },
     marine: { name: "Marine", skin: "Windows 10-inspired", glyph: "≋", family: "windows", image: "assets/icons/sliced/s1-marine-desktop-r1c2.png" },
+    sunset: { name: "Sunset", skin: "Warm forest desktop", glyph: "🌄", family: "linux" },
+    nonos: { name: "NØNOS Systems", skin: "Dark zero-state workstation", glyph: "Ø", family: "linux" },
     win95: { name: "Windows 95 Classic", skin: "Windows 95", glyph: "⊞", family: "windows" },
     win98: { name: "Windows 98 Classic", skin: "Windows 98", glyph: "⊞", family: "windows" },
     win2000: { name: "Windows 2000 Classic", skin: "Windows 2000", glyph: "⊞", family: "windows" },
@@ -346,7 +348,7 @@
   const DEFAULT_DESKTOP = [
     { id: "files", name: "Files", glyph: "🗂", tile: ["#4ea3ff", "#1558b0"], app: "files", image: "assets/icons/sliced/s1-file-manager-r1c4.png" },
     { id: "terminal", name: "Terminal", glyph: "⌨", tile: ["#3a3f4b", "#12151c"], app: "terminal", image: "assets/icons/sliced/s1-terminal-r1c5.png" },
-    { id: "voiceconnect", name: "VoiceConnect", glyph: "🎙", tile: ["#31d17c", "#0b7a45"], app: "voiceconnect" },
+    { id: "voiceconnect", name: "VoiceConnect", glyph: "🎙", tile: ["#31d17c", "#0b7a45"], app: "voiceconnect", image: "assets/icons/voiceconnect/vc-app-videocall.png" },
     { id: "network", name: "Network Applications", glyph: "🌐", tile: ["#54b6ff", "#0b5aa8"], app: "network", image: "assets/icons/sliced/s1-network-manager-r3c3.png" },
     { id: "settings", name: "Settings", glyph: "⚙", tile: ["#8b93a5", "#3b4250"], app: "settings", image: "assets/icons/sliced/s1-settings-r1c3.png" },
     { id: "system", name: "System Panel", glyph: "📊", tile: ["#ff9f43", "#b45c00"], app: "system", image: "assets/icons/sliced/s1-system-monitor-r2c7.png" },
@@ -1037,11 +1039,11 @@
     record.maximized = !record.maximized;
     if (record.maximized) {
       record.prev = { left: record.node.style.left, top: record.node.style.top, width: record.node.style.width, height: record.node.style.height };
-      const top = state.profile === "gates" || state.profile === "aurora" ? "var(--menubar-h)" : "0px";
+      const top = state.profile === "gates" || state.profile === "aurora" || state.profile === "nonos" ? "var(--menubar-h)" : "0px";
       record.node.style.left = "0px";
       record.node.style.top = "calc(" + top + ")";
       record.node.style.width = "100%";
-      record.node.style.height = "calc(100% - " + top + " - " + (state.profile === "jasper" || state.profile === "marine" ? "var(--taskbar-h)" : "0px") + ")";
+      record.node.style.height = "calc(100% - " + top + " - " + (state.profile === "jasper" || state.profile === "marine" || state.profile === "sunset" || state.profile === "nonos" ? "var(--taskbar-h)" : "0px") + ")";
       record.node.classList.add("maximized");
     } else {
       const prev = record.prev || {};
@@ -1056,8 +1058,8 @@
   function snap(id, side) {
     const record = state.windows.find((win) => win.id === id);
     if (!record) return;
-    const menubar = state.profile === "gates" || state.profile === "aurora" ? 28 : 0;
-    const taskbar = state.profile === "jasper" || state.profile === "marine" ? 58 : 0;
+    const menubar = state.profile === "gates" || state.profile === "aurora" || state.profile === "nonos" ? 28 : 0;
+    const taskbar = state.profile === "jasper" || state.profile === "marine" || state.profile === "sunset" ? 44 : (state.profile === "nonos" ? 48 : 0);
     record.node.style.top = menubar + "px";
     record.node.style.height = (window.innerHeight - menubar - taskbar) + "px";
     record.node.style.left = side === "right" ? "50%" : "0px";
@@ -1164,7 +1166,7 @@
       panelsHost.appendChild(launcherButton(panel.glyph || "▤", panel.name, () => {
         hideStart();
         openApp(panel.app || "network", { title: panel.name, panel: panel.id });
-      }));
+      }, undefined, panel.image));
     }
   }
 
@@ -1518,4 +1520,8 @@
 
   window.Aurora = api;
   api.boot = boot;
+  document.addEventListener("click", (event) => {
+    const launcher = event.target.closest("[data-launch-app]");
+    if (launcher && window.Aurora) window.Aurora.openApp(launcher.dataset.launchApp);
+  });
 })();
