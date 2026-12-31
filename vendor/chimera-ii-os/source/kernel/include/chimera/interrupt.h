@@ -2,7 +2,6 @@
 #define CHIMERA_INTERRUPT_H
 
 #include <stdint.h>
-#include "chimera/firmware_interrupt_map.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -10,10 +9,10 @@ extern "C" {
 
 #define CHIMERA_INTERRUPT_ABI 1u
 #define CHIMERA_IDT_ENTRIES 256u
-#define CHIMERA_IRQ_BASE 0x30u /* PIC IRQ0..IRQ15 occupy vectors 0x30..0x3F. */
+#define CHIMERA_IRQ_BASE 32u
 #define CHIMERA_SYSCALL_VECTOR 0x80u
-#define CHIMERA_WINDOWS_INT_VECTOR CHIMERA_BIOS_INT_WINDOWS_COMPAT
-#define CHIMERA_DOS_INT_VECTOR CHIMERA_BIOS_INT_DOS_COMPAT
+#define CHIMERA_WINDOWS_INT_VECTOR 0x2Eu
+#define CHIMERA_DOS_INT_VECTOR 0x21u
 
 typedef struct chimera_interrupt_snapshot {
     uint32_t abi;
