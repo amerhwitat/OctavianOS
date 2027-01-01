@@ -15,8 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "vendor/chimera-ii-os/source"
 BUILD = SOURCE / "kernel/build-koronos.sh"
 KORONOS = SOURCE / "kernel/core/koronos.cpp"
-FRAMEBUFFER = SOURCE / "kernel/core/framebuffer.cpp"
-BOCHS_VBE = SOURCE / "kernel/core/bochs_vbe.cpp"
+DISPLAY_BACKEND = SOURCE / "kernel/core/display.cpp"
 DISPLAY = SOURCE / "kernel/drivers/builtin/pc-display.cpp"
 DRIVER_HEADER = SOURCE / "kernel/include/chimera/driver.h"
 DOC = ROOT / "docs/NIC_DRIVER_SUPPORT.md"
@@ -30,15 +29,14 @@ def must(condition: bool, msg: str) -> None:
 
 
 def main() -> int:
-    for p in (BUILD, KORONOS, FRAMEBUFFER, BOCHS_VBE, DISPLAY, DRIVER_HEADER, DOC, LOCAL_DOC):
+    for p in (BUILD, KORONOS, DISPLAY_BACKEND, DISPLAY, DRIVER_HEADER, DOC, LOCAL_DOC):
         must(p.is_file(), f"missing required file: {p.relative_to(ROOT)}")
 
     build = BUILD.read_text(encoding="utf-8", errors="replace")
     koronos = KORONOS.read_text(encoding="utf-8", errors="replace")
     display = DISPLAY.read_text(encoding="utf-8", errors="replace")
     header = DRIVER_HEADER.read_text(encoding="utf-8", errors="replace")
-    framebuffer = FRAMEBUFFER.read_text(encoding="utf-8", errors="replace")
-    bochs = BOCHS_VBE.read_text(encoding="utf-8", errors="replace")
+    framebuffer = DISPLAY_BACKEND.read_text(encoding="utf-8", errors="replace")
     doc = DOC.read_text(encoding="utf-8", errors="replace")
 
     # Generic display boundary: builtin generic VGA descriptor registered.
@@ -59,16 +57,16 @@ def main() -> int:
     # The firmware framebuffer probe is useful only if the kernel initializes,
     # presents to, and registers the same validated surface. Keep this source
     # contract separate from QEMU/VMware pixel-level acceptance.
-    for symbol in ("chimera_bochs_vbe_set_mode", "chimera_framebuffer_init_bochs",
-                   "chimera_framebuffer_init", "chimera_framebuffer_present_boot_ui",
-                   "FRAMEBUFFER graphical boot surface initialized"):
-        must(symbol in koronos, f"kernel boot path is missing display initialization/presentation: {symbol}")
-    must("chimera_framebuffer_get_info" in framebuffer and "chimera_framebuffer_init_bochs" in framebuffer,
-         "validated framebuffer backend or Bochs mode handoff missing")
-    must("chimera_bochs_vbe_set_mode" in bochs and "verify_pixels" in bochs,
-         "Bochs VBE mode-set/readback implementation missing")
-    must("bochs_vbe" in build and "framebuffer" in build,
-         "kernel build does not compile the VBE and framebuffer backends")
+    must("koronos_display_init" in koronos and "koronos_display_get_info" in koronos,
+         "kernel boot path does not initialize and validate the Multiboot2 framebuffer")
+    must("koronos_display_init" in framebuffer and "koronos_display_get_info" in framebuffer,
+         "Multiboot2 framebuffer backend or validation API missing")
+    must("koronos_display_present_xrgb8888" in framebuffer and "koronos_display_fill_rect" in framebuffer,
+         "framebuffer presentation/fill operations missing")
+    must("type==8u" in framebuffer and "info.pitch<row_bytes" in framebuffer,
+         "framebuffer tag parsing or pitch validation missing")
+    must("display" in build and "framebuffer" not in build,
+         "kernel build does not compile the current display backend")
 
     # A target-specific ring-3 probe must reach CPL3 before the expensive SMP
     # startup gate; otherwise a stalled AP can hide a userspace handoff defect.
